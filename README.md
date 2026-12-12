@@ -41,12 +41,19 @@ O APK é assinado sempre com a mesma keystore, então as atualizações mantêm 
 
 ### Publicar uma nova versão
 
-O script `scripts/publicar.ps1` compila o APK de release, envia o código para o GitHub e publica a release com o APK:
+Autentique-se uma vez no GitHub (o Git Credential Manager guarda a credencial com segurança):
+
+```bash
+git push origin main
+```
+
+Depois, para cada alteração, execute:
 
 ```powershell
-$env:GITHUB_TOKEN = "token_com_permissao_Contents_Read_and_write"
 powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1 -Mensagem "descrição da alteração"
 ```
+
+O script compila o APK de release assinado, envia o código para o GitHub e publica a release com o APK. Ele usa a credencial segura do Windows; alternativamente, respeita a variável `GITHUB_TOKEN` se ela tiver permissão de escrita.
 
 O `versionCode` é gerado automaticamente e cresce a cada publicação, garantindo que o Android aceite a atualização.
 

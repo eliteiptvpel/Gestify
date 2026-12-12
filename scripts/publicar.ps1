@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Mensagem = "Atualização do Gestify"
 )
 
@@ -6,12 +6,18 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if (-not $env:GITHUB_TOKEN) {
-    throw "Defina a variável GITHUB_TOKEN com permissão Contents: Read and write."
-}
-
 $repo = "eliteiptvpel/Gestify"
 $branch = "main"
+
+$env:GIT_TERMINAL_PROMPT = "0"
+$entradaCredencial = "protocol=https`nhost=github.com`n`n"
+$credencial = $entradaCredencial | git credential fill 2>$null
+$token = (($credencial | Where-Object { $_ -like "password=*" }) | Select-Object -First 1)
+if ($token) { $token = ($token -replace "^password=", "").Trim() }
+if (-not $token) { $token = $env:GITHUB_TOKEN }
+if (-not $token) {
+    throw "Autentique-se no GitHub (git push) ou defina GITHUB_TOKEN com permissão de escrita."
+}
 
 # versionCode crescente (segundos desde 2020) e nome legível por data/hora.
 $epoch2020 = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero).ToUnixTimeSeconds()
@@ -49,14 +55,18 @@ if (@($status).Count -gt 0) {
     Write-Host "Sem alterações de código para commitar."
 }
 
-$env:GIT_TERMINAL_PROMPT = "0"
-$credHelper = '!f() { echo "username=x-access-token"; echo "password=$GITHUB_TOKEN"; }; f'
-git -c credential.helper= -c "credential.helper=$credHelper" push origin $branch
-if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar o código para o GitHub." }
+git push origin $branch
+if ($LASTEXITCODE -ne 0) {
+    $basic = [Convert]::ToBase64String(
+        [Text.Encoding]::ASCII.GetBytes("x-access-token:$token")
+    )
+    git -c "http.extraHeader=Authorization: Basic $basic" push origin $branch
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar o código para o GitHub." }
+}
 
 # Cria a release e envia o APK assinado.
 $headers = @{
-    Authorization          = "Bearer $env:GITHUB_TOKEN"
+    Authorization          = "Bearer $token"
     Accept                 = "application/vnd.github+json"
     "X-GitHub-Api-Version" = "2022-11-28"
 }
