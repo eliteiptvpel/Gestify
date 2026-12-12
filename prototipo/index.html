@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#064E3B">
+<meta name="theme-color" content="#050B1A">
 <meta name="color-scheme" content="light dark">
-<title>Gestor de Clientes — Prévia</title>
+<link rel="icon" type="image/png" href="assets/gestify-icon.png">
+<title>Gestify — Prévia</title>
 <style>
   :root{
     --bg:#EEF2F6;
@@ -81,46 +82,25 @@
   /* ---------- HERO ---------- */
   .hero{
     position:relative;overflow:hidden;color:#fff;
-    background:linear-gradient(135deg,#064E3B 0%,#0B7A57 55%,#0E9F6E 100%);
-    padding:18px 18px 60px;
+    background:#050B1A;
   }
-  html[data-theme="dark"] .hero{background:linear-gradient(135deg,#04251D 0%,#07513D 55%,#0A7A5A 100%)}
-  .hero::before{
-    content:"";position:absolute;width:260px;height:260px;border-radius:50%;
-    right:-100px;top:-140px;
-    background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);
+  .hero-img{display:block;width:100%;height:200px;object-fit:cover}
+  .hero-actions{
+    position:absolute;top:16px;right:16px;z-index:2;
+    display:flex;align-items:center;gap:7px;
   }
-  .hero::after{
-    content:"";position:absolute;width:200px;height:200px;border-radius:50%;
-    left:-110px;bottom:-130px;
-    background:radial-gradient(circle,rgba(255,255,255,.10),transparent 70%);
-  }
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
-  .brand{display:flex;align-items:center;gap:11px;min-width:0}
-  .brand-mark{
-    width:42px;height:42px;border-radius:13px;flex:0 0 auto;
-    display:grid;place-items:center;
-    background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
-  }
-  .brand-text{min-width:0}
-  .brand h1{font-size:16.5px;font-weight:800;letter-spacing:-.2px;margin:0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .brand p{margin:2px 0 0;font-size:11px;font-weight:500;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .header-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
   .header-btn{
     width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
-    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
+    background:rgba(4,10,24,.42);border:1px solid rgba(255,255,255,.22);
     color:#E6FFF7;cursor:pointer;transition:.15s;
   }
-  .header-btn:hover{background:rgba(255,255,255,.18)}
-  .hero-meta{display:flex;align-items:center;gap:8px;margin-top:14px;position:relative;z-index:1;font-size:11.5px;font-weight:500;color:rgba(255,255,255,.72)}
-  .hero-meta .dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.45)}
+  .header-btn:hover{background:rgba(4,10,24,.65)}
 
   /* ---------- STATS / FINANCE ---------- */
   main{flex:1;padding-bottom:118px}
   .stats{
     display:grid;grid-template-columns:1fr 1fr;gap:10px;
-    margin:-42px 16px 0;position:relative;z-index:2;
+    margin:14px 16px 0;position:relative;z-index:2;
   }
   .stat{
     background:var(--surface);border-radius:16px;padding:13px 14px 12px;
@@ -182,9 +162,9 @@
   .chip:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(14,159,110,.25)}
 
   /* ---------- LIST ---------- */
-  .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:17px 18px 9px}
+  .list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:17px 18px 9px}
   .list-head h2{font-size:13px;font-weight:800;margin:0;letter-spacing:.2px}
-  .list-head span{font-size:10.5px;color:var(--muted-2);font-weight:600}
+  .list-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
   .lista{display:flex;flex-direction:column;gap:10px;margin:0 16px}
 
   .card{
@@ -505,6 +485,29 @@
   .select-toggle:hover{border-color:#34B58A;color:var(--ok-text)}
   .select-toggle.is-active{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
 
+  .sort-wrap{position:relative}
+  .sort-btn{
+    height:28px;padding:0 9px;border-radius:9px;border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;
+    cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:.15s;
+  }
+  .sort-btn:hover{border-color:#34B58A;color:var(--ok-text)}
+  .sort-menu{
+    position:absolute;top:calc(100% + 6px);right:0;min-width:165px;padding:5px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 16px 40px -10px rgba(0,0,0,.35);z-index:30;display:none;
+  }
+  .sort-menu.show{display:block}
+  .sort-item{
+    display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
+    border-radius:8px;padding:9px 10px;font:inherit;font-size:12px;font-weight:600;
+    color:var(--ink);text-align:left;cursor:pointer;
+  }
+  .sort-item:hover{background:var(--surface-3)}
+  .sort-item .check{width:14px;height:14px;color:var(--ok-text);visibility:hidden;flex:0 0 auto}
+  .sort-item.is-active{font-weight:800}
+  .sort-item.is-active .check{visibility:visible}
+
   .card .sel-check{
     width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);
     background:var(--surface);display:grid;place-items:center;flex:0 0 auto;
@@ -573,34 +576,14 @@
 
 <div class="app">
   <header class="hero">
-    <div class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <h1>Gestor de Clientes</h1>
-          <p>Sua carteira sempre em dia</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button class="header-btn" id="themeBtn" aria-label="Alternar tema">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-        <button class="header-btn" id="settingsBtn" aria-label="Ajustes do app">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="hero-meta">
-      <span id="totalLabel">0 clientes</span>
-      <span class="dot"></span>
-      <span>Dados no aparelho</span>
+    <img class="hero-img" src="assets/gestify-banner.png" alt="Gestify — sua gestão mais simples">
+    <div class="hero-actions">
+      <button class="header-btn" id="themeBtn" aria-label="Alternar tema">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="header-btn" id="settingsBtn" aria-label="Ajustes do app">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -661,10 +644,33 @@
 
     <div class="list-head">
       <h2>Clientes</h2>
-      <button class="select-toggle" id="selectToggle" aria-pressed="false">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>
-        <span id="selectToggleLabel">Selecionar</span>
-      </button>
+      <div class="list-actions">
+        <div class="sort-wrap">
+          <button class="sort-btn" id="sortBtn" aria-haspopup="menu" aria-expanded="false" title="Ordenar clientes">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+            <span id="sortLabel">Vencimento</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="sort-menu" id="sortMenu" role="menu" aria-label="Ordenar por">
+            <button class="sort-item is-active" data-sort="vencimento" role="menuitem">
+              <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Vencimento
+            </button>
+            <button class="sort-item" data-sort="nome" role="menuitem">
+              <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Nome
+            </button>
+            <button class="sort-item" data-sort="painel" role="menuitem">
+              <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Painel
+            </button>
+          </div>
+        </div>
+        <button class="select-toggle" id="selectToggle" aria-pressed="false">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>
+          <span id="selectToggleLabel">Selecionar</span>
+        </button>
+      </div>
     </div>
 
     <section class="lista" id="lista" aria-label="Lista de clientes"></section>
@@ -941,7 +947,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestor de Clientes · versão 1.0</div>
+  <div class="set-version">Gestify · versão 0.0.1</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1092,7 +1098,7 @@
     ["#F97316","#C2410C"], ["#10B981","#059669"]
   ];
 
-  const state = { clients: [], filter: "todos", search: "", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+  const state = { clients: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
 
   const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
@@ -1260,7 +1266,6 @@
     $("#cTodos").textContent = all.length;
     $("#cAtivos").textContent = ativos;
     $("#cVencidos").textContent = vencidos;
-    $("#totalLabel").textContent = all.length + (all.length === 1 ? " cliente" : " clientes");
 
     document.querySelectorAll(".chip").forEach(chip => {
       const active = chip.dataset.filter === state.filter;
@@ -1268,14 +1273,36 @@
       chip.setAttribute("aria-selected", active ? "true" : "false");
     });
 
+    const rotulosOrdem = { vencimento: "Vencimento", nome: "Nome", painel: "Painel" };
+    $("#sortLabel").textContent = rotulosOrdem[state.sort] || "Vencimento";
+    document.querySelectorAll(".sort-item").forEach(item => {
+      item.classList.toggle("is-active", item.dataset.sort === state.sort);
+    });
+
     const q = state.search.trim().toLowerCase();
+    const digitosQuery = digitsOf(q);
     let shown = all.filter(c => {
       const st = statusOf(c);
       if(state.filter !== "todos" && state.filter !== st) return false;
       if(!q) return true;
-      return c.nome.toLowerCase().includes(q) || digitsOf(c.whatsapp).includes(digitsOf(q));
+      return c.nome.toLowerCase().includes(q) ||
+        (digitosQuery.length > 0 && digitsOf(c.whatsapp).includes(digitosQuery));
     });
-    shown.sort((a,b) => dueUTC(a.vencimento) - dueUTC(b.vencimento) || a.nome.localeCompare(b.nome,"pt-BR"));
+    shown.sort((a,b) => {
+      if(state.sort === "nome"){
+        return a.nome.localeCompare(b.nome, "pt-BR") ||
+          dueUTC(a.vencimento) - dueUTC(b.vencimento);
+      }
+      if(state.sort === "painel"){
+        const ordemA = statusOf(a) === "ativo" ? 0 : 1;
+        const ordemB = statusOf(b) === "ativo" ? 0 : 1;
+        return ordemA - ordemB ||
+          dueUTC(a.vencimento) - dueUTC(b.vencimento) ||
+          a.nome.localeCompare(b.nome, "pt-BR");
+      }
+      return dueUTC(a.vencimento) - dueUTC(b.vencimento) ||
+        a.nome.localeCompare(b.nome, "pt-BR");
+    });
 
     listEl.innerHTML = shown.map((c,i) => cardHTML(c,i)).join("");
     $("#empty").classList.toggle("show", shown.length === 0);
@@ -1902,6 +1929,28 @@
       state.filter = chip.dataset.filter;
       render();
     });
+  });
+
+  const sortBtn = $("#sortBtn");
+  const sortMenu = $("#sortMenu");
+  sortBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const aberto = sortMenu.classList.toggle("show");
+    sortBtn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  });
+  sortMenu.querySelectorAll(".sort-item").forEach(item => {
+    item.addEventListener("click", () => {
+      state.sort = item.dataset.sort;
+      sortMenu.classList.remove("show");
+      sortBtn.setAttribute("aria-expanded", "false");
+      render();
+    });
+  });
+  document.addEventListener("click", (e) => {
+    if(!e.target.closest(".sort-wrap")){
+      sortMenu.classList.remove("show");
+      sortBtn.setAttribute("aria-expanded", "false");
+    }
   });
 
   busca.addEventListener("input", () => {
