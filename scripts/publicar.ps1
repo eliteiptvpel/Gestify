@@ -71,26 +71,20 @@ $headers = @{
     "X-GitHub-Api-Version" = "2022-11-28"
 }
 
+$nota = "APK assinado do Gestify (Gestor de Clientes), versão $versionName.`n`n**Como instalar**`n1. Baixe o APK abaixo.`n2. Permita instalar apps desconhecidos no Android.`n3. Instale por cima da versão anterior; os dados são preservados.`n`nDados locais, sem servidor e sem permissão de internet."
+
 $corpo = @{
-    tag_name   = $tag
-    name       = "Gestify $versionName"
-    body       = @"
-APK assinado do Gestify (Gestor de Clientes), versão $versionName.
-
-**Como instalar**
-1. Baixe o APK abaixo.
-2. Permita instalar apps desconhecidos no Android.
-3. Instale por cima da versão anterior; os dados são preservados.
-
-Dados locais, sem servidor e sem permissão de internet.
-"@
+    tag_name    = $tag
+    name        = "Gestify $versionName"
+    body        = $nota
     make_latest = "true"
 } | ConvertTo-Json
 
 Write-Host "Criando release $tag..."
 $release = Invoke-RestMethod -Method Post `
     -Uri "https://api.github.com/repos/$repo/releases" `
-    -Headers $headers -Body $corpo -ContentType "application/json"
+    -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) `
+    -ContentType "application/json; charset=utf-8"
 
 $uploadUrl = ($release.upload_url -replace "\{.*$", "") +
     "?name=" + [uri]::EscapeDataString($apkNome)
