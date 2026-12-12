@@ -49,8 +49,9 @@ if (@($status).Count -gt 0) {
     Write-Host "Sem alterações de código para commitar."
 }
 
-$header = "AUTHORIZATION: bearer $env:GITHUB_TOKEN"
-git -c "http.extraHeader=$header" push origin $branch
+$env:GIT_TERMINAL_PROMPT = "0"
+$credHelper = '!f() { echo "username=x-access-token"; echo "password=$GITHUB_TOKEN"; }; f'
+git -c credential.helper= -c "credential.helper=$credHelper" push origin $branch
 if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar o código para o GitHub." }
 
 # Cria a release e envia o APK assinado.
