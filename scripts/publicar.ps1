@@ -19,10 +19,17 @@ if (-not $token) {
     throw "Autentique-se no GitHub (git push) ou defina GITHUB_TOKEN com permissão de escrita."
 }
 
-# versionCode crescente (segundos desde 2020) e nome legível por data/hora.
-$epoch2020 = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero).ToUnixTimeSeconds()
-$versionCode = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $epoch2020)
-$versionName = "1.0." + (Get-Date -Format "yyyyMMdd.HHmmss")
+# Versão do app: inicia em 0.0.1 e sobe o patch a cada publicação.
+$versionFile = Join-Path $root "version.txt"
+$versaoAtual = if (Test-Path $versionFile) { (Get-Content $versionFile -Raw).Trim() } else { "0.0.0" }
+if ($versaoAtual -notmatch '^\d+\.\d+\.(\d+)$') {
+    throw "version.txt inválido: $versaoAtual"
+}
+$patch = [int]$Matches[1] + 1
+$versionName = "0.0.$patch"
+Set-Content -Path $versionFile -Value $versionName -NoNewline
+# versionCode interno maior que o das versões de teste 1.0.x já publicadas.
+$versionCode = 220000000 + $patch
 $tag = "v$versionName"
 
 Write-Host "Compilando Gestify $versionName (versionCode $versionCode)..."
@@ -36,7 +43,7 @@ if (-not (Test-Path $apkOrigem)) { throw "APK não encontrado após o build." }
 
 $pastaReleases = Join-Path $root "releases"
 New-Item -ItemType Directory -Force -Path $pastaReleases | Out-Null
-$apkNome = "Gestify-$versionName.apk"
+$apkNome = "Gestify $versionName.apk"
 $apkDestino = Join-Path $pastaReleases $apkNome
 Copy-Item $apkOrigem $apkDestino -Force
 Copy-Item $apkOrigem (Join-Path $root $apkNome) -Force
@@ -71,7 +78,7 @@ $headers = @{
     "X-GitHub-Api-Version" = "2022-11-28"
 }
 
-$nota = "APK assinado do Gestify (Gestor de Clientes), versão $versionName.`n`n**Como instalar**`n1. Baixe o APK abaixo.`n2. Permita instalar apps desconhecidos no Android.`n3. Instale por cima da versão anterior; os dados são preservados.`n`nDados locais, sem servidor e sem permissão de internet."
+$nota = "APK assinado do Gestify, versão $versionName.`n`n**Como instalar**`n1. Baixe o APK abaixo.`n2. Permita instalar apps desconhecidos no Android.`n3. Instale por cima da versão anterior; os dados são preservados.`n`nDados locais, sem servidor e sem permissão de internet."
 
 $corpo = @{
     tag_name    = $tag

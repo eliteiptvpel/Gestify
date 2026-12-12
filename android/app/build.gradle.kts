@@ -12,8 +12,8 @@ android {
         applicationId = "com.gestor.clientes"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toIntOrNull() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "1.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: "220000001").toIntOrNull() ?: 220000001
+        versionName = System.getenv("VERSION_NAME") ?: "0.0.1"
         vectorDrawables {
             useSupportLibrary = true
         }

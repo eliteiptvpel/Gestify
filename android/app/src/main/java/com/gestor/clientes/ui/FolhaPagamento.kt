@@ -40,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
@@ -63,20 +65,20 @@ fun FolhaPagamento(
     onConfirmar: (LocalDate, Long, Long) -> Unit,
     onFechar: () -> Unit
 ) {
-    var desconto by remember { mutableStateOf("") }
+    var desconto by remember { mutableStateOf(TextFieldValue("")) }
     var data by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
 
     val plano = cliente.valorCentavos
-    val descontoCents = parseCentavos(desconto).coerceAtMost(plano)
+    val descontoCents = parseCentavos(desconto.text).coerceAtMost(plano)
     val recebido = (plano - descontoCents).coerceAtLeast(0L)
     val meses = cliente.periodoMeses
     val textoPrazo = if (meses == 1) "1 mês" else "$meses meses"
 
     fun confirmar() {
         erro = null
-        val d = parseCentavos(desconto)
+        val d = parseCentavos(desconto.text)
         if (d > plano) {
             erro = "O desconto não pode ser maior que o valor do plano."
             return
@@ -155,7 +157,11 @@ fun FolhaPagamento(
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = desconto,
-            onValueChange = { desconto = formatarValorEntrada(somenteDigitos(it).take(9)) },
+            onValueChange = { novo ->
+                val digitos = somenteDigitos(novo.text).take(9)
+                val formatado = formatarValorEntrada(digitos)
+                desconto = TextFieldValue(formatado, selection = TextRange(formatado.length))
+            },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("0,00", fontSize = 13.sp) },
             leadingIcon = {

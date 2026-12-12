@@ -110,7 +110,7 @@ fun AppRoot() {
     val atividade = contexto as? Activity
     SideEffect {
         atividade?.window?.let { janela ->
-            janela.statusBarColor = 0xFF064E3B.toInt()
+            janela.statusBarColor = 0xFF050B1A.toInt()
             janela.navigationBarColor =
                 if (escuro) 0xFF0A111D.toInt() else 0xFFEEF2F6.toInt()
             WindowCompat.getInsetsController(janela, janela.decorView).apply {

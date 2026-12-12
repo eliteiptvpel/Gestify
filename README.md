@@ -2,7 +2,7 @@
 
 Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidades, vencimentos e cobranças pelo WhatsApp.
 
-![Prévia do app](docs/preview.png)
+![Gestify — sua gestão mais simples](docs/gestify-banner.png)
 
 ## Funcionalidades
 
@@ -10,7 +10,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
 - Planos **mensal, bimestral, trimestral, semestral, anual ou personalizado**
 - Painel com total a receber e valor em atraso
-- Busca por nome/WhatsApp e filtros por status
+- Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
 - **Registro de pagamento** com desconto, histórico e avanço automático do vencimento
 - Tela de detalhes do cliente com histórico completo
 - **Relatório mensal de recebimentos**
@@ -24,20 +24,23 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente.
+2. Baixe o APK mais recente (ex.: `Gestify 0.0.1.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
 Se já existir uma versão anterior instalada, basta instalar o novo APK por cima. A assinatura é a mesma e os dados são preservados.
 
-## Atualizações
+## Versões e atualizações
 
-Cada alteração publicada gera uma **nova release assinada** em [Releases](https://github.com/eliteiptvpel/Gestify/releases). Para atualizar no celular:
+- A versão começa em **0.0.1** e sobe o patch a cada publicação: `0.0.2`, `0.0.3`...
+- O arquivo publicado segue o padrão **`Gestify 0.0.x.apk`**.
+- O `versionCode` interno é sempre crescente, então o Android aceita a atualização por cima.
+- Cada nova release é assinada com a mesma keystore e mantém os dados do aparelho.
 
-- baixe a release mais recente e instale por cima da versão atual; ou
+Para atualizar no celular:
+
+- baixe a release mais recente e instale por cima; ou
 - use o **[Obtainium](https://github.com/ImranR98/Obtainium)** apontando para este repositório para baixar as atualizações automaticamente.
-
-O APK é assinado sempre com a mesma keystore, então as atualizações mantêm os dados do aparelho.
 
 ### Publicar uma nova versão
 
@@ -53,17 +56,16 @@ Depois, para cada alteração, execute:
 powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1 -Mensagem "descrição da alteração"
 ```
 
-O script compila o APK de release assinado, envia o código para o GitHub e publica a release com o APK. Ele usa a credencial segura do Windows; alternativamente, respeita a variável `GITHUB_TOKEN` se ela tiver permissão de escrita.
-
-O `versionCode` é gerado automaticamente e cresce a cada publicação, garantindo que o Android aceite a atualização.
+O script lê o `version.txt`, incrementa a versão, compila o APK de release assinado, envia o código e publica a release.
 
 ## Estrutura
 
 ```
 android/               App Android nativo (Kotlin + Jetpack Compose)
-prototipo/             Protótipo visual navegável (HTML) usado na aprovação do design
+prototipo/             Protótipo visual navegável usado na aprovação do design
 scripts/publicar.ps1   Build + push + release automática no GitHub
-docs/preview.png       Imagem de prévia
+version.txt            Versão atual do app (incrementada pelo publicador)
+docs/                  Ícone, banner e imagens do projeto
 ```
 
 ## Build local

@@ -54,7 +54,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
@@ -91,10 +93,12 @@ fun FormularioCliente(
     val contexto = LocalContext.current
     var nome by remember(cliente?.id) { mutableStateOf(cliente?.nome ?: "") }
     var whats by remember(cliente?.id) {
-        mutableStateOf(cliente?.let { formatarTelefone(it.whatsapp) } ?: "")
+        val inicial = cliente?.let { formatarTelefone(it.whatsapp) } ?: ""
+        mutableStateOf(TextFieldValue(inicial, selection = TextRange(inicial.length)))
     }
     var valor by remember(cliente?.id) {
-        mutableStateOf(cliente?.let { formatarValorEntrada(it.valorCentavos.toString()) } ?: "")
+        val inicial = cliente?.let { formatarValorEntrada(it.valorCentavos.toString()) } ?: ""
+        mutableStateOf(TextFieldValue(inicial, selection = TextRange(inicial.length)))
     }
     var vencimento by remember(cliente?.id) {
         mutableStateOf(cliente?.vencimento ?: LocalDate.now().plusMonths(1))
@@ -123,7 +127,11 @@ fun FormularioCliente(
             resultado.data?.data?.let { uri ->
                 lerContatoDaAgenda(contexto, uri)?.let { (nomeContato, telefone) ->
                     if (nomeContato.isNotBlank()) nome = nomeContato
-                    whats = formatarTelefone(telefone)
+                    val telefoneFormatado = formatarTelefone(telefone)
+                    whats = TextFieldValue(
+                        telefoneFormatado,
+                        selection = TextRange(telefoneFormatado.length)
+                    )
                     erro = null
                 }
             }
@@ -143,8 +151,8 @@ fun FormularioCliente(
     fun salvar() {
         erro = null
         val nomeLimpo = nome.trim().replace(Regex("\\s+"), " ")
-        val digitos = somenteDigitos(whats)
-        val cents = parseCentavos(valor)
+        val digitos = somenteDigitos(whats.text)
+        val cents = parseCentavos(valor.text)
         val meses = if (planoCustom) customMeses.toIntOrNull() ?: 0 else periodo
 
         if (nomeLimpo.length < 2) {
@@ -253,10 +261,14 @@ fun FormularioCliente(
             }
         )
 
-        CampoTexto(
+        CampoTextoFormatado(
             rotulo = "Número do WhatsApp",
             valor = whats,
-            onValor = { whats = mascararTelefone(it) },
+            onValor = { novo ->
+                val digitos = somenteDigitos(novo.text).take(11)
+                val formatado = formatarTelefone(digitos)
+                whats = TextFieldValue(formatado, selection = TextRange(formatado.length))
+            },
             placeholder = "(11) 98765-4321",
             keyboardType = KeyboardType.Phone,
             leading = {
@@ -269,10 +281,14 @@ fun FormularioCliente(
             }
         )
 
-        CampoTexto(
+        CampoTextoFormatado(
             rotulo = "Valor do plano",
             valor = valor,
-            onValor = { valor = formatarValorEntrada(somenteDigitos(it).take(9)) },
+            onValor = { novo ->
+                val digitos = somenteDigitos(novo.text).take(9)
+                val formatado = formatarValorEntrada(digitos)
+                valor = TextFieldValue(formatado, selection = TextRange(formatado.length))
+            },
             placeholder = "0,00",
             keyboardType = KeyboardType.Number,
             leading = {
@@ -520,6 +536,32 @@ private fun CampoTexto(
         leadingIcon = leading,
         singleLine = singleLine,
         minLines = minLines,
+        shape = FormaMedia,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.5.sp),
+        colors = coresCampo()
+    )
+    Spacer(Modifier.height(13.dp))
+}
+
+@Composable
+private fun CampoTextoFormatado(
+    rotulo: String,
+    valor: TextFieldValue,
+    onValor: (TextFieldValue) -> Unit,
+    placeholder: String,
+    leading: (@Composable () -> Unit)? = null,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
+    TituloCampo(rotulo)
+    Spacer(Modifier.height(6.dp))
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onValor,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder, fontSize = 13.sp) },
+        leadingIcon = leading,
+        singleLine = true,
         shape = FormaMedia,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.5.sp),

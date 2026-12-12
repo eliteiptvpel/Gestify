@@ -1,6 +1,7 @@
 package com.gestor.clientes.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -38,8 +40,11 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,10 +65,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gestor.clientes.R
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarTelefone
@@ -93,6 +101,7 @@ fun TelaPrincipal(
     val hoje = LocalDate.now()
     var busca by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf("todos") }
+    var ordem by rememberSaveable { mutableStateOf("vencimento") }
     val escuro = temaEscuro()
 
     val ativos = clientes.count { statusEfetivo(it, hoje) == "ativo" }
@@ -103,6 +112,15 @@ fun TelaPrincipal(
 
     val termo = busca.trim()
     val digitosBusca = somenteDigitos(termo)
+    val comparador = when (ordem) {
+        "nome" -> compareBy<Cliente> { it.nome.lowercase() }
+            .thenBy { it.vencimento }
+        "painel" -> compareBy<Cliente> {
+            if (statusEfetivo(it, hoje) == "ativo") 0 else 1
+        }.thenBy { it.vencimento }
+        else -> compareBy<Cliente> { it.vencimento }
+            .thenBy { it.nome.lowercase() }
+    }
     val filtrados = clientes
         .filter { c ->
             val st = statusEfetivo(c, hoje)
@@ -112,7 +130,7 @@ fun TelaPrincipal(
                 (digitosBusca.isNotEmpty() && somenteDigitos(c.whatsapp).contains(digitosBusca))
             combinaFiltro && combinaBusca
         }
-        .sortedWith(compareBy({ it.vencimento }, { it.nome.lowercase() }))
+        .sortedWith(comparador)
 
     val todosVisiveisSelecionados =
         filtrados.isNotEmpty() && filtrados.all { it.id in selecionados }
@@ -156,14 +174,13 @@ fun TelaPrincipal(
                 .verticalScroll(rememberScrollState())
         ) {
             HeroPrincipal(
-                quantidade = clientes.size,
                 escuro = escuro,
                 onTema = onAlternarTema,
                 onAjustes = onAjustes
             )
 
-            Column(modifier = Modifier.offset(y = (-42).dp)) {
-                StatsRow(
+            Spacer(Modifier.height(14.dp))
+            StatsRow(
                     ativos = ativos,
                     vencidos = vencidos
                 )
@@ -206,6 +223,11 @@ fun TelaPrincipal(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.weight(1f))
+                    BotaoOrdenar(
+                        ordem = ordem,
+                        onSelecionar = { ordem = it }
+                    )
+                    Spacer(Modifier.width(8.dp))
                     BotaoSelecionar(
                         ativo = modoSelecao,
                         onClick = { if (modoSelecao) onSairSelecao() else onEntrarSelecao() }
@@ -235,16 +257,14 @@ fun TelaPrincipal(
                     }
                 }
 
-                Rodape()
-                Spacer(Modifier.height(100.dp))
-            }
+            Rodape()
+            Spacer(Modifier.height(100.dp))
         }
     }
 }
 
 @Composable
 private fun HeroPrincipal(
-    quantidade: Int,
     escuro: Boolean,
     onTema: () -> Unit,
     onAjustes: () -> Unit
@@ -252,86 +272,31 @@ private fun HeroPrincipal(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(brushHero())
+            .height(200.dp)
+            .background(Color(0xFF050B1A))
     ) {
-        Column(
-            modifier = Modifier.padding(
-                start = 18.dp, end = 18.dp, top = 18.dp, bottom = 60.dp
-            )
+        Image(
+            painter = painterResource(R.drawable.header_gestify),
+            contentDescription = "Gestify — sua gestão mais simples",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(Color.White.copy(alpha = 0.13f))
-                        .border(
-                            1.dp,
-                            Color.White.copy(alpha = 0.18f),
-                            RoundedCornerShape(13.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.People,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                Spacer(Modifier.width(11.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Gestor de Clientes",
-                        color = Color.White,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.2).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        "Sua carteira sempre em dia",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                HeaderIconButton(
-                    onClick = onTema,
-                    icone = if (escuro) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                    descricao = "Alternar tema"
-                )
-                Spacer(Modifier.width(7.dp))
-                HeaderIconButton(
-                    onClick = onAjustes,
-                    icone = Icons.Outlined.Settings,
-                    descricao = "Ajustes"
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${quantidade} ${if (quantidade == 1) "cliente" else "clientes"}",
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Box(
-                    Modifier
-                        .padding(horizontal = 8.dp)
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.45f))
-                )
-                Text(
-                    "Dados no aparelho",
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            HeaderIconButton(
+                onClick = onTema,
+                icone = if (escuro) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                descricao = "Alternar tema"
+            )
+            HeaderIconButton(
+                onClick = onAjustes,
+                icone = Icons.Outlined.Settings,
+                descricao = "Ajustes"
+            )
         }
     }
 }
@@ -560,6 +525,90 @@ private fun ChipFiltro(
                     fontWeight = FontWeight.ExtraBold,
                     color = if (ativo) Color(0xFFD1FAE5)
                     else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotaoOrdenar(
+    ordem: String,
+    onSelecionar: (String) -> Unit
+) {
+    var aberto by remember { mutableStateOf(false) }
+    val rotulo = when (ordem) {
+        "nome" -> "Nome"
+        "painel" -> "Painel"
+        else -> "Vencimento"
+    }
+    Box {
+        Surface(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .clickable { aberto = true },
+            shape = RoundedCornerShape(9.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Sort,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    rotulo,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Icon(
+                    Icons.Outlined.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = aberto,
+            onDismissRequest = { aberto = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            listOf(
+                "vencimento" to "Vencimento",
+                "nome" to "Nome",
+                "painel" to "Painel"
+            ).forEach { (valor, rotuloItem) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            rotuloItem,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (ordem == valor) FontWeight.Bold
+                            else FontWeight.Normal
+                        )
+                    },
+                    leadingIcon = {
+                        if (ordem == valor) {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    onClick = {
+                        onSelecionar(valor)
+                        aberto = false
+                    }
                 )
             }
         }

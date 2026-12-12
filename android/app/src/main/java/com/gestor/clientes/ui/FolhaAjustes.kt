@@ -227,7 +227,7 @@ fun FolhaAjustes(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Gestor de Clientes · versão ${BuildConfig.VERSION_NAME}",
+            "Gestify · versão ${BuildConfig.VERSION_NAME}",
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             fontSize = 10.sp,
