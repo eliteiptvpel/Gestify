@@ -96,3 +96,4 @@ Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers `
 Write-Host ""
 Write-Host "Release publicada: $($release.html_url)"
 Write-Host "APK local: $apkDestino"
+exit 0
