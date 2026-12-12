@@ -1,0 +1,28 @@
+package com.gestor.clientes.data
+
+import java.time.LocalDate
+
+data class Cliente(
+    val id: Long = 0L,
+    val nome: String,
+    val whatsapp: String,
+    val vencimento: LocalDate,
+    val valorCentavos: Long,
+    val periodoMeses: Int = 1,
+    val observacoes: String = "",
+    val statusModo: String = "auto",
+    val criadoEm: LocalDate = LocalDate.now()
+)
+
+data class Pagamento(
+    val id: Long = 0L,
+    val clienteId: Long,
+    val data: LocalDate,
+    val valorCentavos: Long,
+    val descontoCentavos: Long = 0L
+)
+
+data class PagamentoComCliente(
+    val pagamento: Pagamento,
+    val cliente: Cliente
+)

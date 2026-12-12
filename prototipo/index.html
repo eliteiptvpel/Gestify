@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#064E3B">
+<meta name="color-scheme" content="light dark">
+<title>Gestor de Clientes — Prévia</title>
+<style>
+  :root{
+    --bg:#EEF2F6;
+    --surface:#FFFFFF;
+    --surface-2:#F8FAFC;
+    --surface-3:#F1F4F8;
+    --input-bg:#F8FAFC;
+    --ink:#101828;
+    --muted:#667085;
+    --muted-2:#98A2B3;
+    --line:#E4E9F0;
+    --green:#0E9F6E;
+    --green-dark:#047857;
+    --green-deep:#064E3B;
+    --green-soft:#E6F7F0;
+    --red:#DC2626;
+    --late-text:#B42318;
+    --ok-text:#067647;
+    --amber-text:#B45309;
+    --pill-ok-bg:#E6F7F0;
+    --pill-late-bg:#FDECEC;
+    --status-ok-bg:#F0FBF6;
+    --status-ok-bd:#CFEEDF;
+    --status-late-bg:#FFF5F5;
+    --status-late-bd:#F8D3D1;
+    --overlay:rgba(8,15,26,.5);
+    --danger-soft:#FEF3F2;
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.18);
+    --shadow-strong:0 1px 2px rgba(16,24,40,.05),0 12px 30px -16px rgba(16,24,40,.3);
+  }
+  html[data-theme="dark"]{
+    --bg:#0A111D;
+    --surface:#131D2E;
+    --surface-2:#0F1826;
+    --surface-3:#1B283B;
+    --input-bg:#0F1826;
+    --ink:#E9F0F8;
+    --muted:#9DAEC4;
+    --muted-2:#7F91A9;
+    --line:#253349;
+    --green-soft:rgba(16,185,129,.14);
+    --red:#F87171;
+    --late-text:#FCA5A5;
+    --ok-text:#6EE7B7;
+    --amber-text:#FCD34D;
+    --pill-ok-bg:rgba(16,185,129,.16);
+    --pill-late-bg:rgba(248,113,113,.15);
+    --status-ok-bg:rgba(16,185,129,.08);
+    --status-ok-bd:rgba(16,185,129,.25);
+    --status-late-bg:rgba(248,113,113,.08);
+    --status-late-bd:rgba(248,113,113,.25);
+    --overlay:rgba(2,6,12,.68);
+    --danger-soft:rgba(248,113,113,.1);
+    --shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px -12px rgba(0,0,0,.5);
+    --shadow-strong:0 1px 2px rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#16352D 0%,#0B1220 55%,#070B14 100%);
+    color:var(--ink);
+    min-height:100dvh;
+  }
+  .app{
+    width:100%;max-width:460px;margin:0 auto;min-height:100dvh;
+    background:var(--bg);position:relative;overflow-x:hidden;
+    box-shadow:0 0 0 1px rgba(255,255,255,.06),0 30px 80px rgba(0,0,0,.5);
+    display:flex;flex-direction:column;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;overflow:hidden;color:#fff;
+    background:linear-gradient(135deg,#064E3B 0%,#0B7A57 55%,#0E9F6E 100%);
+    padding:18px 18px 60px;
+  }
+  html[data-theme="dark"] .hero{background:linear-gradient(135deg,#04251D 0%,#07513D 55%,#0A7A5A 100%)}
+  .hero::before{
+    content:"";position:absolute;width:260px;height:260px;border-radius:50%;
+    right:-100px;top:-140px;
+    background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);
+  }
+  .hero::after{
+    content:"";position:absolute;width:200px;height:200px;border-radius:50%;
+    left:-110px;bottom:-130px;
+    background:radial-gradient(circle,rgba(255,255,255,.10),transparent 70%);
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-mark{
+    width:42px;height:42px;border-radius:13px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .brand-text{min-width:0}
+  .brand h1{font-size:16.5px;font-weight:800;letter-spacing:-.2px;margin:0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand p{margin:2px 0 0;font-size:11px;font-weight:500;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+  .header-btn{
+    width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
+    color:#E6FFF7;cursor:pointer;transition:.15s;
+  }
+  .header-btn:hover{background:rgba(255,255,255,.18)}
+  .hero-meta{display:flex;align-items:center;gap:8px;margin-top:14px;position:relative;z-index:1;font-size:11.5px;font-weight:500;color:rgba(255,255,255,.72)}
+  .hero-meta .dot{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.45)}
+
+  /* ---------- STATS / FINANCE ---------- */
+  main{flex:1;padding-bottom:118px}
+  .stats{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    margin:-42px 16px 0;position:relative;z-index:2;
+  }
+  .stat{
+    background:var(--surface);border-radius:16px;padding:13px 14px 12px;
+    border:1px solid var(--line);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .stat-label{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  .stat-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+  .stat-icon.ok{background:var(--green-soft);color:var(--green-dark)}
+  .stat-icon.late{background:var(--pill-late-bg);color:var(--late-text)}
+  .stat-num{font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat-sub{font-size:10.5px;color:var(--muted-2);font-weight:600}
+
+  .finance{
+    display:flex;align-items:center;gap:11px;margin:10px 16px 0;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:11px 14px;box-shadow:var(--shadow);
+  }
+  .fin-icon{width:35px;height:35px;border-radius:11px;background:var(--green-soft);color:var(--green-dark);display:grid;place-items:center;flex:0 0 auto}
+  .fin-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .fin-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);font-weight:800}
+  .fin-value{font-size:17px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.2}
+  .fin-right{border-left:1px solid var(--line);padding-left:12px;display:flex;flex-direction:column;gap:1px;text-align:right;flex:0 0 auto}
+  .fin-right span{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
+  .fin-right strong{font-size:12.5px;font-weight:800;color:var(--late-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* ---------- SEARCH ---------- */
+  .search{margin:14px 16px 0;position:relative;display:flex;align-items:center}
+  .search .s-ico{position:absolute;left:14px;color:var(--muted-2);pointer-events:none}
+  .search input{
+    width:100%;height:46px;border-radius:14px;border:1px solid var(--line);
+    background:var(--surface);padding:0 44px 0 42px;font:inherit;font-size:13.5px;color:var(--ink);
+    outline:none;transition:border-color .15s,box-shadow .15s;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .search input::placeholder{color:var(--muted-2)}
+  .search input:focus{border-color:#34B58A;box-shadow:0 0 0 3px rgba(14,159,110,.13)}
+  .search-clear{
+    position:absolute;right:8px;width:30px;height:30px;border:0;background:var(--surface-3);
+    border-radius:9px;color:var(--muted);display:none;place-items:center;cursor:pointer;
+  }
+  .search-clear.show{display:grid}
+
+  /* ---------- CHIPS ---------- */
+  .chips{display:flex;gap:8px;margin:13px 0 0;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);
+    color:var(--muted);border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;
+    cursor:pointer;white-space:nowrap;transition:.15s;
+  }
+  .chip span{
+    font-size:10.5px;font-weight:800;color:var(--muted-2);background:var(--surface-3);
+    border-radius:999px;padding:2px 6px;min-width:18px;text-align:center;
+  }
+  .chip.is-active{background:var(--green-deep);border-color:var(--green-deep);color:#fff;box-shadow:0 6px 14px -6px rgba(6,78,59,.55)}
+  .chip.is-active span{background:rgba(255,255,255,.16);color:#D1FAE5}
+  .chip:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(14,159,110,.25)}
+
+  /* ---------- LIST ---------- */
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:17px 18px 9px}
+  .list-head h2{font-size:13px;font-weight:800;margin:0;letter-spacing:.2px}
+  .list-head span{font-size:10.5px;color:var(--muted-2);font-weight:600}
+  .lista{display:flex;flex-direction:column;gap:10px;margin:0 16px}
+
+  .card{
+    position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:13px;display:flex;gap:12px;box-shadow:0 1px 2px rgba(16,24,40,.04);
+    cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s;
+    animation:rise .4s cubic-bezier(.2,.8,.3,1) backwards;
+  }
+  .card:hover{transform:translateY(-1px);box-shadow:var(--shadow);border-color:#C7D2E1}
+  .card:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(14,159,110,.22)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .avatar{
+    width:43px;height:43px;border-radius:13px;flex:0 0 auto;display:grid;place-items:center;
+    color:#fff;font-size:14px;font-weight:800;letter-spacing:.3px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);
+  }
+  .card-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .name-row{display:flex;align-items:center;gap:8px;min-width:0}
+  .name{font-size:14px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .pill{
+    flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.2px;border-radius:999px;
+    padding:4px 8px;display:inline-flex;align-items:center;gap:5px;
+  }
+  .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .pill.ok{color:var(--ok-text);background:var(--pill-ok-bg)}
+  .pill.late{color:var(--late-text);background:var(--pill-late-bg)}
+
+  .line{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600;min-width:0}
+  .line svg{flex:0 0 auto;color:var(--muted-2)}
+  .line .wa-glyph{color:#1FAF54}
+  .line .mono{font-variant-numeric:tabular-nums;letter-spacing:.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .line .amount{margin-left:auto;padding-left:8px;font-size:11.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .date-line{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);min-width:0}
+  .date-line svg{flex:0 0 auto;color:var(--muted-2)}
+  .date-line .date-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .date-line .rel{font-weight:700;white-space:nowrap}
+  .date-line .rel.late{color:var(--late-text)}
+  .date-line .rel.today{color:var(--amber-text)}
+  .date-line .rel.ok{color:var(--ok-text)}
+
+  .wa-btn{
+    align-self:flex-end;width:38px;height:38px;flex:0 0 auto;border-radius:12px;
+    display:grid;place-items:center;background:#E9F9EF;color:#12994A;
+    border:1px solid #CBEFD9;text-decoration:none;transition:.15s;
+  }
+  html[data-theme="dark"] .wa-btn{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.25);color:#34D399}
+  .wa-btn:hover{background:#D7F5E3;transform:scale(1.04)}
+  .wa-btn:active{transform:scale(.97)}
+
+  .empty{margin:26px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:30px 22px;text-align:center;display:none}
+  .empty.show{display:block}
+  .empty .ico{width:52px;height:52px;border-radius:16px;background:var(--surface-3);color:var(--muted-2);display:grid;place-items:center;margin:0 auto 12px}
+  .empty h3{margin:0 0 4px;font-size:14px}
+  .empty p{margin:0 0 14px;font-size:12px;color:var(--muted)}
+  .empty button{border:0;background:var(--green-deep);color:#fff;border-radius:11px;padding:9px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+
+  .footer-note{display:flex;align-items:center;justify-content:center;gap:6px;margin:22px 16px 8px;font-size:10.5px;color:var(--muted-2);font-weight:600}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed;z-index:30;right:max(20px,calc(50% - 230px + 18px));bottom:max(20px,env(safe-area-inset-bottom));
+    display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 19px 0 15px;
+    border:0;border-radius:16px;background:linear-gradient(135deg,#0E9F6E,#047857);color:#fff;
+    font:inherit;font-size:13.5px;font-weight:800;letter-spacing:.1px;cursor:pointer;
+    box-shadow:0 12px 30px -8px rgba(4,120,87,.6),inset 0 1px 0 rgba(255,255,255,.2);
+    transition:transform .15s,box-shadow .15s;
+  }
+  .fab:hover{transform:translateY(-1px)}
+  .fab:active{transform:scale(.98)}
+
+  /* ---------- SHEETS ---------- */
+  .overlay{
+    position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px);
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  #payOverlay{z-index:44}
+  .sheet{
+    position:fixed;z-index:50;left:50%;bottom:0;width:100%;max-width:460px;
+    transform:translate(-50%,105%);background:var(--surface);border-radius:24px 24px 0 0;
+    box-shadow:0 -20px 60px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    max-height:92dvh;overflow-y:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));
+  }
+  .sheet.open{transform:translate(-50%,0)}
+  #paySheet{z-index:46}
+  .sheet-grip{width:38px;height:4px;background:var(--line);border-radius:999px;margin:6px auto 14px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;gap:10px}
+  .sheet-head h2{margin:0;font-size:17.5px;font-weight:800;letter-spacing:-.3px}
+  .icon-btn{width:32px;height:32px;border-radius:10px;border:0;background:var(--surface-3);color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .icon-btn:hover{filter:brightness(.96)}
+
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);margin-bottom:6px}
+  .input-wrap{position:relative;display:flex;align-items:center}
+  .input-wrap .lead{position:absolute;left:13px;color:var(--muted-2);pointer-events:none}
+  .input-wrap .money-prefix{position:absolute;left:13px;font-size:12px;font-weight:800;color:var(--muted);pointer-events:none}
+  .field input{
+    width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--input-bg);
+    padding:0 13px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);outline:none;
+    transition:.15s;
+  }
+  .input-wrap input{padding-left:40px}
+  .field input:focus{border-color:#34B58A;background:var(--surface);box-shadow:0 0 0 3px rgba(14,159,110,.12)}
+  .field input.invalid{border-color:#F04438;background:var(--danger-soft);box-shadow:0 0 0 3px rgba(240,68,56,.1)}
+  .field input[type=date]{color-scheme:light;padding-right:8px}
+  html[data-theme="dark"] .field input[type=date]{color-scheme:dark}
+  .field textarea{
+    width:100%;min-height:74px;border-radius:12px;border:1px solid var(--line);background:var(--input-bg);
+    padding:11px 13px;font:inherit;font-size:12.5px;font-weight:500;color:var(--ink);outline:none;
+    resize:vertical;line-height:1.5;transition:.15s;
+  }
+  .field textarea:focus{border-color:#34B58A;background:var(--surface);box-shadow:0 0 0 3px rgba(14,159,110,.12)}
+  .field textarea::placeholder{color:var(--muted-2)}
+  .field .hint{font-size:10.5px;color:var(--muted-2);margin-top:5px;font-weight:500}
+
+  .seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--surface-3);border-radius:12px;padding:4px}
+  .seg3 button{border:0;background:transparent;color:var(--muted);border-radius:9px;padding:8px 6px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
+  .seg3 button.is-active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+  .seg3 button:focus-visible{outline:2px solid rgba(14,159,110,.45);outline-offset:1px}
+
+  .status-preview{
+    display:flex;align-items:center;gap:10px;border-radius:12px;padding:11px 12px;
+    border:1px solid var(--line);background:var(--surface-2);margin:9px 0 15px;transition:.2s;
+  }
+  .sp-dot{width:9px;height:9px;border-radius:50%;background:var(--muted-2);flex:0 0 auto;box-shadow:0 0 0 3px rgba(152,162,179,.15)}
+  .status-preview.ok{background:var(--status-ok-bg);border-color:var(--status-ok-bd)}
+  .status-preview.ok .sp-dot{background:var(--green);box-shadow:0 0 0 3px rgba(14,159,110,.15)}
+  .status-preview.late{background:var(--status-late-bg);border-color:var(--status-late-bd)}
+  .status-preview.late .sp-dot{background:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+  .sp-text{min-width:0}
+  .sp-text strong{display:block;font-size:12px;font-weight:800}
+  .sp-text span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;font-weight:500}
+
+  .form-error{display:none;background:var(--danger-soft);border:1px solid rgba(240,68,56,.3);color:var(--late-text);border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:600;margin-bottom:12px}
+  .form-error.show{display:block}
+
+  .btn-primary{
+    width:100%;height:50px;border:0;border-radius:14px;background:linear-gradient(135deg,#0E9F6E,#047857);
+    color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer;
+    box-shadow:0 10px 24px -10px rgba(4,120,87,.55);transition:.15s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary:hover{filter:brightness(1.03)}
+  .btn-primary:active{transform:scale(.995)}
+  .btn-delete{
+    width:100%;height:44px;margin-top:9px;border:0;border-radius:12px;background:transparent;
+    color:var(--late-text);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:.15s;
+  }
+  .btn-delete:hover{background:var(--danger-soft)}
+  .btn-delete.confirm{background:#DC2626;color:#fff}
+
+  .toast{
+    position:fixed;left:50%;bottom:88px;transform:translate(-50%,16px);background:#101828;color:#fff;
+    font-size:12px;font-weight:700;padding:10px 16px;border-radius:11px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;
+    z-index:60;white-space:nowrap;max-width:90vw;text-align:center;
+  }
+  html[data-theme="dark"] .toast{background:#E9F0F8;color:#0A111D}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  body.lock{overflow:hidden}
+
+  /* ---------- DETAIL ---------- */
+  .detail{
+    position:fixed;z-index:35;top:0;bottom:0;left:50%;width:100%;max-width:460px;
+    background:var(--bg);display:flex;flex-direction:column;
+    transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform .28s cubic-bezier(.32,.72,0,1),opacity .22s,visibility .28s;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .detail.open{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
+  .detail-head{display:flex;align-items:center;gap:9px;padding:13px 14px 9px;background:var(--bg)}
+  .detail-head h2{flex:1;margin:0;font-size:14px;font-weight:800;letter-spacing:-.1px}
+  .detail-scroll{flex:1;overflow-y:auto;padding:4px 16px 160px}
+  .d-profile{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);margin-bottom:9px}
+  .avatar-xl{width:52px;height:52px;border-radius:16px;font-size:17px}
+  .d-profile-main{flex:1;min-width:0}
+  .d-profile h1{font-size:16px;font-weight:800;margin:0;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-sub{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}
+  .d-sub svg{color:#1FAF54;flex:0 0 auto}
+  .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}
+  .dbox{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:12px 13px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .dbox>span{font-size:9.5px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted-2);font-weight:800}
+  .dbox strong{display:block;font-size:14px;font-weight:800;margin-top:3px;letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+  .dbox small{display:block;font-size:10px;font-weight:600;color:var(--muted-2);margin-top:2px}
+  .dbox small.rel.ok{color:var(--ok-text)}
+  .dbox small.rel.late{color:var(--late-text)}
+  .dbox small.rel.today{color:var(--amber-text)}
+  .dbox.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px}
+  .dbox.wide .dbox-l{min-width:0}
+  .dbox.wide small{margin-top:1px}
+  .block{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:9px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .block-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .block h3{font-size:10.5px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);margin:0;font-weight:800}
+  .count-badge{font-size:10px;font-weight:800;color:var(--muted);background:var(--surface-3);border-radius:999px;padding:2px 7px}
+  .obs{font-size:12.5px;line-height:1.5;color:var(--ink);margin:0;white-space:pre-line}
+  .obs-empty{color:var(--muted-2);font-style:italic}
+  .pay-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .pay-item:first-child{border-top:0;padding-top:1px}
+  .pay-check{width:30px;height:30px;border-radius:10px;background:var(--green-soft);color:var(--green-dark);display:grid;place-items:center;flex:0 0 auto}
+  html[data-theme="dark"] .pay-check{color:#34D399}
+  .pay-item>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .pay-item strong{font-size:11.5px;font-weight:700}
+  .pay-item span{font-size:10px;color:var(--muted-2);font-weight:600}
+  .pay-item b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pay-empty{font-size:11.5px;color:var(--muted-2);text-align:center;padding:13px 0 5px;font-weight:600}
+  .detail-actions{
+    position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,var(--bg) 62%,transparent);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .btn-outline{
+    width:100%;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;
+    font:inherit;font-size:12.5px;font-weight:800;text-decoration:none;cursor:pointer;
+  }
+  .btn-outline:hover{border-color:#34B58A}
+
+  /* ---------- PAY ---------- */
+  .pay-client{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin-bottom:14px}
+  .pay-client .avatar{width:34px;height:34px;border-radius:10px;font-size:12px}
+  .pc-main{min-width:0}
+  .pc-main strong{display:block;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc-main span{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .pay-note{display:flex;gap:8px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:10.5px;line-height:1.45;color:var(--muted);font-weight:500;margin-bottom:13px}
+  .pay-note svg{flex:0 0 auto;color:var(--muted-2);margin-top:1px}
+
+  /* ---------- SETTINGS ---------- */
+  .set-block{margin-bottom:15px}
+  .set-title{font-size:10px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);font-weight:800;margin-bottom:7px}
+  .set-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+  .set-ico{width:34px;height:34px;border-radius:10px;background:var(--surface-3);color:var(--muted);display:grid;place-items:center;flex:0 0 auto}
+  .set-label{flex:1;min-width:0}
+  .set-label strong{display:block;font-size:12.5px;font-weight:700}
+  .set-label small{display:block;font-size:10.5px;color:var(--muted-2);margin-top:1px;font-weight:500}
+  .switch{width:44px;height:26px;border-radius:999px;background:var(--line);border:0;position:relative;cursor:pointer;flex:0 0 auto;transition:.2s;padding:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+  .switch.is-on{background:var(--green)}
+  .switch.is-on::after{transform:translateX(18px)}
+  .set-about{display:flex;gap:8px;align-items:center;font-size:10.5px;color:var(--muted-2);font-weight:600;padding:12px 0;border-top:1px solid var(--line)}
+  .set-version{text-align:center;font-size:10px;color:var(--muted-2);font-weight:600;margin-top:2px}
+
+  .plan-tag{
+    display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.2px;color:var(--muted);
+    background:var(--surface-3);border-radius:5px;padding:2px 4px;margin-left:3px;vertical-align:1px;
+  }
+  .fin-go{
+    width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;margin-left:1px;
+    transition:.15s;
+  }
+  .fin-go:hover{border-color:#34B58A;color:var(--ok-text)}
+
+  .import-btn{
+    width:100%;height:40px;margin-bottom:14px;border:1px dashed var(--line);border-radius:11px;
+    background:var(--surface-2);color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:.15s;
+  }
+  .import-btn:hover{border-color:#34B58A;color:var(--ok-text)}
+  .contact-picker{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:8px;margin:-6px 0 14px}
+  .cp-cap{font-size:9.5px;color:var(--muted-2);font-weight:600;padding:2px 4px 7px}
+  .cp-item{display:flex;align-items:center;gap:9px;width:100%;border:0;background:transparent;border-radius:10px;padding:7px 6px;cursor:pointer;text-align:left;font:inherit}
+  .cp-item:hover{background:var(--surface-3)}
+  .cp-av{width:28px;height:28px;border-radius:9px;background:var(--green-soft);color:var(--green-dark);display:grid;place-items:center;font-size:10px;font-weight:800;flex:0 0 auto}
+  .cp-item strong{display:block;font-size:11.5px;font-weight:700;color:var(--ink)}
+  .cp-item small{display:block;font-size:10px;color:var(--muted-2);font-weight:600}
+
+  .select-wrap{position:relative;display:flex;align-items:center}
+  .select-wrap select{
+    appearance:none;-webkit-appearance:none;width:100%;height:46px;border-radius:12px;
+    border:1px solid var(--line);background:var(--input-bg);color:var(--ink);
+    padding:0 40px 0 13px;font:inherit;font-size:13px;font-weight:600;outline:none;cursor:pointer;
+  }
+  .select-wrap select:focus{border-color:#34B58A;background:var(--surface);box-shadow:0 0 0 3px rgba(14,159,110,.12)}
+  .select-wrap .chev{position:absolute;right:13px;color:var(--muted-2);pointer-events:none}
+  .field.subfield{margin-top:8px;margin-bottom:0}
+
+  .pay-amounts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+  .pay-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .pay-box span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
+  .pay-box strong{display:block;font-size:14px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pay-box strong.ok{color:var(--ok-text)}
+
+  .rep-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .rep-box{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .rep-box span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
+  .rep-box strong{display:block;font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+  .rep-box small{display:block;font-size:9.5px;color:var(--muted-2);font-weight:600;margin-top:1px}
+  .rep-box.late strong{color:var(--late-text)}
+  .rep-month{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .rep-month strong{font-size:13px;font-weight:800}
+  .rep-nav{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+  .rep-nav:hover{border-color:#34B58A;color:var(--ok-text)}
+  .rep-list{display:flex;flex-direction:column}
+  .rep-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .rep-item:first-child{border-top:0;padding-top:2px}
+  .rep-item .avatar{width:34px;height:34px;border-radius:10px;font-size:11px}
+  .rep-main{flex:1;min-width:0}
+  .rep-main strong{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-main span{display:block;font-size:10px;color:var(--muted-2);font-weight:600;margin-top:1px}
+  .rep-item b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rep-empty{text-align:center;padding:26px 10px;color:var(--muted-2);font-size:11.5px;font-weight:600}
+
+  .set-link{
+    display:flex;align-items:center;gap:10px;padding:11px 0;border:0;border-top:1px solid var(--line);
+    background:transparent;font:inherit;text-align:left;color:var(--ink);cursor:pointer;width:100%;
+  }
+  .set-link:first-of-type{border-top:0}
+  .set-link:hover .set-label strong{color:var(--ok-text)}
+  .tpl-hint{font-size:9.5px;color:var(--muted-2);font-weight:600;margin-top:5px;line-height:1.4}
+
+  .select-toggle{
+    height:28px;padding:0 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s;
+  }
+  .select-toggle:hover{border-color:#34B58A;color:var(--ok-text)}
+  .select-toggle.is-active{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
+
+  .card .sel-check{
+    width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);
+    background:var(--surface);display:grid;place-items:center;flex:0 0 auto;
+    color:transparent;align-self:center;transition:.15s;
+  }
+  .card.is-selected{border-color:#34B58A;box-shadow:0 0 0 2px rgba(14,159,110,.14)}
+  .card.is-selected .sel-check{background:var(--green);border-color:var(--green);color:#fff}
+
+  body.selecting .fab{display:none}
+  body.selecting main{padding-bottom:185px}
+  .bulk-bar{
+    position:fixed;z-index:32;left:50%;bottom:0;transform:translate(-50%,110%);
+    width:100%;max-width:460px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+    background:var(--surface);border-top:1px solid var(--line);
+    box-shadow:0 -10px 30px rgba(16,24,40,.14);
+    display:flex;align-items:center;gap:8px;transition:transform .25s;
+  }
+  .bulk-bar.show{transform:translate(-50%,0)}
+  .bulk-all{
+    height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;
+    cursor:pointer;flex:0 0 auto;
+  }
+  .bulk-all:hover{border-color:#34B58A;color:var(--ok-text)}
+  .bulk-count{flex:1;min-width:0;font-size:11px;color:var(--muted);font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bulk-count strong{color:var(--ink);font-weight:800}
+  .bulk-send{flex:0 0 auto;width:auto;height:42px;padding:0 14px;font-size:11.5px;border-radius:12px}
+  .bulk-send:disabled{opacity:.45;cursor:not-allowed;filter:none}
+
+  .bulk-summary{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:10px}
+  .bulk-list{display:flex;flex-direction:column;margin-bottom:12px;max-height:36dvh;overflow-y:auto}
+  .bulk-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line)}
+  .bulk-item:first-child{border-top:0}
+  .bulk-item .avatar{width:32px;height:32px;border-radius:9px;font-size:10.5px}
+  .bi-main{flex:1;min-width:0}
+  .bi-main strong{display:block;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bi-main span{display:block;font-size:9.5px;color:var(--muted-2);font-weight:600;margin-top:1px}
+  .bulk-progress{height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin:2px 0 14px}
+  .bulk-progress i{display:block;height:100%;background:linear-gradient(90deg,#0E9F6E,#047857);border-radius:999px;transition:width .25s}
+  .bulk-client{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .bulk-client .avatar{width:40px;height:40px;border-radius:12px;font-size:13px}
+  .bc-main{min-width:0}
+  .bc-main strong{display:block;font-size:13.5px;font-weight:800}
+  .bc-main span{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .msg-preview{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;font-size:11.5px;line-height:1.5;color:var(--ink);
+    margin-bottom:13px;white-space:pre-line;
+  }
+  .mp-label{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800;margin-bottom:5px}
+  .bulk-actions{display:flex;flex-direction:column;gap:8px}
+
+  @media (max-width:480px){
+    .app{box-shadow:none}
+    .fab{right:20px}
+    .sheet{max-width:100%}
+    .detail{max-width:100%}
+    .bulk-bar{max-width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="hero">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Gestor de Clientes</h1>
+          <p>Sua carteira sempre em dia</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="header-btn" id="themeBtn" aria-label="Alternar tema">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="header-btn" id="settingsBtn" aria-label="Ajustes do app">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <span id="totalLabel">0 clientes</span>
+      <span class="dot"></span>
+      <span>Dados no aparelho</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Resumo">
+      <article class="stat">
+        <div class="stat-top">
+          <span class="stat-label">Ativos</span>
+          <span class="stat-icon ok" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </div>
+        <strong class="stat-num" id="statAtivos">0</strong>
+        <span class="stat-sub">em dia</span>
+      </article>
+      <article class="stat">
+        <div class="stat-top">
+          <span class="stat-label">Vencidos</span>
+          <span class="stat-icon late" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+        </div>
+        <strong class="stat-num" id="statVencidos">0</strong>
+        <span class="stat-sub">precisam de atenção</span>
+      </article>
+    </section>
+
+    <section class="finance" aria-label="Resumo financeiro">
+      <div class="fin-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16V7H5"/><path d="M16 13h.01"/></svg>
+      </div>
+      <div class="fin-main">
+        <span class="fin-label">Total a receber</span>
+        <strong class="fin-value" id="finTotal">R$ 0,00</strong>
+      </div>
+      <div class="fin-right">
+        <span>Em atraso</span>
+        <strong id="finLate">R$ 0,00</strong>
+      </div>
+      <button class="fin-go" id="finReport" aria-label="Ver relatório mensal" title="Relatório mensal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </section>
+
+    <div class="search">
+      <svg class="s-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="busca" type="search" placeholder="Buscar por nome ou WhatsApp" autocomplete="off" aria-label="Buscar cliente">
+      <button class="search-clear" id="limparBusca" aria-label="Limpar busca">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="chips" role="tablist" aria-label="Filtrar clientes">
+      <button class="chip is-active" data-filter="todos" role="tab" aria-selected="true">Todos <span id="cTodos">0</span></button>
+      <button class="chip" data-filter="ativo" role="tab" aria-selected="false">Ativos <span id="cAtivos">0</span></button>
+      <button class="chip" data-filter="vencido" role="tab" aria-selected="false">Vencidos <span id="cVencidos">0</span></button>
+    </div>
+
+    <div class="list-head">
+      <h2>Clientes</h2>
+      <button class="select-toggle" id="selectToggle" aria-pressed="false">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>
+        <span id="selectToggleLabel">Selecionar</span>
+      </button>
+    </div>
+
+    <section class="lista" id="lista" aria-label="Lista de clientes"></section>
+
+    <div class="empty" id="empty">
+      <div class="ico" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </div>
+      <h3>Nenhum cliente encontrado</h3>
+      <p>Ajuste a busca ou o filtro selecionado.</p>
+      <button id="limparTudo">Limpar filtros</button>
+    </div>
+
+    <div class="footer-note">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Seus dados ficam salvos somente neste aparelho
+    </div>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Adicionar cliente">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    Novo cliente
+  </button>
+
+  <div class="bulk-bar" id="bulkBar">
+    <button class="bulk-all" id="bulkAll">Todos</button>
+    <span class="bulk-count"><strong id="bulkCount">0</strong> selecionados</span>
+    <button class="btn-primary bulk-send" id="bulkSend" disabled>Enviar mensagens</button>
+  </div>
+</div>
+
+<!-- DETALHES -->
+<aside class="detail" id="detail" aria-hidden="true" aria-label="Detalhes do cliente">
+  <div class="detail-head">
+    <button class="icon-btn" id="detailBack" aria-label="Voltar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2>Detalhes do cliente</h2>
+    <button class="icon-btn" id="detailEdit" aria-label="Editar cliente">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>
+    </button>
+  </div>
+  <div class="detail-scroll" id="detailBody"></div>
+  <div class="detail-actions">
+    <button class="btn-primary" id="btnPagar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      Registrar pagamento
+    </button>
+    <a class="btn-outline" id="btnWhats" href="#" target="_blank" rel="noopener">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+      Chamar no WhatsApp
+    </a>
+  </div>
+</aside>
+
+<!-- OVERLAY FORM/AJUSTES -->
+<div class="overlay" id="overlay"></div>
+
+<!-- FORM -->
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">Novo cliente</h2>
+    <button class="icon-btn" id="fecharSheet" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <form id="form" novalidate>
+    <button type="button" class="import-btn" id="importBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+      Importar da agenda
+    </button>
+    <div class="contact-picker" id="contactPicker" hidden>
+      <div class="cp-cap">Simulação — no app abre a agenda do celular</div>
+      <button type="button" class="cp-item" data-name="Lucas Ferreira" data-phone="11955554444"><span class="cp-av">LF</span><span><strong>Lucas Ferreira</strong><small>(11) 95555-4444</small></span></button>
+      <button type="button" class="cp-item" data-name="Patrícia Nunes" data-phone="21944443333"><span class="cp-av">PN</span><span><strong>Patrícia Nunes</strong><small>(21) 94444-3333</small></span></button>
+      <button type="button" class="cp-item" data-name="Diego Rocha" data-phone="31933332222"><span class="cp-av">DR</span><span><strong>Diego Rocha</strong><small>(31) 93333-2222</small></span></button>
+    </div>
+
+    <div class="field">
+      <label for="nome">Nome do cliente</label>
+      <div class="input-wrap">
+        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input id="nome" maxlength="60" placeholder="Ex.: Ana Beatriz Souza" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="whats">Número do WhatsApp</label>
+      <div class="input-wrap">
+        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <input id="whats" inputmode="tel" maxlength="16" placeholder="(11) 98765-4321" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="valor">Valor da mensalidade</label>
+      <div class="input-wrap">
+        <span class="money-prefix">R$</span>
+        <input id="valor" inputmode="numeric" placeholder="0,00" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="plano">Plano / periodicidade</label>
+      <div class="select-wrap">
+        <select id="plano">
+          <option value="1">Mensal (todo mês)</option>
+          <option value="2">Bimestral (a cada 2 meses)</option>
+          <option value="3">Trimestral (a cada 3 meses)</option>
+          <option value="6">Semestral (a cada 6 meses)</option>
+          <option value="12">Anual (a cada 12 meses)</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="field subfield" id="planoCustomWrap" hidden>
+        <label for="planoMeses">A cada quantos meses?</label>
+        <input id="planoMeses" type="number" min="1" max="36" step="1" value="2">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="venc">Data de vencimento</label>
+      <div class="input-wrap">
+        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+        <input id="venc" type="date">
+      </div>
+      <div class="hint">Usada para calcular o status automático.</div>
+    </div>
+
+    <div class="field">
+      <label>Status do cliente</label>
+      <div class="seg3" id="statusSeg" role="group" aria-label="Status do cliente">
+        <button type="button" data-mode="auto" class="is-active">Automático</button>
+        <button type="button" data-mode="ativo">Ativo</button>
+        <button type="button" data-mode="vencido">Vencido</button>
+      </div>
+      <div class="status-preview" id="statusPreview" style="margin-top:9px">
+        <span class="sp-dot" aria-hidden="true"></span>
+        <div class="sp-text">
+          <strong id="spTitle">Status automático</strong>
+          <span id="spDesc">Defina a data de vencimento para calcular.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="obs">Observações <span style="font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted-2)">(opcional)</span></label>
+      <textarea id="obs" maxlength="300" rows="2" placeholder="Ex.: prefere contato pela manhã, paga via Pix..."></textarea>
+    </div>
+
+    <div class="form-error" id="formError" role="alert"></div>
+
+    <button type="submit" class="btn-primary" id="btnSalvar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Salvar cliente
+    </button>
+    <button type="button" class="btn-delete" id="btnExcluir" hidden>Excluir cliente</button>
+  </form>
+</section>
+
+<!-- PAGAMENTO -->
+<div class="overlay" id="payOverlay"></div>
+<section class="sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" aria-hidden="true">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="payTitle">Registrar pagamento</h2>
+    <button class="icon-btn" id="fecharPay" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="pay-client">
+    <div class="avatar" id="payAvatar">--</div>
+    <div class="pc-main">
+      <strong id="payClientName">Cliente</strong>
+      <span id="payClientSub">Vencimento</span>
+    </div>
+  </div>
+
+  <div class="pay-amounts">
+    <div class="pay-box"><span>Valor do plano</span><strong id="payPlanValue">R$ 0,00</strong></div>
+    <div class="pay-box"><span>Valor recebido</span><strong id="payFinalValue" class="ok">R$ 0,00</strong></div>
+  </div>
+
+  <div class="field">
+    <label for="payDesconto">Desconto (opcional)</label>
+    <div class="input-wrap">
+      <span class="money-prefix">R$</span>
+      <input id="payDesconto" inputmode="numeric" placeholder="0,00" autocomplete="off">
+    </div>
+    <div class="hint">O valor recebido é calculado com o desconto aplicado.</div>
+  </div>
+
+  <div class="field">
+    <label for="payData">Data do pagamento</label>
+    <div class="input-wrap">
+      <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+      <input id="payData" type="date">
+    </div>
+  </div>
+
+  <div class="pay-note">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span id="payNoteText">O vencimento avança conforme o plano e o status volta para automático. O pagamento fica salvo no histórico do cliente.</span>
+  </div>
+
+  <div class="form-error" id="payError" role="alert"></div>
+
+  <button class="btn-primary" id="btnConfirmarPagamento">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Confirmar pagamento
+  </button>
+</section>
+
+<!-- AJUSTES -->
+<div class="overlay" id="settingsOverlay"></div>
+<section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="settingsTitle">Ajustes</h2>
+    <button class="icon-btn" id="fecharSettings" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <button type="button" class="set-link" id="openReport">
+    <div class="set-ico" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+    </div>
+    <div class="set-label">
+      <strong>Relatório de recebimentos</strong>
+      <small>Veja o total recebido em cada mês</small>
+    </div>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-2)"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+
+  <div class="set-block">
+    <div class="set-title">Tema do app</div>
+    <div class="seg3" id="themeSeg" role="group" aria-label="Tema">
+      <button type="button" data-theme="light">Claro</button>
+      <button type="button" data-theme="dark">Escuro</button>
+      <button type="button" data-theme="system">Sistema</button>
+    </div>
+  </div>
+
+  <div class="set-row">
+    <div class="set-ico" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    </div>
+    <div class="set-label">
+      <strong>Lembretes de vencimento</strong>
+      <small>Avisa 3 dias antes e no dia do vencimento</small>
+    </div>
+    <button class="switch is-on" id="remToggle" role="switch" aria-checked="true" aria-label="Lembretes de vencimento"></button>
+  </div>
+
+  <div class="set-block" style="margin-top:15px">
+    <div class="set-title">Mensagem de WhatsApp</div>
+    <div class="field" style="margin-bottom:10px">
+      <label for="tplLembrete">Lembrete (antes de vencer)</label>
+      <textarea id="tplLembrete" rows="2" maxlength="300"></textarea>
+    </div>
+    <div class="field" style="margin-bottom:6px">
+      <label for="tplAtraso">Cobrança (em atraso)</label>
+      <textarea id="tplAtraso" rows="2" maxlength="300"></textarea>
+    </div>
+    <div class="tpl-hint">Use {nome}, {valor} e {vencimento}. As mensagens são salvas automaticamente; se ficarem em branco, usamos o texto padrão.</div>
+  </div>
+
+  <div class="set-about">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    <span>Seus dados ficam salvos somente neste aparelho.</span>
+  </div>
+  <div class="set-version">Gestor de Clientes · versão 1.0</div>
+</section>
+
+<!-- RELATÓRIO -->
+<div class="overlay" id="reportOverlay"></div>
+<section class="sheet" id="reportSheet" role="dialog" aria-modal="true" aria-labelledby="reportTitle" aria-hidden="true">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="reportTitle">Relatório de recebimentos</h2>
+    <button class="icon-btn" id="fecharReport" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="rep-month">
+    <button class="rep-nav" id="repPrev" aria-label="Mês anterior">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <strong id="repMonthLabel">Dezembro de 2026</strong>
+    <button class="rep-nav" id="repNext" aria-label="Próximo mês">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+
+  <div class="rep-summary">
+    <div class="rep-box"><span>Recebido no mês</span><strong id="repTotal">R$ 0,00</strong><small id="repCount">0 pagamentos</small></div>
+    <div class="rep-box late"><span>Em atraso hoje</span><strong id="repLate">R$ 0,00</strong><small>saldo atual</small></div>
+  </div>
+
+  <div class="rep-list" id="repList"></div>
+</section>
+
+<!-- ENVIO EM MASSA -->
+<div class="overlay" id="bulkOverlay"></div>
+<section class="sheet" id="bulkSheet" role="dialog" aria-modal="true" aria-labelledby="bulkTitle" aria-hidden="true">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="bulkTitle">Envio em massa</h2>
+    <button class="icon-btn" id="fecharBulk" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div id="bulkSetup">
+    <div class="bulk-summary" id="bulkSummary">0 clientes selecionados</div>
+    <div class="bulk-list" id="bulkList"></div>
+    <div class="pay-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>O WhatsApp não permite envio automático. Vamos abrir uma conversa por vez com a mensagem pronta; você toca em enviar e volta para o app. Cada mensagem é personalizada com nome, valor e vencimento, respeitando o status do cliente.</span>
+    </div>
+    <button class="btn-primary" id="bulkStart">Iniciar envio</button>
+  </div>
+
+  <div id="bulkQueue" hidden>
+    <div class="bulk-progress"><i id="bulkProgress" style="width:0%"></i></div>
+    <div class="bulk-client">
+      <div class="avatar" id="bulkAvatar">--</div>
+      <div class="bc-main">
+        <strong id="bulkName">Cliente</strong>
+        <span id="bulkSub"></span>
+      </div>
+    </div>
+    <div class="msg-preview"><span class="mp-label">Mensagem pronta</span><span id="bulkMessage"></span></div>
+    <div class="bulk-actions">
+      <a class="btn-primary" id="bulkOpenWa" href="#" target="_blank" rel="noopener">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+        Abrir WhatsApp
+      </a>
+      <button class="btn-outline" id="bulkNext">Próximo cliente</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  const KEY = "gc_clients_proto_v3";
+  const THEME_KEY = "gc_theme";
+  const REM_KEY = "gc_reminders";
+  const TPL_LEM_KEY = "gc_tpl_lembrete";
+  const TPL_ATR_KEY = "gc_tpl_atraso";
+  const DEFAULT_TPL_LEM = "Olá, {nome}! Tudo bem? Passando para lembrar que seu pagamento de {valor} vence em {vencimento}. Qualquer dúvida, estou à disposição.";
+  const DEFAULT_TPL_ATR = "Olá, {nome}! Tudo bem? Passando para lembrar que o pagamento de {valor} está em atraso desde {vencimento}. Podemos regularizar?";
+  const $ = (s) => document.querySelector(s);
+
+  const listEl = $("#lista");
+  const overlay = $("#overlay");
+  const sheet = $("#sheet");
+  const form = $("#form");
+  const busca = $("#busca");
+  const nomeInput = $("#nome");
+  const whatsInput = $("#whats");
+  const valorInput = $("#valor");
+  const vencInput = $("#venc");
+  const obsInput = $("#obs");
+  const formError = $("#formError");
+  const btnExcluir = $("#btnExcluir");
+  const statusPreview = $("#statusPreview");
+  const spTitle = $("#spTitle");
+  const spDesc = $("#spDesc");
+  const statusSeg = $("#statusSeg");
+  const planoSelect = $("#plano");
+  const planoCustomWrap = $("#planoCustomWrap");
+  const planoMeses = $("#planoMeses");
+  const importBtn = $("#importBtn");
+  const contactPicker = $("#contactPicker");
+
+  const detail = $("#detail");
+  const detailBody = $("#detailBody");
+  const btnWhats = $("#btnWhats");
+  const payOverlay = $("#payOverlay");
+  const paySheet = $("#paySheet");
+  const payData = $("#payData");
+  const payDesconto = $("#payDesconto");
+  const payPlanValue = $("#payPlanValue");
+  const payFinalValue = $("#payFinalValue");
+  const payNoteText = $("#payNoteText");
+  const payError = $("#payError");
+  const settingsOverlay = $("#settingsOverlay");
+  const settingsSheet = $("#settingsSheet");
+  const remToggle = $("#remToggle");
+  const tplLembrete = $("#tplLembrete");
+  const tplAtraso = $("#tplAtraso");
+  const reportOverlay = $("#reportOverlay");
+  const reportSheet = $("#reportSheet");
+  const reportList = $("#repList");
+  const bulkBar = $("#bulkBar");
+  const bulkOverlay = $("#bulkOverlay");
+  const bulkSheet = $("#bulkSheet");
+  const bulkSetup = $("#bulkSetup");
+  const bulkQueue = $("#bulkQueue");
+  const bulkList = $("#bulkList");
+  const bulkSummary = $("#bulkSummary");
+  const bulkProgress = $("#bulkProgress");
+  const bulkAvatar = $("#bulkAvatar");
+  const bulkName = $("#bulkName");
+  const bulkSub = $("#bulkSub");
+  const bulkMessage = $("#bulkMessage");
+  const bulkOpenWa = $("#bulkOpenWa");
+  const bulkNext = $("#bulkNext");
+  const bulkSend = $("#bulkSend");
+  const bulkCount = $("#bulkCount");
+
+  const palette = [
+    ["#0E9F6E","#047857"], ["#3B82F6","#1D4ED8"], ["#8B5CF6","#6D28D9"],
+    ["#EC4899","#BE185D"], ["#F59E0B","#B45309"], ["#06B6D4","#0E7490"],
+    ["#F97316","#C2410C"], ["#10B981","#059669"]
+  ];
+
+  const state = { clients: [], filter: "todos", search: "", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+
+  const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
+  const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
+  const sunIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const moonIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function isoLocal(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function todayISO(){ return isoLocal(new Date()); }
+  function dateFromOffset(days){
+    const d = new Date();
+    d.setHours(12,0,0,0);
+    d.setDate(d.getDate()+days);
+    return isoLocal(d);
+  }
+  function todayUTC(){
+    const n = new Date();
+    return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function dueUTC(str){
+    const p = String(str).split("-").map(Number);
+    return Date.UTC(p[0], p[1]-1, p[2]);
+  }
+  function daysUntil(str){
+    if(!str) return 0;
+    return Math.round((dueUTC(str) - todayUTC()) / 86400000);
+  }
+  function statusOf(c){
+    if(c.statusMode === "ativo" || c.statusMode === "vencido") return c.statusMode;
+    return daysUntil(c.vencimento) < 0 ? "vencido" : "ativo";
+  }
+  function formatDate(str){
+    if(!str) return "";
+    const p = String(str).split("-");
+    return p[2]+"/"+p[1]+"/"+p[0];
+  }
+  function digitsOf(v){ return String(v||"").replace(/\D/g,""); }
+  function fmtBRL(cents){
+    return (Number(cents||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  }
+  function moneyValue(cents){
+    return (Number(cents||0)/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  function parseCents(str){ return Number(digitsOf(str)) || 0; }
+  function maskMoney(el){
+    const d = digitsOf(el.value).slice(0,9);
+    el.value = d ? (Number(d)/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";
+  }
+  function addMonthsToDate(str, months){
+    const p = String(str).split("-").map(Number);
+    let y = p[0], m = p[1]-1, d = p[2];
+    m += Number(months) || 1;
+    y += Math.floor(m/12);
+    m = ((m % 12) + 12) % 12;
+    const lastDay = new Date(y, m+1, 0).getDate();
+    return y+"-"+pad(m+1)+"-"+pad(Math.min(d,lastDay));
+  }
+  function planLabel(months){
+    const m = Number(months) || 1;
+    if(m === 1) return "Mensal";
+    if(m === 2) return "Bimestral";
+    if(m === 3) return "Trimestral";
+    if(m === 6) return "Semestral";
+    if(m === 12) return "Anual";
+    return "Personalizado";
+  }
+  function planPeriodText(months){
+    const m = Number(months) || 1;
+    return m === 1 ? "todo mês" : "a cada " + m + " meses";
+  }
+  function planDetailText(months){
+    const m = Number(months) || 1;
+    return planLabel(m) + " · " + planPeriodText(m);
+  }
+  function getTemplate(key, fallback){
+    try{
+      const v = localStorage.getItem(key);
+      return (v && v.trim()) ? v : fallback;
+    }catch(e){ return fallback; }
+  }
+
+  function formatPhone(v){
+    const d = digitsOf(v);
+    if(d.length === 11) return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
+    if(d.length === 10) return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
+    if(d.length > 6) return "("+d.slice(0,2)+") "+d.slice(2,Math.min(7,d.length))+"-"+d.slice(Math.min(7,d.length));
+    if(d.length > 2) return "("+d.slice(0,2)+") "+d.slice(2);
+    if(d.length > 0) return "("+d;
+    return "";
+  }
+  function maskPhoneInput(){
+    const d = digitsOf(whatsInput.value).slice(0,11);
+    whatsInput.value = formatPhone(d);
+  }
+  function initialsOf(name){
+    const parts = String(name||"").trim().split(/\s+/).filter(Boolean);
+    if(parts.length === 0) return "?";
+    if(parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+  function paletteOf(name){
+    let h = 0;
+    for(let i=0;i<String(name).length;i++) h = (h + name.charCodeAt(i)*13) % 9973;
+    return palette[h % palette.length];
+  }
+  function escapeHTML(s){
+    return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function uid(prefix){ return (prefix||"c")+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,7); }
+
+  function seed(){
+    const base = [
+      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, obs:"Prefere contato pela manhã.",
+        hist:[{off:-2, valor:15000, desconto:0}, {off:-33, valor:13000, desconto:2000}] },
+      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, obs:"Pagamento via Pix.", hist:[] },
+      { nome:"Fernanda Oliveira", whats:"21987654321", off:3, valor:12000, period:1, obs:"", hist:[] },
+      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, obs:"Negociar reposição do atraso.", hist:[] },
+      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, obs:"", hist:[] },
+      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, obs:"", hist:[] }
+    ];
+    return base.map((b) => ({
+      id: uid(), nome: b.nome, whatsapp: b.whats, vencimento: dateFromOffset(b.off),
+      valor: b.valor, periodoMeses: b.period, obs: b.obs, statusMode: "auto",
+      pagamentos: b.hist.map((h) => ({ id: uid("p"), data: dateFromOffset(h.off), valor: h.valor, desconto: h.desconto || 0 })),
+      criadoEm: todayISO()
+    }));
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed) && parsed.every(c => c && c.nome && c.vencimento)){
+          return parsed.map(c => ({
+            ...c,
+            valor: Number(c.valor) || 0,
+            periodoMeses: Number(c.periodoMeses) || 1,
+            obs: c.obs || "",
+            statusMode: c.statusMode || "auto",
+            pagamentos: Array.isArray(c.pagamentos)
+              ? c.pagamentos.map(p => ({ ...p, valor: Number(p.valor) || 0, desconto: Number(p.desconto) || 0 }))
+              : []
+          }));
+        }
+      }
+    }catch(e){}
+    return seed();
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state.clients)); }catch(e){}
+  }
+
+  function render(){
+    const all = state.clients;
+    const ativos = all.filter(c => statusOf(c) === "ativo").length;
+    const vencidos = all.length - ativos;
+    const total = all.reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const late = all.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
+
+    $("#statAtivos").textContent = ativos;
+    $("#statVencidos").textContent = vencidos;
+    $("#finTotal").textContent = fmtBRL(total);
+    $("#finLate").textContent = fmtBRL(late);
+    $("#cTodos").textContent = all.length;
+    $("#cAtivos").textContent = ativos;
+    $("#cVencidos").textContent = vencidos;
+    $("#totalLabel").textContent = all.length + (all.length === 1 ? " cliente" : " clientes");
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      const active = chip.dataset.filter === state.filter;
+      chip.classList.toggle("is-active", active);
+      chip.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    const q = state.search.trim().toLowerCase();
+    let shown = all.filter(c => {
+      const st = statusOf(c);
+      if(state.filter !== "todos" && state.filter !== st) return false;
+      if(!q) return true;
+      return c.nome.toLowerCase().includes(q) || digitsOf(c.whatsapp).includes(digitsOf(q));
+    });
+    shown.sort((a,b) => dueUTC(a.vencimento) - dueUTC(b.vencimento) || a.nome.localeCompare(b.nome,"pt-BR"));
+
+    listEl.innerHTML = shown.map((c,i) => cardHTML(c,i)).join("");
+    $("#empty").classList.toggle("show", shown.length === 0);
+    listEl.style.display = shown.length === 0 ? "none" : "flex";
+    state.visibleIds = shown.map(c => c.id);
+    updateBulkUI();
+  }
+
+  function cardHTML(c, i){
+    const diff = daysUntil(c.vencimento);
+    const st = statusOf(c);
+    const stLabel = st === "vencido" ? "Vencido" : "Ativo";
+    const [c1,c2] = paletteOf(c.nome);
+    const wa = digitsOf(c.whatsapp);
+    const firstName = c.nome.trim().split(/\s+/)[0];
+    const waLink = "https://wa.me/55"+wa+"?text="+encodeURIComponent(waMessageFor(c));
+    const planTag = (Number(c.periodoMeses)||1) > 1
+      ? ' <span class="plan-tag" title="Plano '+planLabel(c.periodoMeses)+'">'+(Number(c.periodoMeses)||1)+'m</span>'
+      : "";
+    const dateText = diff === 0 ? "Vence hoje" : (diff > 0 ? "Vence em "+formatDate(c.vencimento) : "Venceu em "+formatDate(c.vencimento));
+    let rel, relClass;
+    if(c.statusMode && c.statusMode !== "auto"){
+      rel = "· manual";
+      relClass = st === "vencido" ? "late" : "ok";
+    }else if(diff === 0){ rel = "· hoje"; relClass = "today"; }
+    else if(diff === 1){ rel = "· amanhã"; relClass = "ok"; }
+    else if(diff > 1){ rel = "· em "+diff+" dias"; relClass = "ok"; }
+    else if(diff === -1){ rel = "· ontem"; relClass = "late"; }
+    else { rel = "· há "+Math.abs(diff)+" dias"; relClass = "late"; }
+
+    const selecting = state.selecting;
+    const checked = state.selected.has(c.id);
+    const checkHTML = selecting
+      ? '<span class="sel-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>'
+      : "";
+    const waHTML = selecting
+      ? ""
+      : '<a class="wa-btn" href="'+waLink+'" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de '+escapeHTML(c.nome)+'" title="Chamar no WhatsApp">'+waIcon+'</a>';
+
+    return '<article class="card'+(checked ? ' is-selected' : '')+'" role="button" tabindex="0" data-id="'+c.id+'" style="animation-delay:'+Math.min(i*35,240)+'ms" aria-pressed="'+(checked ? 'true' : 'false')+'" aria-label="'+(selecting ? 'Selecionar cliente ' : 'Abrir cliente ')+escapeHTML(c.nome)+'">'
+      + checkHTML
+      + '<div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(c.nome))+'</div>'
+      + '<div class="card-main">'
+        + '<div class="name-row"><span class="name">'+escapeHTML(c.nome)+'</span><span class="pill '+st+'">'+stLabel+'</span></div>'
+        + '<div class="line"><span class="wa-glyph" aria-hidden="true">'+waIcon+'</span><span class="mono">'+formatPhone(wa)+'</span><span class="amount">'+fmtBRL(c.valor)+planTag+'</span></div>'
+        + '<div class="date-line">'+calendarIcon+'<span class="date-txt">'+dateText+'</span><span class="rel '+relClass+'">'+rel+'</span></div>'
+      + '</div>'
+      + waHTML
+      + '</article>';
+  }
+
+  function waMessageFor(c){
+    const first = c.nome.trim().split(/\s+/)[0];
+    const valor = fmtBRL(c.valor);
+    const venc = formatDate(c.vencimento);
+    const tpl = statusOf(c) === "vencido"
+      ? getTemplate(TPL_ATR_KEY, DEFAULT_TPL_ATR)
+      : getTemplate(TPL_LEM_KEY, DEFAULT_TPL_LEM);
+    return tpl.split("{nome}").join(first)
+              .split("{valor}").join(valor)
+              .split("{vencimento}").join(venc);
+  }
+
+  /* ---------- BULK SELECTION ---------- */
+  function updateBulkUI(){
+    const n = state.selected.size;
+    document.body.classList.toggle("selecting", state.selecting);
+    bulkBar.classList.toggle("show", state.selecting);
+    bulkSend.disabled = n === 0;
+    bulkSend.textContent = n > 0 ? "Enviar ("+n+")" : "Enviar mensagens";
+    bulkCount.textContent = n;
+    const toggle = $("#selectToggle");
+    toggle.classList.toggle("is-active", state.selecting);
+    toggle.setAttribute("aria-pressed", state.selecting ? "true" : "false");
+    $("#selectToggleLabel").textContent = state.selecting ? "Cancelar" : "Selecionar";
+    const visible = state.visibleIds || [];
+    const allVisible = visible.length > 0 && visible.every(id => state.selected.has(id));
+    $("#bulkAll").textContent = allVisible ? "Limpar" : "Todos";
+  }
+  function enterSelection(){
+    state.selecting = true;
+    state.selected.clear();
+    render();
+  }
+  function exitSelection(){
+    closeBulk();
+    state.selecting = false;
+    state.selected.clear();
+    render();
+  }
+  function toggleSelected(id){
+    if(state.selected.has(id)) state.selected.delete(id);
+    else state.selected.add(id);
+    render();
+  }
+  function selectedClients(){
+    return state.clients
+      .filter(c => state.selected.has(c.id))
+      .sort((a,b) => dueUTC(a.vencimento) - dueUTC(b.vencimento) || a.nome.localeCompare(b.nome,"pt-BR"));
+  }
+  function openBulk(){
+    const list = selectedClients();
+    if(!list.length){ toast("Selecione ao menos um cliente"); return; }
+    state.bulkIds = list.map(c => c.id);
+    state.bulkIndex = 0;
+    bulkSummary.textContent = list.length + (list.length === 1 ? " cliente selecionado" : " clientes selecionados");
+    bulkList.innerHTML = list.map(c => {
+      const st = statusOf(c);
+      const [c1,c2] = paletteOf(c.nome);
+      return '<div class="bulk-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(c.nome))+'</div>'
+        + '<div class="bi-main"><strong>'+escapeHTML(c.nome)+'</strong><span>'+formatPhone(c.whatsapp)+' · '+planLabel(c.periodoMeses || 1)+'</span></div>'
+        + '<span class="pill '+st+'">'+(st === "vencido" ? "Vencido" : "Ativo")+'</span></div>';
+    }).join("");
+    bulkSetup.hidden = false;
+    bulkQueue.hidden = true;
+    $("#bulkTitle").textContent = "Envio em massa";
+    bulkOverlay.classList.add("show");
+    bulkSheet.classList.add("open");
+    bulkSheet.setAttribute("aria-hidden","false");
+    updateLock();
+  }
+  function startBulk(){
+    state.bulkIndex = 0;
+    bulkSetup.hidden = true;
+    bulkQueue.hidden = false;
+    renderBulkQueue();
+  }
+  function renderBulkQueue(){
+    const c = state.clients.find(x => x.id === state.bulkIds[state.bulkIndex]);
+    if(!c){ closeBulk(); return; }
+    const n = state.bulkIds.length;
+    const idx = state.bulkIndex;
+    const st = statusOf(c);
+    const [c1,c2] = paletteOf(c.nome);
+    $("#bulkTitle").textContent = "Enviando "+(idx+1)+" de "+n;
+    bulkProgress.style.width = (((idx+1)/n)*100) + "%";
+    bulkAvatar.textContent = initialsOf(c.nome);
+    bulkAvatar.style.background = "linear-gradient(135deg,"+c1+","+c2+")";
+    bulkName.textContent = c.nome;
+    bulkSub.textContent = (st === "vencido" ? "Em atraso" : "Ativo") + " · vence " + formatDate(c.vencimento);
+    const msg = waMessageFor(c);
+    bulkMessage.textContent = msg;
+    bulkOpenWa.href = "https://wa.me/55"+digitsOf(c.whatsapp)+"?text="+encodeURIComponent(msg);
+    bulkNext.textContent = idx === n-1 ? "Concluir" : "Próximo cliente";
+    bulkSheet.scrollTop = 0;
+  }
+  function bulkNextClient(){
+    if(state.bulkIndex >= state.bulkIds.length - 1){
+      closeBulk();
+      exitSelection();
+      toast("Envio concluído");
+    }else{
+      state.bulkIndex++;
+      renderBulkQueue();
+    }
+  }
+  function closeBulk(){
+    bulkOverlay.classList.remove("show");
+    bulkSheet.classList.remove("open");
+    bulkSheet.setAttribute("aria-hidden","true");
+    updateLock();
+  }
+
+  /* ---------- FORM ---------- */
+  function showError(msg, field){
+    formError.textContent = msg;
+    formError.classList.add("show");
+    if(field){
+      field.classList.add("invalid");
+      field.focus({preventScroll:true});
+    }
+  }
+  function clearErrors(){
+    formError.classList.remove("show");
+    [nomeInput, whatsInput, valorInput, vencInput].forEach(el => el.classList.remove("invalid"));
+  }
+
+  function updateStatusPreview(){
+    const v = vencInput.value;
+    const mode = state.formStatusMode;
+    statusPreview.classList.remove("ok","late");
+    if(!v){
+      spTitle.textContent = mode === "auto" ? "Status automático" : "Status manual: "+(mode === "vencido" ? "Vencido" : "Ativo");
+      spDesc.textContent = "Defina a data de vencimento para calcular.";
+      return;
+    }
+    let st;
+    if(mode === "auto") st = daysUntil(v) < 0 ? "vencido" : "ativo";
+    else st = mode;
+    statusPreview.classList.add(st === "vencido" ? "late" : "ok");
+    spTitle.textContent = (mode === "auto" ? "Status automático: " : "Status manual: ") + (st === "vencido" ? "Vencido" : "Ativo");
+    if(mode === "auto"){
+      const diff = daysUntil(v);
+      let d;
+      if(diff < 0) d = "A data já passou ("+formatDate(v)+").";
+      else if(diff === 0) d = "Vence hoje.";
+      else if(diff === 1) d = "Falta 1 dia.";
+      else d = "Faltam "+diff+" dias.";
+      spDesc.textContent = d + " Atualizado pela data.";
+    }else{
+      spDesc.textContent = "Definido manualmente; a data não altera o status.";
+    }
+  }
+
+  function setFormStatus(mode){
+    state.formStatusMode = mode;
+    statusSeg.querySelectorAll("button").forEach(b => b.classList.toggle("is-active", b.dataset.mode === mode));
+    updateStatusPreview();
+  }
+
+  function setPlanSelect(months){
+    const m = Number(months) || 1;
+    if([1,2,3,6,12].includes(m)){
+      planoSelect.value = String(m);
+      planoCustomWrap.hidden = true;
+    }else{
+      planoSelect.value = "custom";
+      planoCustomWrap.hidden = false;
+      planoMeses.value = m;
+    }
+  }
+  function selectedPlanMonths(){
+    if(planoSelect.value === "custom"){
+      const n = Math.round(Number(planoMeses.value) || 0);
+      return Math.min(36, Math.max(1, n));
+    }
+    return Number(planoSelect.value) || 1;
+  }
+
+  function openSheet(client){
+    state.editingId = client ? client.id : null;
+    clearErrors();
+    form.reset();
+    whatsInput.value = "";
+    contactPicker.hidden = true;
+    $("#sheetTitle").textContent = client ? "Editar cliente" : "Novo cliente";
+    if(client){
+      nomeInput.value = client.nome;
+      whatsInput.value = formatPhone(client.whatsapp);
+      valorInput.value = moneyValue(client.valor);
+      vencInput.value = client.vencimento;
+      obsInput.value = client.obs || "";
+      setPlanSelect(client.periodoMeses || 1);
+      setFormStatus(client.statusMode || "auto");
+    }else{
+      valorInput.value = "";
+      vencInput.value = dateFromOffset(30);
+      obsInput.value = "";
+      setPlanSelect(1);
+      setFormStatus("auto");
+    }
+    btnExcluir.hidden = !client;
+    btnExcluir.classList.remove("confirm");
+    btnExcluir.textContent = "Excluir cliente";
+    btnExcluir.dataset.confirm = "0";
+
+    overlay.classList.add("show");
+    sheet.classList.add("open");
+    sheet.setAttribute("aria-hidden","false");
+    updateLock();
+    setTimeout(() => nomeInput.focus({preventScroll:true}), 320);
+  }
+
+  function closeSheet(){
+    overlay.classList.remove("show");
+    sheet.classList.remove("open");
+    sheet.setAttribute("aria-hidden","true");
+    state.editingId = null;
+    updateLock();
+    setTimeout(() => {
+      if(!sheet.classList.contains("open")){
+        form.reset();
+        whatsInput.value = "";
+        valorInput.value = "";
+        clearErrors();
+      }
+    }, 340);
+  }
+
+  function submitForm(e){
+    e.preventDefault();
+    clearErrors();
+    const nome = nomeInput.value.trim().replace(/\s+/g," ");
+    const wa = digitsOf(whatsInput.value);
+    const cents = parseCents(valorInput.value);
+    const venc = vencInput.value;
+    const rawMonths = planoSelect.value === "custom" ? Math.round(Number(planoMeses.value) || 0) : (Number(planoSelect.value) || 1);
+
+    if(nome.length < 2){ showError("Informe o nome do cliente.", nomeInput); return; }
+    if(wa.length < 10){ showError("Informe um WhatsApp válido com DDD.", whatsInput); return; }
+    if(cents <= 0){ showError("Informe o valor da mensalidade.", valorInput); return; }
+    if(!venc){ showError("Escolha a data de vencimento.", vencInput); return; }
+    if(rawMonths < 1 || rawMonths > 36){ showError("Informe a periodicidade em meses (1 a 36).", planoSelect.value === "custom" ? planoMeses : planoSelect); return; }
+
+    if(state.editingId){
+      const c = state.clients.find(x => x.id === state.editingId);
+      if(c){
+        c.nome = nome; c.whatsapp = wa; c.valor = cents;
+        c.vencimento = venc; c.obs = obsInput.value.trim();
+        c.periodoMeses = rawMonths;
+        c.statusMode = state.formStatusMode;
+      }
+      save(); render(); closeSheet();
+      if(state.detailId) renderDetail(state.detailId);
+      toast("Cliente atualizado");
+    }else{
+      state.clients.push({
+        id: uid(), nome, whatsapp: wa, valor: cents, vencimento: venc,
+        periodoMeses: rawMonths,
+        obs: obsInput.value.trim(), statusMode: state.formStatusMode,
+        pagamentos: [], criadoEm: todayISO()
+      });
+      save(); render(); closeSheet();
+      toast("Cliente adicionado");
+    }
+  }
+
+  function handleDelete(){
+    if(btnExcluir.dataset.confirm !== "1"){
+      btnExcluir.dataset.confirm = "1";
+      btnExcluir.classList.add("confirm");
+      btnExcluir.textContent = "Confirmar exclusão";
+      return;
+    }
+    const id = state.editingId;
+    state.clients = state.clients.filter(c => c.id !== id);
+    if(state.detailId === id) closeDetail();
+    save(); render(); closeSheet();
+    toast("Cliente excluído");
+  }
+
+  /* ---------- DETAIL ---------- */
+  function openDetail(id){
+    const c = state.clients.find(x => x.id === id);
+    if(!c) return;
+    state.detailId = id;
+    renderDetail(id);
+    detail.classList.add("open");
+    detail.setAttribute("aria-hidden","false");
+    updateLock();
+  }
+
+  function closeDetail(){
+    detail.classList.remove("open");
+    detail.setAttribute("aria-hidden","true");
+    state.detailId = null;
+    updateLock();
+  }
+
+  function renderDetail(id){
+    const c = state.clients.find(x => x.id === id);
+    if(!c) return;
+    const st = statusOf(c);
+    const stLabel = st === "vencido" ? "Vencido" : "Ativo";
+    const diff = daysUntil(c.vencimento);
+    const manual = c.statusMode !== "auto";
+    const [c1,c2] = paletteOf(c.nome);
+    const wa = digitsOf(c.whatsapp);
+    const firstName = c.nome.trim().split(/\s+/)[0];
+    const waLink = "https://wa.me/55"+wa+"?text="+encodeURIComponent(waMessageFor(c));
+
+    let rel, relClass;
+    if(manual){ rel = "status manual"; relClass = st === "vencido" ? "late" : "ok"; }
+    else if(diff === 0){ rel = "vence hoje"; relClass = "today"; }
+    else if(diff === 1){ rel = "falta 1 dia"; relClass = "ok"; }
+    else if(diff > 1){ rel = "faltam "+diff+" dias"; relClass = "ok"; }
+    else if(diff === -1){ rel = "venceu ontem"; relClass = "late"; }
+    else { rel = "venceu há "+Math.abs(diff)+" dias"; relClass = "late"; }
+
+    const pays = (c.pagamentos || []).slice().sort((a,b) => b.data.localeCompare(a.data));
+    const histHTML = pays.length
+      ? pays.map(p => '<div class="pay-item"><span class="pay-check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><strong>Pagamento recebido</strong><span>'+formatDate(p.data)+(Number(p.desconto)>0 ? ' · desconto '+fmtBRL(p.desconto) : '')+'</span></div><b>'+fmtBRL(p.valor)+'</b></div>').join("")
+      : '<div class="pay-empty">Nenhum pagamento registrado ainda.</div>';
+
+    detailBody.innerHTML = ''
+      + '<div class="d-profile">'
+        + '<div class="avatar avatar-xl" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(c.nome))+'</div>'
+        + '<div class="d-profile-main"><h1>'+escapeHTML(c.nome)+'</h1><div class="d-sub">'+waIcon+"<span>"+formatPhone(wa)+'</span></div></div>'
+        + '<span class="pill '+st+'">'+stLabel+'</span>'
+      + '</div>'
+      + '<div class="d-grid">'
+        + '<div class="dbox"><span>Vencimento</span><strong>'+formatDate(c.vencimento)+'</strong><small class="rel '+relClass+'">'+rel+'</small></div>'
+        + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>'+planDetailText(c.periodoMeses || 1)+'</small></div>'
+        + '<div class="dbox wide"><div class="dbox-l"><span>Situação</span><small>'+(manual ? "Definido manualmente" : "Automático pela data")+'</small></div><span class="pill '+st+'">'+stLabel+'</span></div>'
+      + '</div>'
+      + '<section class="block"><div class="block-head"><h3>Observações</h3></div>'
+        + (c.obs ? '<p class="obs">'+escapeHTML(c.obs)+'</p>' : '<p class="obs obs-empty">Nenhuma observação.</p>')
+      + '</section>'
+      + '<section class="block"><div class="block-head"><h3>Histórico de pagamentos</h3><span class="count-badge">'+pays.length+'</span></div>'+histHTML+'</section>';
+
+    btnWhats.href = waLink;
+    btnWhats.setAttribute("aria-label","Chamar "+c.nome+" no WhatsApp");
+  }
+
+  /* ---------- PAYMENT ---------- */
+  function updatePayTotals(){
+    const c = state.clients.find(x => x.id === state.payId);
+    if(!c) return;
+    const plan = Number(c.valor) || 0;
+    const disc = parseCents(payDesconto.value);
+    const final = Math.max(0, plan - disc);
+    payPlanValue.textContent = fmtBRL(plan);
+    payFinalValue.textContent = fmtBRL(final);
+    payFinalValue.classList.toggle("ok", final > 0);
+  }
+
+  function openPay(){
+    const c = state.clients.find(x => x.id === state.detailId);
+    if(!c) return;
+    state.payId = c.id;
+    payError.classList.remove("show");
+    payDesconto.classList.remove("invalid");
+    payData.classList.remove("invalid");
+    const [c1,c2] = paletteOf(c.nome);
+    const av = $("#payAvatar");
+    av.textContent = initialsOf(c.nome);
+    av.style.background = "linear-gradient(135deg,"+c1+","+c2+")";
+    $("#payClientName").textContent = c.nome;
+    const diff = daysUntil(c.vencimento);
+    $("#payClientSub").textContent = diff >= 0 ? "Vence em "+formatDate(c.vencimento) : "Venceu em "+formatDate(c.vencimento);
+    payDesconto.value = "";
+    payData.value = todayISO();
+    const m = Number(c.periodoMeses) || 1;
+    payNoteText.textContent = "O vencimento avança " + m + (m === 1 ? " mês" : " meses") + " (plano " + planLabel(m).toLowerCase() + ") e o status volta para automático. O pagamento fica salvo no histórico do cliente.";
+    payPlanValue.textContent = fmtBRL(c.valor);
+    payFinalValue.textContent = fmtBRL(c.valor);
+    payFinalValue.classList.add("ok");
+    payOverlay.classList.add("show");
+    paySheet.classList.add("open");
+    paySheet.setAttribute("aria-hidden","false");
+    updateLock();
+    setTimeout(() => payDesconto.focus({preventScroll:true}), 300);
+  }
+
+  function closePay(){
+    payOverlay.classList.remove("show");
+    paySheet.classList.remove("open");
+    paySheet.setAttribute("aria-hidden","true");
+    state.payId = null;
+    updateLock();
+  }
+
+  function confirmPayment(){
+    const c = state.clients.find(x => x.id === state.payId);
+    if(!c) return;
+    payError.classList.remove("show");
+    payDesconto.classList.remove("invalid");
+    payData.classList.remove("invalid");
+    const plan = Number(c.valor) || 0;
+    const disc = parseCents(payDesconto.value);
+    const final = plan - disc;
+    const pdate = payData.value;
+
+    if(disc > plan){ payError.textContent = "O desconto não pode ser maior que o valor do plano."; payError.classList.add("show"); payDesconto.classList.add("invalid"); return; }
+    if(!pdate){ payError.textContent = "Informe a data do pagamento."; payError.classList.add("show"); payData.classList.add("invalid"); return; }
+
+    c.pagamentos = c.pagamentos || [];
+    c.pagamentos.push({ id: uid("p"), data: pdate, valor: final, desconto: disc });
+    c.vencimento = addMonthsToDate(c.vencimento, c.periodoMeses || 1);
+    c.statusMode = "auto";
+    save(); render(); renderDetail(c.id);
+    closePay();
+    toast("Pagamento registrado");
+  }
+
+  /* ---------- SETTINGS / THEME ---------- */
+  let themePref = localStorage.getItem(THEME_KEY) || "system";
+  let remindersOn = localStorage.getItem(REM_KEY) !== "0";
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function resolvedTheme(){ return themePref === "system" ? (media.matches ? "dark" : "light") : themePref; }
+  function applyTheme(){
+    const r = resolvedTheme();
+    document.documentElement.dataset.theme = r;
+    $("#themeBtn").innerHTML = r === "dark" ? sunIcon : moonIcon;
+    $("#themeBtn").setAttribute("aria-label", r === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro");
+    document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("is-active", b.dataset.theme === themePref));
+  }
+  function setTheme(mode){
+    themePref = mode;
+    localStorage.setItem(THEME_KEY, mode);
+    applyTheme();
+  }
+  function applyReminders(){
+    remToggle.classList.toggle("is-on", remindersOn);
+    remToggle.setAttribute("aria-checked", remindersOn ? "true" : "false");
+  }
+  function openSettings(){
+    applyTheme();
+    applyReminders();
+    tplLembrete.value = getTemplate(TPL_LEM_KEY, DEFAULT_TPL_LEM);
+    tplAtraso.value = getTemplate(TPL_ATR_KEY, DEFAULT_TPL_ATR);
+    settingsOverlay.classList.add("show");
+    settingsSheet.classList.add("open");
+    settingsSheet.setAttribute("aria-hidden","false");
+    updateLock();
+  }
+  function closeSettings(){
+    settingsOverlay.classList.remove("show");
+    settingsSheet.classList.remove("open");
+    settingsSheet.setAttribute("aria-hidden","true");
+    updateLock();
+  }
+
+  /* ---------- REPORT ---------- */
+  function monthLabel(y, m){
+    const d = new Date(y, m, 1);
+    const s = d.toLocaleDateString("pt-BR", { month:"long", year:"numeric" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function openReport(){
+    if(settingsSheet.classList.contains("open")) closeSettings();
+    const now = new Date();
+    state.reportY = now.getFullYear();
+    state.reportM = now.getMonth();
+    renderReport();
+    reportOverlay.classList.add("show");
+    reportSheet.classList.add("open");
+    reportSheet.setAttribute("aria-hidden","false");
+    updateLock();
+  }
+  function closeReport(){
+    reportOverlay.classList.remove("show");
+    reportSheet.classList.remove("open");
+    reportSheet.setAttribute("aria-hidden","true");
+    updateLock();
+  }
+  function shiftReport(delta){
+    let m = state.reportM + delta;
+    let y = state.reportY;
+    if(m < 0){ m = 11; y--; }
+    if(m > 11){ m = 0; y++; }
+    state.reportM = m;
+    state.reportY = y;
+    renderReport();
+  }
+  function renderReport(){
+    const y = state.reportY, m = state.reportM;
+    $("#repMonthLabel").textContent = monthLabel(y, m);
+
+    const rows = [];
+    state.clients.forEach(c => {
+      (c.pagamentos || []).forEach(p => {
+        const parts = String(p.data).split("-").map(Number);
+        if(parts[0] === y && parts[1] === m+1) rows.push({ c, p });
+      });
+    });
+    rows.sort((a,b) => b.p.data.localeCompare(a.p.data) || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
+
+    const total = rows.reduce((s,r) => s + (Number(r.p.valor)||0), 0);
+    $("#repTotal").textContent = fmtBRL(total);
+    $("#repCount").textContent = rows.length + (rows.length === 1 ? " pagamento" : " pagamentos");
+    const late = state.clients.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
+    $("#repLate").textContent = fmtBRL(late);
+
+    reportList.innerHTML = rows.length
+      ? rows.map(r => {
+          const [c1,c2] = paletteOf(r.c.nome);
+          const disc = Number(r.p.desconto) || 0;
+          return '<div class="rep-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(r.c.nome))+'</div><div class="rep-main"><strong>'+escapeHTML(r.c.nome)+'</strong><span>'+formatDate(r.p.data)+(disc > 0 ? ' · desconto '+fmtBRL(disc) : '')+'</span></div><b>'+fmtBRL(r.p.valor)+'</b></div>';
+        }).join("")
+      : '<div class="rep-empty">Nenhum pagamento em '+monthLabel(y,m).toLowerCase()+'.</div>';
+  }
+
+  function updateLock(){
+    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || reportSheet.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open");
+    document.body.classList.toggle("lock", any);
+  }
+
+  let toastTimer = null;
+  function toast(msg){
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+  }
+
+  /* ---------- EVENTS ---------- */
+  $("#fab").addEventListener("click", () => openSheet(null));
+  $("#fecharSheet").addEventListener("click", closeSheet);
+  $("#fecharPay").addEventListener("click", closePay);
+  $("#fecharSettings").addEventListener("click", closeSettings);
+  $("#fecharReport").addEventListener("click", closeReport);
+  overlay.addEventListener("click", closeSheet);
+  payOverlay.addEventListener("click", closePay);
+  settingsOverlay.addEventListener("click", closeSettings);
+  reportOverlay.addEventListener("click", closeReport);
+
+  form.addEventListener("submit", submitForm);
+  btnExcluir.addEventListener("click", handleDelete);
+  vencInput.addEventListener("change", updateStatusPreview);
+  vencInput.addEventListener("input", updateStatusPreview);
+  whatsInput.addEventListener("input", maskPhoneInput);
+  valorInput.addEventListener("input", () => maskMoney(valorInput));
+  payDesconto.addEventListener("input", () => { maskMoney(payDesconto); updatePayTotals(); });
+  [valorInput, payDesconto].forEach(el => el.addEventListener("focus", () => setTimeout(() => el.select(), 0)));
+
+  planoSelect.addEventListener("change", () => {
+    const custom = planoSelect.value === "custom";
+    planoCustomWrap.hidden = !custom;
+    if(custom) setTimeout(() => planoMeses.focus({preventScroll:true}), 60);
+  });
+
+  importBtn.addEventListener("click", () => {
+    contactPicker.hidden = !contactPicker.hidden;
+  });
+  contactPicker.addEventListener("click", (e) => {
+    const item = e.target.closest(".cp-item");
+    if(!item) return;
+    nomeInput.value = item.dataset.name;
+    whatsInput.value = formatPhone(item.dataset.phone);
+    contactPicker.hidden = true;
+    clearErrors();
+    toast("Contato importado");
+  });
+
+  statusSeg.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => setFormStatus(b.dataset.mode));
+  });
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      state.filter = chip.dataset.filter;
+      render();
+    });
+  });
+
+  busca.addEventListener("input", () => {
+    state.search = busca.value;
+    $("#limparBusca").classList.toggle("show", busca.value.length > 0);
+    render();
+  });
+  $("#limparBusca").addEventListener("click", () => {
+    busca.value = "";
+    state.search = "";
+    $("#limparBusca").classList.remove("show");
+    busca.focus();
+    render();
+  });
+  $("#limparTudo").addEventListener("click", () => {
+    state.filter = "todos";
+    state.search = "";
+    busca.value = "";
+    $("#limparBusca").classList.remove("show");
+    render();
+  });
+
+  listEl.addEventListener("click", (e) => {
+    const card = e.target.closest(".card");
+    if(!card) return;
+    if(state.selecting){ toggleSelected(card.dataset.id); return; }
+    if(e.target.closest(".wa-btn")) return;
+    openDetail(card.dataset.id);
+  });
+  listEl.addEventListener("keydown", (e) => {
+    if(e.key !== "Enter" && e.key !== " ") return;
+    const card = e.target.closest(".card");
+    if(!card) return;
+    e.preventDefault();
+    if(state.selecting){ toggleSelected(card.dataset.id); return; }
+    openDetail(card.dataset.id);
+  });
+
+  $("#detailBack").addEventListener("click", closeDetail);
+  $("#detailEdit").addEventListener("click", () => {
+    const c = state.clients.find(x => x.id === state.detailId);
+    if(c) openSheet(c);
+  });
+  $("#btnPagar").addEventListener("click", openPay);
+  $("#btnConfirmarPagamento").addEventListener("click", confirmPayment);
+
+  $("#selectToggle").addEventListener("click", () => {
+    if(state.selecting) exitSelection();
+    else enterSelection();
+  });
+  $("#bulkAll").addEventListener("click", () => {
+    const ids = state.visibleIds || [];
+    if(!ids.length) return;
+    const all = ids.every(id => state.selected.has(id));
+    ids.forEach(id => { if(all) state.selected.delete(id); else state.selected.add(id); });
+    render();
+  });
+  bulkSend.addEventListener("click", openBulk);
+  $("#bulkStart").addEventListener("click", startBulk);
+  bulkNext.addEventListener("click", bulkNextClient);
+  $("#fecharBulk").addEventListener("click", closeBulk);
+  bulkOverlay.addEventListener("click", closeBulk);
+
+  $("#themeBtn").addEventListener("click", () => setTheme(resolvedTheme() === "dark" ? "light" : "dark"));
+  $("#settingsBtn").addEventListener("click", openSettings);
+  $("#finReport").addEventListener("click", openReport);
+  $("#openReport").addEventListener("click", openReport);
+  $("#repPrev").addEventListener("click", () => shiftReport(-1));
+  $("#repNext").addEventListener("click", () => shiftReport(1));
+  document.querySelectorAll("#themeSeg button").forEach(b => {
+    b.addEventListener("click", () => setTheme(b.dataset.theme));
+  });
+  tplLembrete.addEventListener("input", () => { localStorage.setItem(TPL_LEM_KEY, tplLembrete.value); render(); });
+  tplAtraso.addEventListener("input", () => { localStorage.setItem(TPL_ATR_KEY, tplAtraso.value); render(); });
+  remToggle.addEventListener("click", () => {
+    remindersOn = !remindersOn;
+    localStorage.setItem(REM_KEY, remindersOn ? "1" : "0");
+    applyReminders();
+    toast(remindersOn ? "Lembretes ativados" : "Lembretes desativados");
+  });
+  media.addEventListener("change", () => { if(themePref === "system") applyTheme(); });
+
+  document.addEventListener("keydown", (e) => {
+    if(e.key !== "Escape") return;
+    if(bulkSheet.classList.contains("open")) closeBulk();
+    else if(reportSheet.classList.contains("open")) closeReport();
+    else if(paySheet.classList.contains("open")) closePay();
+    else if(sheet.classList.contains("open")) closeSheet();
+    else if(settingsSheet.classList.contains("open")) closeSettings();
+    else if(detail.classList.contains("open")) closeDetail();
+    else if(state.selecting) exitSelection();
+  });
+
+  /* ---------- INIT ---------- */
+  state.clients = load();
+  save();
+  applyTheme();
+  applyReminders();
+  render();
+})();
+</script>
+</body>
+</html>

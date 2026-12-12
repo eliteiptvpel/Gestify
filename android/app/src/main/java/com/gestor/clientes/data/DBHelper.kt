@@ -1,0 +1,53 @@
+package com.gestor.clientes.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO) {
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                vencimento TEXT NOT NULL,
+                valor INTEGER NOT NULL DEFAULT 0,
+                periodo INTEGER NOT NULL DEFAULT 1,
+                observacoes TEXT NOT NULL DEFAULT '',
+                status_modo TEXT NOT NULL DEFAULT 'auto',
+                criado_em TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE pagamentos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cliente_id INTEGER NOT NULL,
+                data TEXT NOT NULL,
+                valor INTEGER NOT NULL,
+                desconto INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_pagamentos_cliente ON pagamentos(cliente_id)")
+        db.execSQL("CREATE INDEX idx_pagamentos_data ON pagamentos(data)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Versão inicial. Futuras migrações entram aqui.
+    }
+
+    companion object {
+        private const val NOME = "gestor_clientes.db"
+        private const val VERSAO = 1
+    }
+}

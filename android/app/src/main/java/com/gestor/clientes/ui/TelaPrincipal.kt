@@ -1,0 +1,886 @@
+package com.gestor.clientes.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gestor.clientes.data.Cliente
+import com.gestor.clientes.util.formatarMoeda
+import com.gestor.clientes.util.formatarTelefone
+import com.gestor.clientes.util.infoVencimento
+import com.gestor.clientes.util.somenteDigitos
+import com.gestor.clientes.util.statusEfetivo
+import java.time.LocalDate
+
+@Composable
+fun TelaPrincipal(
+    clientes: List<Cliente>,
+    modoSelecao: Boolean,
+    selecionados: Set<Long>,
+    tema: String,
+    onAlternarTema: () -> Unit,
+    onAjustes: () -> Unit,
+    onRelatorio: () -> Unit,
+    onNovoCliente: () -> Unit,
+    onAbrirCliente: (Long) -> Unit,
+    onWhatsApp: (Cliente) -> Unit,
+    onEntrarSelecao: () -> Unit,
+    onSairSelecao: () -> Unit,
+    onAlternarSelecionado: (Long) -> Unit,
+    onSelecionarTodos: (List<Long>) -> Unit,
+    onEnviarMassa: () -> Unit
+) {
+    val hoje = LocalDate.now()
+    var busca by rememberSaveable { mutableStateOf("") }
+    var filtro by rememberSaveable { mutableStateOf("todos") }
+    val escuro = temaEscuro()
+
+    val ativos = clientes.count { statusEfetivo(it, hoje) == "ativo" }
+    val vencidos = clientes.size - ativos
+    val total = clientes.sumOf { it.valorCentavos }
+    val atraso = clientes.filter { statusEfetivo(it, hoje) == "vencido" }
+        .sumOf { it.valorCentavos }
+
+    val termo = busca.trim()
+    val digitosBusca = somenteDigitos(termo)
+    val filtrados = clientes
+        .filter { c ->
+            val st = statusEfetivo(c, hoje)
+            val combinaFiltro = filtro == "todos" || filtro == st
+            val combinaBusca = termo.isBlank() ||
+                c.nome.contains(termo, ignoreCase = true) ||
+                (digitosBusca.isNotEmpty() && somenteDigitos(c.whatsapp).contains(digitosBusca))
+            combinaFiltro && combinaBusca
+        }
+        .sortedWith(compareBy({ it.vencimento }, { it.nome.lowercase() }))
+
+    val todosVisiveisSelecionados =
+        filtrados.isNotEmpty() && filtrados.all { it.id in selecionados }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            if (!modoSelecao) {
+                ExtendedFloatingActionButton(
+                    onClick = onNovoCliente,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = {
+                        Text(
+                            "Novo cliente",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                )
+            }
+        },
+        bottomBar = {
+            if (modoSelecao) {
+                BarraSelecao(
+                    quantidade = selecionados.size,
+                    todosVisiveis = todosVisiveisSelecionados,
+                    onTodos = { onSelecionarTodos(filtrados.map { it.id }) },
+                    onEnviar = onEnviarMassa
+                )
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+        ) {
+            HeroPrincipal(
+                quantidade = clientes.size,
+                escuro = escuro,
+                onTema = onAlternarTema,
+                onAjustes = onAjustes
+            )
+
+            Column(modifier = Modifier.offset(y = (-42).dp)) {
+                StatsRow(
+                    ativos = ativos,
+                    vencidos = vencidos
+                )
+                Spacer(Modifier.height(12.dp))
+                CartaoFinanceiro(
+                    total = total,
+                    atraso = atraso,
+                    onRelatorio = onRelatorio
+                )
+                Spacer(Modifier.height(14.dp))
+
+                BuscaCampo(
+                    busca = busca,
+                    onBusca = { busca = it }
+                )
+                Spacer(Modifier.height(13.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ChipFiltro("Todos", clientes.size, filtro == "todos") { filtro = "todos" }
+                    ChipFiltro("Ativos", ativos, filtro == "ativo") { filtro = "ativo" }
+                    ChipFiltro("Vencidos", vencidos, filtro == "vencido") { filtro = "vencido" }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 16.dp, top = 17.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Clientes",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.weight(1f))
+                    BotaoSelecionar(
+                        ativo = modoSelecao,
+                        onClick = { if (modoSelecao) onSairSelecao() else onEntrarSelecao() }
+                    )
+                }
+
+                if (filtrados.isEmpty()) {
+                    CartaoVazio(
+                        onLimpar = {
+                            busca = ""
+                            filtro = "todos"
+                        }
+                    )
+                } else {
+                    filtrados.forEach { cliente ->
+                        CartaoCliente(
+                            cliente = cliente,
+                            hoje = hoje,
+                            modoSelecao = modoSelecao,
+                            selecionado = cliente.id in selecionados,
+                            onAbrir = { onAbrirCliente(cliente.id) },
+                            onSelecionar = { onAlternarSelecionado(cliente.id) },
+                            onWhatsApp = { onWhatsApp(cliente) },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                }
+
+                Rodape()
+                Spacer(Modifier.height(100.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroPrincipal(
+    quantidade: Int,
+    escuro: Boolean,
+    onTema: () -> Unit,
+    onAjustes: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(brushHero())
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                start = 18.dp, end = 18.dp, top = 18.dp, bottom = 60.dp
+            )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color.White.copy(alpha = 0.13f))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.18f),
+                            RoundedCornerShape(13.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.People,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Gestor de Clientes",
+                        color = Color.White,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.2).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "Sua carteira sempre em dia",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                HeaderIconButton(
+                    onClick = onTema,
+                    icone = if (escuro) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                    descricao = "Alternar tema"
+                )
+                Spacer(Modifier.width(7.dp))
+                HeaderIconButton(
+                    onClick = onAjustes,
+                    icone = Icons.Outlined.Settings,
+                    descricao = "Ajustes"
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${quantidade} ${if (quantidade == 1) "cliente" else "clientes"}",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Box(
+                    Modifier
+                        .padding(horizontal = 8.dp)
+                        .size(3.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.45f))
+                )
+                Text(
+                    "Dados no aparelho",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderIconButton(
+    onClick: () -> Unit,
+    icone: androidx.compose.ui.graphics.vector.ImageVector,
+    descricao: String
+) {
+    Surface(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .clickable(onClick = onClick),
+        color = Color.White.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        shape = RoundedCornerShape(11.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icone,
+                contentDescription = descricao,
+                tint = Color(0xFFE6FFF7),
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatsRow(ativos: Int, vencidos: Int) {
+    val (okTexto, okFundo) = coresStatus("ativo")
+    val (lateTexto, lateFundo) = coresStatus("vencido")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(96.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        StatCard(
+            rotulo = "Ativos",
+            numero = ativos,
+            subtitulo = "em dia",
+            icone = Icons.Outlined.Check,
+            corIcone = okTexto,
+            fundoIcone = okFundo,
+            modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            rotulo = "Vencidos",
+            numero = vencidos,
+            subtitulo = "precisam de atenção",
+            icone = Icons.Outlined.Schedule,
+            corIcone = lateTexto,
+            fundoIcone = lateFundo,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun CartaoFinanceiro(
+    total: Long,
+    atraso: Long,
+    onRelatorio: () -> Unit
+) {
+    val (lateTexto, _) = coresStatus("vencido")
+    Surface(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(FormaGrande)
+            .clickable(onClick = onRelatorio),
+        shape = FormaGrande,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(35.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.AccountBalanceWallet,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "TOTAL A RECEBER",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.45.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    formatarMoeda(total),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.3).sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    "EM ATRASO",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.4.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    formatarMoeda(atraso),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = lateTexto
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = "Ver relatório",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BuscaCampo(busca: String, onBusca: (String) -> Unit) {
+    OutlinedTextField(
+        value = busca,
+        onValueChange = onBusca,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        placeholder = {
+            Text("Buscar por nome ou WhatsApp", fontSize = 13.5.sp)
+        },
+        leadingIcon = {
+            Icon(
+                Icons.Outlined.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(17.dp)
+            )
+        },
+        trailingIcon = {
+            if (busca.isNotEmpty()) {
+                IconButton(onClick = { onBusca("") }) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Limpar busca",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = FormaMedia,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.5.sp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Verde,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+        )
+    )
+}
+
+@Composable
+private fun ChipFiltro(
+    rotulo: String,
+    contagem: Int,
+    ativo: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (ativo) VerdeProfundo else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (ativo) VerdeProfundo else MaterialTheme.colorScheme.outline
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                rotulo,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (ativo) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (ativo) Color.White.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    contagem.toString(),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (ativo) Color(0xFFD1FAE5)
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotaoSelecionar(ativo: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(9.dp),
+        color = if (ativo) VerdeProfundo else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (ativo) VerdeProfundo else MaterialTheme.colorScheme.outline
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                if (ativo) Icons.Outlined.Close else Icons.Outlined.CheckCircle,
+                contentDescription = null,
+                tint = if (ativo) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                if (ativo) "Cancelar" else "Selecionar",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (ativo) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CartaoCliente(
+    cliente: Cliente,
+    hoje: LocalDate,
+    modoSelecao: Boolean,
+    selecionado: Boolean,
+    onAbrir: () -> Unit,
+    onSelecionar: () -> Unit,
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val status = statusEfetivo(cliente, hoje)
+    val info = infoVencimento(cliente.vencimento, hoje)
+    val (statusTexto, _) = coresStatus(status)
+    val manual = cliente.statusModo != "auto"
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { if (modoSelecao) onSelecionar() else onAbrir() },
+        shape = RoundedCornerShape(16.dp),
+        color = if (selecionado) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            if (selecionado) 1.5.dp else 1.dp,
+            if (selecionado) Verde else MaterialTheme.colorScheme.outline
+        ),
+        shadowElevation = 1.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (modoSelecao) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (selecionado) Verde else MaterialTheme.colorScheme.surface)
+                        .border(
+                            1.5.dp,
+                            if (selecionado) Verde else MaterialTheme.colorScheme.outline,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selecionado) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+
+            Avatar(cliente.nome, tamanho = 43.dp, fonte = 14.sp)
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        cliente.nome,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.1).sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    SeloStatus(status)
+                }
+
+                Spacer(Modifier.height(5.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        IconeWhatsApp,
+                        contentDescription = null,
+                        tint = Color(0xFF1FAF54),
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        formatarTelefone(cliente.whatsapp),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        formatarMoeda(cliente.valorCentavos),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                    if (cliente.periodoMeses > 1) {
+                        Spacer(Modifier.width(3.dp))
+                        SeloPlano(cliente.periodoMeses)
+                    }
+                }
+
+                Spacer(Modifier.height(5.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        info.texto,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (manual) "· manual" else "· ${info.relativo}",
+                        modifier = Modifier.weight(1f, fill = false),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (manual) statusTexto else corRelativa(info.classe),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (!modoSelecao) {
+                Spacer(Modifier.width(10.dp))
+                BotaoWhatsApp(onClick = onWhatsApp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartaoVazio(onLimpar: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = FormaGrande,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Nenhum cliente encontrado",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Ajuste a busca ou o filtro selecionado.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            TextButton(onClick = onLimpar) {
+                Text("Limpar filtros", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Rodape() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Outlined.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            "Seus dados ficam salvos somente neste aparelho",
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun BarraSelecao(
+    quantidade: Int,
+    todosVisiveis: Boolean,
+    onTodos: () -> Unit,
+    onEnviar: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 12.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onTodos),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    if (todosVisiveis) "Limpar" else "Todos",
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                "$quantidade ${if (quantidade == 1) "selecionado" else "selecionados"}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = onEnviar,
+                enabled = quantidade > 0,
+                modifier = Modifier.height(40.dp),
+                shape = RoundedCornerShape(11.dp),
+                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    "Enviar ($quantidade)",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+    }
+}
