@@ -43,7 +43,7 @@ if (-not (Test-Path $apkOrigem)) { throw "APK não encontrado após o build." }
 
 $pastaReleases = Join-Path $root "releases"
 New-Item -ItemType Directory -Force -Path $pastaReleases | Out-Null
-$apkNome = "Gestify $versionName.apk"
+$apkNome = "Gestify.$versionName.apk"
 $apkDestino = Join-Path $pastaReleases $apkNome
 Copy-Item $apkOrigem $apkDestino -Force
 Copy-Item $apkOrigem (Join-Path $root $apkNome) -Force
