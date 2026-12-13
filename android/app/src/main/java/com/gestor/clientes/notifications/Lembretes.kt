@@ -52,25 +52,40 @@ fun permissaoNotificacaoConcedida(context: Context): Boolean {
     } else true
 }
 
+private val HORARIOS_NOTIFICACAO = listOf(9 to 0, 12 to 0, 19 to 30)
+
+private fun nomeTrabalho(hora: Int, minuto: Int): String =
+    "lembretes_vencimento_%02d%02d".format(hora, minuto)
+
 fun agendarLembretes(context: Context) {
+    val gerenciador = WorkManager.getInstance(context)
+    // Remove o agendamento antigo de uma vez por dia, se existir.
+    gerenciador.cancelUniqueWork("lembretes_vencimento")
+
     val agora = ZonedDateTime.now()
-    var proxima = agora.withHour(9).withMinute(0).withSecond(0).withNano(0)
-    if (!proxima.isAfter(agora)) proxima = proxima.plusDays(1)
-    val atraso = Duration.between(agora, proxima).toMillis().coerceAtLeast(1_000L)
+    HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
+        var proxima = agora.withHour(hora).withMinute(minuto).withSecond(0).withNano(0)
+        if (!proxima.isAfter(agora)) proxima = proxima.plusDays(1)
+        val atraso = Duration.between(agora, proxima).toMillis().coerceAtLeast(1_000L)
 
-    val pedido = PeriodicWorkRequestBuilder<LembreteWorker>(1, TimeUnit.DAYS)
-        .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
-        .build()
+        val pedido = PeriodicWorkRequestBuilder<LembreteWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
+            .build()
 
-    WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-        "lembretes_vencimento",
-        ExistingPeriodicWorkPolicy.UPDATE,
-        pedido
-    )
+        gerenciador.enqueueUniquePeriodicWork(
+            nomeTrabalho(hora, minuto),
+            ExistingPeriodicWorkPolicy.UPDATE,
+            pedido
+        )
+    }
 }
 
 fun cancelarLembretes(context: Context) {
-    WorkManager.getInstance(context).cancelUniqueWork("lembretes_vencimento")
+    val gerenciador = WorkManager.getInstance(context)
+    gerenciador.cancelUniqueWork("lembretes_vencimento")
+    HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
+        gerenciador.cancelUniqueWork(nomeTrabalho(hora, minuto))
+    }
 }
 
 @SuppressLint("MissingPermission")
