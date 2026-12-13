@@ -1154,7 +1154,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.11</div>
+  <div class="set-version">Gestify · versão 1.0.12</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1223,7 +1223,7 @@
           <div class="credit-value"><b id="rpCreditosConsMes">0</b><small>créd.</small></div>
         </div>
         <div class="credit-row">
-          <div class="credit-main"><strong>Previstos</strong><span>créditos + pontos dos clientes do mês</span></div>
+          <div class="credit-main"><strong>Previstos</strong><span>créditos dos clientes do mês</span></div>
           <div class="credit-value"><b id="rpCreditosPrevistosMes">0</b><small>créd.</small></div>
         </div>
         <div class="credit-row">
@@ -1231,7 +1231,7 @@
           <div class="credit-value"><b id="rpPontosPrevistosMes">0</b><small>pts</small></div>
         </div>
         <div class="credit-row">
-          <div class="credit-main"><strong>Despesa prevista</strong><span>créditos + pontos × custo</span></div>
+          <div class="credit-main"><strong>Despesa prevista</strong><span>créditos × custo</span></div>
           <div class="credit-value"><b id="rpDespesaPrevistaMes">R$ 0,00</b></div>
         </div>
         <div class="credit-row">
@@ -2418,8 +2418,7 @@
   function updateClientCreditHint(){
     if(!clientCreditHint) return;
     const painel = painelSelecionadoAtual();
-    const qtd = Math.max(0, Number(digitsOf(creditosInput.value)) || 0) +
-      Math.max(0, Number(digitsOf(pontosInput.value)) || 0);
+    const qtd = Math.max(0, Number(digitsOf(creditosInput.value)) || 0);
     if(!painel){
       clientCreditHint.textContent = "Selecione um painel para ver o saldo de créditos.";
       clientCreditHint.style.color = "";
@@ -2431,7 +2430,6 @@
       ? "Saldo de "+painel+": "+saldo.saldo+" créditos → após renovar: "+depois
       : "Saldo de "+painel+": "+saldo.saldo+" créditos";
     clientCreditHint.style.color = depois < 0 ? "var(--late-text)" : "var(--ok-text)";
-    clientCreditHint.textContent += " (créditos + pontos por mês)";
   }
 
   function openSheet(client){
@@ -2640,11 +2638,10 @@
     const c = state.clients.find(x => x.id === state.payId);
     if(!c) return;
     const meses = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
-    const pontos = Number(c.pontos) || 0;
-    const total = ((Number(c.creditos) || 0) + pontos) * meses;
-    const credTxt = (c.painel && (Number(c.creditos) > 0 || pontos > 0))
+    const total = (Number(c.creditos) || 0) * meses;
+    const credTxt = (c.painel && Number(c.creditos) > 0)
       ? " Também consome " + total + " créditos do painel " + c.painel +
-        " (" + (Number(c.creditos) || 0) + " créditos + " + pontos + " pontos × " + meses + ")."
+        " (" + (Number(c.creditos) || 0) + " × " + meses + ")."
       : "";
     payNoteText.textContent = "O vencimento avança " + (meses === 1 ? "1 mês" : meses + " meses") +
       " e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
@@ -2718,7 +2715,7 @@
 
     c.pagamentos = c.pagamentos || [];
     c.pagamentos.push({ id: uid("p"), data: pdate, valor, desconto: 0 });
-    const creditoCliente = (Number(c.creditos) || 0) + (Number(c.pontos) || 0);
+    const creditoCliente = Number(c.creditos) || 0;
     if(c.painel && creditoCliente > 0){
       state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente * meses, data: pdate });
       saveConsumos();
@@ -2872,11 +2869,11 @@
     const clientesMes = state.clients
       .filter(c => String(c.vencimento).slice(0,7) === y+"-"+pad(m+1));
     const creditosPrevistosMes = clientesMes
-      .reduce((s,c) => s + (Number(c.creditos)||0) + (Number(c.pontos)||0), 0);
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
     const pontosPrevistosMes = clientesMes
       .reduce((s,c) => s + (Number(c.pontos)||0), 0);
     const despesaPrevistaMes = clientesMes.reduce((s,c) =>
-      s + ((Number(c.creditos)||0) + (Number(c.pontos)||0)) * custoCreditoPainel(c.painel), 0);
+      s + (Number(c.creditos)||0) * custoCreditoPainel(c.painel), 0);
     const liquidaAReceber = aReceber - despesaPrevistaMes;
     const listaSaldos = saldosPorPainel();
     const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
@@ -3062,11 +3059,11 @@
     const clientesAno = state.clients
       .filter(c => String(c.vencimento).slice(0,4) === String(ano));
     const creditosPrevistosAno = clientesAno
-      .reduce((s,c) => s + (Number(c.creditos)||0) + (Number(c.pontos)||0), 0);
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
     const pontosPrevistosAno = clientesAno
       .reduce((s,c) => s + (Number(c.pontos)||0), 0);
     const despesaPrevistaAno = clientesAno.reduce((s,c) =>
-      s + ((Number(c.creditos)||0) + (Number(c.pontos)||0)) * custoCreditoPainel(c.painel), 0);
+      s + (Number(c.creditos)||0) * custoCreditoPainel(c.painel), 0);
     const liquidaAReceberAno = aReceberAno - despesaPrevistaAno;
     const creditosAdqAno = state.costs
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
@@ -3489,7 +3486,6 @@
 
   form.addEventListener("submit", submitForm);
   creditosInput.addEventListener("input", updateClientCreditHint);
-  pontosInput.addEventListener("input", updateClientCreditHint);
   painelCustom.addEventListener("input", updateClientCreditHint);
   btnExcluir.addEventListener("click", handleDelete);
   vencInput.addEventListener("change", updateStatusPreview);
@@ -3676,7 +3672,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.11";
+      const atual = "1.0.12";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",

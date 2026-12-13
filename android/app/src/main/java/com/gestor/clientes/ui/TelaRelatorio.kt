@@ -301,10 +301,10 @@ fun TelaRelatorio(
     val clientesDoMes = clientes.filter {
         it.vencimento.year == ano && it.vencimento.monthValue == mes
     }
-    val creditosPrevistosMes = clientesDoMes.sumOf { it.creditos + it.pontos }
+    val creditosPrevistosMes = clientesDoMes.sumOf { it.creditos }
     val pontosPrevistosMes = clientesDoMes.sumOf { it.pontos }
     val despesaCreditosPrevistaMes = clientesDoMes.sumOf { cliente ->
-        (cliente.creditos + cliente.pontos).toLong() *
+        cliente.creditos.toLong() *
             (custosCreditoPorPainel[cliente.painel.trim().lowercase()] ?: 0L)
     }
     val receitaLiquidaAReceber = aReceberMes - despesaCreditosPrevistaMes
@@ -582,7 +582,7 @@ fun TelaRelatorio(
                     Divisor()
                     LinhaResumo("Já gastos até hoje", custoCreditosMes)
                     Text(
-                        "Base: (créditos + pontos) × meses de renovação × custo do crédito.",
+                        "Base: créditos × meses de renovação × custo do crédito. Pontos são informativos.",
                         modifier = Modifier.padding(bottom = 8.dp, top = 2.dp),
                         fontSize = 9.sp,
                         lineHeight = 13.sp,
@@ -2203,10 +2203,10 @@ private fun ConteudoAnual(
                 it.data.year == ano && !it.data.isAfter(hoje)
         }.sumOf { it.creditos }
     val clientesDoAno = clientes.filter { it.vencimento.year == ano }
-    val creditosPrevistosAno = clientesDoAno.sumOf { it.creditos + it.pontos }
+    val creditosPrevistosAno = clientesDoAno.sumOf { it.creditos }
     val pontosPrevistosAno = clientesDoAno.sumOf { it.pontos }
     val despesaCreditosPrevistaAno = clientesDoAno.sumOf { cliente ->
-        (cliente.creditos + cliente.pontos).toLong() *
+        cliente.creditos.toLong() *
             (custosCredito[cliente.painel.trim().lowercase()] ?: 0L)
     }
     val receitaLiquidaAReceberAno = aReceberAno - despesaCreditosPrevistaAno
@@ -2371,7 +2371,7 @@ private fun ConteudoAnual(
                 Divisor()
                 LinhaResumo("Já gastos até hoje", custoCreditosAno)
                 Text(
-                    "Base: (créditos + pontos) × meses de renovação × custo do crédito.",
+                    "Base: créditos × meses de renovação × custo do crédito. Pontos são informativos.",
                     modifier = Modifier.padding(bottom = 8.dp, top = 2.dp),
                     fontSize = 9.sp,
                     lineHeight = 13.sp,

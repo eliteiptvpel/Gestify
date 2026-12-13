@@ -339,16 +339,14 @@ class Repositorio(context: Context) {
             var vencimento = LocalDate.now()
             var painel = ""
             var creditosCliente = 0
-            var pontosCliente = 0
             banco.query(
-                "clientes", arrayOf("vencimento", "painel", "creditos", "pontos"), "id = ?",
+                "clientes", arrayOf("vencimento", "painel", "creditos"), "id = ?",
                 arrayOf(clienteId.toString()), null, null, null
             ).use { c ->
                 if (c.moveToFirst()) {
                     vencimento = LocalDate.parse(c.getString(0))
                     painel = c.getString(1)?.trim().orEmpty()
                     creditosCliente = c.getInt(2)
-                    pontosCliente = c.getInt(3)
                 }
             }
 
@@ -359,12 +357,12 @@ class Repositorio(context: Context) {
                 put("desconto", 0L)
             })
 
-            if (painel.isNotEmpty() && (creditosCliente > 0 || pontosCliente > 0)) {
+            if (painel.isNotEmpty() && creditosCliente > 0) {
                 val meses = mesesRenovacao.coerceIn(1, 36)
                 banco.insert("consumos_creditos", null, ContentValues().apply {
                     put("cliente_id", clienteId)
                     put("painel", painel)
-                    put("creditos", (creditosCliente + pontosCliente) * meses)
+                    put("creditos", creditosCliente * meses)
                     put("data", dataPagamento.toString())
                 })
             }
