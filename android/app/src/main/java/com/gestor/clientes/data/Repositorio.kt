@@ -120,6 +120,19 @@ class Repositorio(context: Context) {
         db.delete("custos", "id = ?", arrayOf(id.toString()))
     }
 
+    fun atualizarConsumoCreditos(id: Long, creditos: Int) {
+        if (creditos <= 0) {
+            db.delete("consumos_creditos", "id = ?", arrayOf(id.toString()))
+        } else {
+            db.update(
+                "consumos_creditos",
+                ContentValues().apply { put("creditos", creditos) },
+                "id = ?",
+                arrayOf(id.toString())
+            )
+        }
+    }
+
     fun listarGanhosExtras(): List<GanhoExtra> {
         val lista = mutableListOf<GanhoExtra>()
         db.query(

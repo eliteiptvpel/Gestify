@@ -179,6 +179,9 @@ fun TelaRelatorio(
     var ganhoErro by remember { mutableStateOf<String?>(null) }
     var ganhoParaExcluir by remember { mutableStateOf<GanhoExtra?>(null) }
     var painelEdicao by remember { mutableStateOf<String?>(null) }
+    var consumoEdicao by remember { mutableStateOf<ConsumoCredito?>(null) }
+    var consumoCreditosEdicao by remember { mutableStateOf("") }
+    var erroConsumoEdicao by remember { mutableStateOf<String?>(null) }
     var adqEdicao by remember { mutableStateOf("") }
     var consEdicao by remember { mutableStateOf("") }
     var saldoEdicao by remember { mutableStateOf("") }
@@ -888,6 +891,11 @@ fun TelaRelatorio(
                     },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
                     onExcluirCusto = { custoParaExcluir = it },
+                    onEditarConsumo = { consumo ->
+                        consumoEdicao = consumo
+                        consumoCreditosEdicao = consumo.creditos.toString()
+                        erroConsumoEdicao = null
+                    },
                     onAdicionarGanho = { abrirGanho() },
                     onExcluirGanho = { ganhoParaExcluir = it }
                 )
@@ -1520,6 +1528,85 @@ fun TelaRelatorio(
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
+
+    consumoEdicao?.let { consumo ->
+        val cliente = clientes.firstOrNull { it.id == consumo.clienteId }
+        AlertDialog(
+            onDismissRequest = { consumoEdicao = null },
+            title = { Text("Editar consumo de créditos") },
+            text = {
+                Column {
+                    Text(
+                        "${cliente?.nome ?: "Cliente"} · ${consumo.painel}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = consumoCreditosEdicao,
+                        onValueChange = { novo ->
+                            consumoCreditosEdicao = somenteDigitos(novo).take(9)
+                            erroConsumoEdicao = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Créditos consumidos", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Text(
+                        "Use 0 para remover este consumo do cálculo. O saldo do painel e a despesa serão atualizados.",
+                        modifier = Modifier.padding(top = 5.dp),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (erroConsumoEdicao != null) {
+                        Text(
+                            erroConsumoEdicao!!,
+                            modifier = Modifier.padding(top = 4.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val novo = consumoCreditosEdicao.toIntOrNull()
+                        if (novo == null || novo < 0) {
+                            erroConsumoEdicao = "Informe um número válido."
+                        } else {
+                            repositorio.atualizarConsumoCreditos(consumo.id, novo)
+                            consumoEdicao = null
+                            refreshKey += 1
+                            aviso(
+                                if (novo == 0) "Consumo removido"
+                                else "Consumo de créditos atualizado"
+                            )
+                        }
+                    }
+                ) {
+                    Text("Salvar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { consumoEdicao = null }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
 }
 
 @Composable
@@ -1539,6 +1626,7 @@ private fun ConteudoDiario(
     onEditarPainel: (SaldoCredito) -> Unit,
     onAdicionarCusto: () -> Unit,
     onExcluirCusto: (Custo) -> Unit,
+    onEditarConsumo: (ConsumoCredito) -> Unit,
     onAdicionarGanho: () -> Unit,
     onExcluirGanho: (GanhoExtra) -> Unit
 ) {
@@ -1968,6 +2056,17 @@ private fun ConteudoDiario(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            IconButton(
+                                onClick = { onEditarConsumo(consumo) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Edit,
+                                    contentDescription = "Editar consumo de créditos",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                     if (consumosDia.isNotEmpty() && custosDia.isNotEmpty()) {
