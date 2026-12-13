@@ -384,6 +384,13 @@ fun AppRoot() {
                                 aviso("Notificações desativadas")
                             }
                         },
+                        onHorariosLembretes = { horarios ->
+                            prefs.horariosLembretes = horarios
+                            if (prefs.lembretes) {
+                                agendarLembretes(contexto)
+                                aviso("Horários das notificações atualizados")
+                            }
+                        },
                         onTestarNotificacao = {
                             if (enviarNotificacaoVencimentos(contexto)) {
                                 aviso("Notificação de teste enviada")

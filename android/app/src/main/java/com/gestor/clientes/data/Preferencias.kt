@@ -15,6 +15,30 @@ class Preferencias(context: Context) {
         get() = sp.getBoolean("lembretes", true)
         set(value) = sp.edit().putBoolean("lembretes", value).apply()
 
+    var horariosLembretes: List<Int>
+        get() {
+            val bruto = sp.getString("lembretes_horarios", null)
+                ?: return HORARIOS_LEMBRETE_PADRAO
+            return bruto
+                .split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 0..1439 }
+                .distinct()
+                .sorted()
+                .take(MAX_HORARIOS_LEMBRETE)
+                .ifEmpty { HORARIOS_LEMBRETE_PADRAO }
+        }
+        set(value) {
+            val normalizados = value
+                .filter { it in 0..1439 }
+                .distinct()
+                .sorted()
+                .take(MAX_HORARIOS_LEMBRETE)
+            sp.edit()
+                .putString("lembretes_horarios", normalizados.joinToString(","))
+                .apply()
+        }
+
     var tplLembrete: String
         get() = sp.getString("tpl_lembrete", TEMPLATE_LEMBRETE) ?: TEMPLATE_LEMBRETE
         set(value) = sp.edit().putString("tpl_lembrete", value).apply()
@@ -24,6 +48,9 @@ class Preferencias(context: Context) {
         set(value) = sp.edit().putString("tpl_atraso", value).apply()
 
     companion object {
+        val HORARIOS_LEMBRETE_PADRAO = listOf(9 * 60, 12 * 60, 19 * 60 + 30)
+        const val MAX_HORARIOS_LEMBRETE = 8
+
         const val TEMPLATE_LEMBRETE =
             "Olá, {nome}! Tudo bem? Passando para lembrar que seu pagamento de {valor} vence em {vencimento}. Qualquer dúvida, estou à disposição."
         const val TEMPLATE_ATRASO =

@@ -582,6 +582,13 @@
   .cost-row b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
   .cost-row .cost-del{width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--muted-2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
   .cost-row .cost-del:hover{background:var(--danger-soft);color:var(--late-text)}
+  .rem-time-input{
+    width:100%;border:0;background:transparent;padding:0;font:inherit;font-size:13.5px;
+    font-weight:800;color:var(--ink);outline:none;color-scheme:light;
+  }
+  html[data-theme="dark"] .rem-time-input{color-scheme:dark}
+  .rem-time-input::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer}
+  .rem-count{font-size:10px;font-weight:800;color:var(--ok-text);white-space:nowrap}
   .credit-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
   .credit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .credit-head span{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:800;color:var(--muted-2)}
@@ -1132,9 +1139,23 @@
     </div>
     <div class="set-label">
       <strong>Notificações de vencimentos</strong>
-      <small>Avisa pontualmente às 9h, 12h e 19h30 a quantidade de vencimentos do dia</small>
+      <small>Avisa a quantidade de vencimentos do dia nos horários configurados</small>
     </div>
     <button class="switch is-on" id="remToggle" role="switch" aria-checked="true" aria-label="Notificações de vencimentos"></button>
+  </div>
+
+  <div class="set-block" id="remTimesBlock" style="margin-top:13px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div class="set-title" style="margin:0">Horários das notificações</div>
+      <strong class="rem-count" id="remCount">3 vezes ao dia</strong>
+    </div>
+    <div class="tpl-hint" style="margin-top:2px;margin-bottom:7px">A notificação toca em cada horário abaixo. Altere o horário no campo e adicione quantas vezes quiser, até 8 por dia.</div>
+    <div class="cost-rows" id="remTimesList"></div>
+    <button class="btn-small" id="remAdd" style="margin-top:8px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Adicionar horário
+    </button>
+    <div class="tpl-hint">Mínimo de 1 horário por dia.</div>
   </div>
 
   <div class="set-block" style="margin-top:15px">
@@ -1154,7 +1175,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.15</div>
+  <div class="set-version">Gestify · versão 1.0.16</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1603,6 +1624,9 @@
   const GANHOS_KEY = "gc_ganhos_proto_v1";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
+  const REM_TIMES_KEY = "gc_reminder_times";
+  const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
+  const MAX_REM_TIMES = 8;
   const TPL_LEM_KEY = "gc_tpl_lembrete";
   const TPL_ATR_KEY = "gc_tpl_atraso";
   const DEFAULT_TPL_LEM = "Olá, {nome}! Tudo bem? Passando para lembrar que seu pagamento de {valor} vence em {vencimento}. Qualquer dúvida, estou à disposição.";
@@ -1649,6 +1673,10 @@
   const settingsOverlay = $("#settingsOverlay");
   const settingsSheet = $("#settingsSheet");
   const remToggle = $("#remToggle");
+  const remTimesList = $("#remTimesList");
+  const remTimesBlock = $("#remTimesBlock");
+  const remAdd = $("#remAdd");
+  const remCount = $("#remCount");
   const tplLembrete = $("#tplLembrete");
   const tplAtraso = $("#tplAtraso");
   const reportPage = $("#reportPage");
@@ -2737,6 +2765,52 @@
   /* ---------- SETTINGS / THEME ---------- */
   let themePref = localStorage.getItem(THEME_KEY) || "system";
   let remindersOn = localStorage.getItem(REM_KEY) !== "0";
+
+  function carregarHorariosLembretes(){
+    try {
+      const bruto = localStorage.getItem(REM_TIMES_KEY);
+      if(!bruto) return DEFAULT_REM_TIMES.slice();
+      const lista = JSON.parse(bruto)
+        .map(Number)
+        .filter(n => Number.isFinite(n) && n >= 0 && n < 1440);
+      const unicos = [...new Set(lista)].sort((a, b) => a - b).slice(0, MAX_REM_TIMES);
+      return unicos.length ? unicos : DEFAULT_REM_TIMES.slice();
+    } catch (_) {
+      return DEFAULT_REM_TIMES.slice();
+    }
+  }
+
+  let reminderTimes = carregarHorariosLembretes();
+
+  function formatRemTime(minuto){
+    const h = String(Math.floor(minuto / 60)).padStart(2, "0");
+    const m = String(minuto % 60).padStart(2, "0");
+    return h + ":" + m;
+  }
+
+  function saveReminderTimes(){
+    localStorage.setItem(REM_TIMES_KEY, JSON.stringify(reminderTimes));
+    renderReminderTimes();
+  }
+
+  function renderReminderTimes(){
+    remCount.textContent = reminderTimes.length + (reminderTimes.length === 1 ? " vez ao dia" : " vezes ao dia");
+    remTimesList.innerHTML = reminderTimes.map((minuto, indice) =>
+      '<div class="cost-row">'
+      + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>'
+      + '<div class="cost-main"><input type="time" class="rem-time-input" data-rem-index="' + indice + '" value="' + formatRemTime(minuto) + '" aria-label="Horário da notificação"><span>Horário da notificação</span></div>'
+      + '<button type="button" class="cost-del" data-rem-del="' + indice + '" aria-label="Remover horário"' + (reminderTimes.length <= 1 ? ' disabled style="opacity:.35;cursor:default"' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      + '</div>'
+    ).join("");
+    remAdd.disabled = reminderTimes.length >= MAX_REM_TIMES;
+    remAdd.style.opacity = remAdd.disabled ? ".45" : "";
+    remAdd.style.cursor = remAdd.disabled ? "default" : "pointer";
+  }
+
+  function sugerirHorarioLembrete(){
+    const sugestoes = [540, 720, 1170, 480, 600, 660, 780, 840, 900, 960, 1020, 1080, 1200, 1260];
+    return sugestoes.find(x => !reminderTimes.includes(x));
+  }
   const media = window.matchMedia("(prefers-color-scheme: dark)");
 
   function resolvedTheme(){ return themePref === "system" ? (media.matches ? "dark" : "light") : themePref; }
@@ -2759,6 +2833,7 @@
   function openSettings(){
     applyTheme();
     applyReminders();
+    renderReminderTimes();
     tplLembrete.value = getTemplate(TPL_LEM_KEY, DEFAULT_TPL_LEM);
     tplAtraso.value = getTemplate(TPL_ATR_KEY, DEFAULT_TPL_ATR);
     settingsOverlay.classList.add("show");
@@ -3680,7 +3755,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.15";
+      const atual = "1.0.16";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -3806,6 +3881,42 @@
   });
   tplLembrete.addEventListener("input", () => { localStorage.setItem(TPL_LEM_KEY, tplLembrete.value); render(); });
   tplAtraso.addEventListener("input", () => { localStorage.setItem(TPL_ATR_KEY, tplAtraso.value); render(); });
+  remTimesList.addEventListener("change", (e) => {
+    const input = e.target.closest("[data-rem-index]");
+    if(!input) return;
+    const indice = Number(input.dataset.remIndex);
+    const partes = (input.value || "").split(":");
+    const hora = Number(partes[0]);
+    const minuto = Number(partes[1]);
+    if(!Number.isFinite(hora) || !Number.isFinite(minuto)){ renderReminderTimes(); return; }
+    const escolhido = hora * 60 + minuto;
+    const existente = reminderTimes.indexOf(escolhido);
+    if(existente >= 0 && existente !== indice){
+      toast("Este horário já está configurado.");
+      renderReminderTimes();
+      return;
+    }
+    reminderTimes[indice] = escolhido;
+    reminderTimes = [...new Set(reminderTimes)].sort((a, b) => a - b).slice(0, MAX_REM_TIMES);
+    saveReminderTimes();
+    toast("Horários atualizados");
+  });
+  remTimesList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rem-del]");
+    if(!btn || reminderTimes.length <= 1) return;
+    reminderTimes.splice(Number(btn.dataset.remDel), 1);
+    saveReminderTimes();
+    toast("Horário removido");
+  });
+  remAdd.addEventListener("click", () => {
+    if(reminderTimes.length >= MAX_REM_TIMES) return;
+    const novo = sugerirHorarioLembrete();
+    if(novo == null) return;
+    reminderTimes.push(novo);
+    reminderTimes = [...new Set(reminderTimes)].sort((a, b) => a - b);
+    saveReminderTimes();
+    toast("Horário adicionado");
+  });
   remToggle.addEventListener("click", () => {
     remindersOn = !remindersOn;
     localStorage.setItem(REM_KEY, remindersOn ? "1" : "0");

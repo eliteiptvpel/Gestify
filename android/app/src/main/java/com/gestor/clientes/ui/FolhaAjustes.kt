@@ -1,5 +1,8 @@
 package com.gestor.clientes.ui
 
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,12 +21,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -39,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,14 +60,62 @@ fun FolhaAjustes(
     tema: String,
     onTema: (String) -> Unit,
     onLembretes: (Boolean) -> Unit,
+    onHorariosLembretes: (List<Int>) -> Unit,
     onTestarNotificacao: () -> Unit,
     onAbrirRelatorio: () -> Unit,
     onVerificarAtualizacoes: () -> Unit,
     onFechar: () -> Unit
 ) {
+    val contexto = LocalContext.current
     var tplLembrete by remember { mutableStateOf(prefs.tplLembrete) }
     var tplAtraso by remember { mutableStateOf(prefs.tplAtraso) }
     var lembretes by remember { mutableStateOf(prefs.lembretes) }
+    var horarios by remember { mutableStateOf(prefs.horariosLembretes) }
+
+    fun aplicarHorarios(novos: List<Int>) {
+        val organizados = novos
+            .distinct()
+            .sorted()
+            .take(Preferencias.MAX_HORARIOS_LEMBRETE)
+        horarios = organizados
+        onHorariosLembretes(organizados)
+    }
+
+    fun sugerirHorario(): Int {
+        val sugestoes = listOf(
+            9 * 60, 12 * 60, 19 * 60 + 30,
+            8 * 60, 10 * 60, 11 * 60, 13 * 60, 14 * 60,
+            15 * 60, 16 * 60, 17 * 60, 18 * 60, 20 * 60, 21 * 60
+        )
+        return sugestoes.firstOrNull { it !in horarios } ?: (9 * 60)
+    }
+
+    fun abrirSeletorHorario(indice: Int?, atual: Int) {
+        TimePickerDialog(
+            contexto,
+            { _, hora, minuto ->
+                val escolhido = hora * 60 + minuto
+                val existente = horarios.indexOf(escolhido)
+                if (existente >= 0 && existente != indice) {
+                    Toast.makeText(
+                        contexto,
+                        "Este horário já está configurado.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val novos = if (indice == null) {
+                        horarios + escolhido
+                    } else {
+                        horarios.toMutableList().also { it[indice] = escolhido }
+                    }
+                    aplicarHorarios(novos)
+                }
+            },
+            atual / 60,
+            atual % 60,
+            DateFormat.is24HourFormat(contexto)
+        ).show()
+    }
 
     Column(
         modifier = Modifier
@@ -217,7 +273,7 @@ fun FolhaAjustes(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Avisa pontualmente às 9h, 12h e 19h30 a quantidade de vencimentos do dia",
+                    "Avisa a quantidade de vencimentos do dia nos horários configurados",
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -232,10 +288,124 @@ fun FolhaAjustes(
             )
         }
 
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Horários das notificações",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${horarios.size} ${if (horarios.size == 1) "vez" else "vezes"} ao dia",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = Verde
+            )
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            "A notificação toca em cada horário abaixo. Toque em Alterar para escolher outro horário.",
+            fontSize = 9.5.sp,
+            lineHeight = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+
+        horarios.forEachIndexed { indice, horario ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        horarioEmTexto(horario),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { abrirSeletorHorario(indice, horario) }) {
+                        Text(
+                            "Alterar",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            aplicarHorarios(horarios.filterIndexed { i, _ -> i != indice })
+                        },
+                        enabled = horarios.size > 1,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Remover ${horarioEmTexto(horario)}",
+                            tint = if (horarios.size > 1) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            },
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
+        TextButton(
+            onClick = { abrirSeletorHorario(null, sugerirHorario()) },
+            enabled = horarios.size < Preferencias.MAX_HORARIOS_LEMBRETE,
+            modifier = Modifier.padding(start = 2.dp)
+        ) {
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "Adicionar horário",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Text(
+            "Até ${Preferencias.MAX_HORARIOS_LEMBRETE} horários por dia. Mínimo de 1 horário.",
+            fontSize = 9.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
         if (lembretes) {
             TextButton(
                 onClick = onTestarNotificacao,
-                modifier = Modifier.padding(start = 44.dp, top = 2.dp)
+                modifier = Modifier.padding(top = 4.dp)
             ) {
                 Text(
                     "Enviar notificação de teste",
@@ -306,13 +476,15 @@ fun FolhaAjustes(
     }
 }
 
+private fun horarioEmTexto(minutoDoDia: Int): String =
+    "%02d:%02d".format(minutoDoDia / 60, minutoDoDia % 60)
+
 @Composable
 private fun TemplateCampo(
     rotulo: String,
     valor: String,
     onValor: (String) -> Unit
-) {
-    TituloCampo(rotulo)
+) {    TituloCampo(rotulo)
     Spacer(Modifier.height(6.dp))
     OutlinedTextField(
         value = valor,

@@ -66,7 +66,7 @@ fun permissaoNotificacaoConcedida(context: Context): Boolean {
     } else true
 }
 
-private val HORARIOS_NOTIFICACAO = listOf(9 to 0, 12 to 0, 19 to 30)
+private val HORARIOS_LEGADOS = listOf(9 to 0, 12 to 0, 19 to 30)
 
 private fun nomeTrabalho(hora: Int, minuto: Int): String =
     "lembretes_vencimento_%02d%02d".format(hora, minuto)
@@ -111,7 +111,13 @@ fun agendarLembretes(context: Context) {
     cancelarTrabalhosLegados(ctx)
 
     val gerenciador = ctx.getSystemService(AlarmManager::class.java) ?: return
-    HORARIOS_NOTIFICACAO.forEachIndexed { indice, (hora, minuto) ->
+    cancelarAlarmesExistentes(ctx, gerenciador)
+
+    val horarios = Preferencias(ctx).horariosLembretes
+        .take(Preferencias.MAX_HORARIOS_LEMBRETE)
+    horarios.forEachIndexed { indice, horario ->
+        val hora = horario / 60
+        val minuto = horario % 60
         val pendente = pendingIntentLembrete(ctx, indice, hora, minuto)
         val disparo = proximoHorario(hora, minuto)
         try {
@@ -147,8 +153,12 @@ fun cancelarLembretes(context: Context) {
     cancelarTrabalhosLegados(ctx)
 
     val gerenciador = ctx.getSystemService(AlarmManager::class.java) ?: return
-    HORARIOS_NOTIFICACAO.forEachIndexed { indice, (hora, minuto) ->
-        val pendente = pendingIntentLembrete(ctx, indice, hora, minuto)
+    cancelarAlarmesExistentes(ctx, gerenciador)
+}
+
+private fun cancelarAlarmesExistentes(context: Context, gerenciador: AlarmManager) {
+    repeat(Preferencias.MAX_HORARIOS_LEMBRETE) { indice ->
+        val pendente = pendingIntentLembrete(context, indice, 0, 0)
         gerenciador.cancel(pendente)
         pendente.cancel()
     }
@@ -158,7 +168,7 @@ private fun cancelarTrabalhosLegados(context: Context) {
     try {
         val gerenciador = WorkManager.getInstance(context)
         gerenciador.cancelUniqueWork(TRABALHO_LEGADO)
-        HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
+        HORARIOS_LEGADOS.forEach { (hora, minuto) ->
             gerenciador.cancelUniqueWork(nomeTrabalho(hora, minuto))
         }
     } catch (_: Throwable) {
@@ -204,11 +214,15 @@ fun enviarNotificacaoVencimentos(context: Context): Boolean {
         .setContentText(mensagem)
         .setStyle(NotificationCompat.BigTextStyle().bigText(textoCompleto))
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .setOnlyAlertOnce(false)
         .setAutoCancel(true)
         .setContentIntent(pendente)
         .build()
 
-    NotificationManagerCompat.from(ctx).notify(1001, notificacao)
+    val gerenciadorNotificacoes = NotificationManagerCompat.from(ctx)
+    // Cancela a notificação anterior para que cada horário toque o som novamente.
+    gerenciadorNotificacoes.cancel(1001)
+    gerenciadorNotificacoes.notify(1001, notificacao)
     return true
 }
 
