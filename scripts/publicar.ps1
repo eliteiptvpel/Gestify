@@ -32,11 +32,12 @@ if ($Versao) {
     $versionCode = 220000000 + ([int]$partes[0] * 10000000) + ([int]$partes[1] * 100000) + [int]$partes[2]
 } else {
     $versaoAtual = if (Test-Path $versionFile) { (Get-Content $versionFile -Raw).Trim() } else { "0.0.0" }
-    if ($versaoAtual -notmatch '^\d+\.\d+\.(\d+)$') {
+    if ($versaoAtual -notmatch '^(\d+\.\d+\.)(\d+)$') {
         throw "version.txt inválido: $versaoAtual"
     }
-    $patch = [int]$Matches[1] + 1
-    $versionName = "0.0.$patch"
+    $prefixo = $Matches[1]
+    $patch = [int]$Matches[2] + 1
+    $versionName = "$prefixo$patch"
     $versionCode = 220000000 + $patch
 }
 Set-Content -Path $versionFile -Value $versionName -NoNewline
