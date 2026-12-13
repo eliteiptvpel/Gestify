@@ -3,6 +3,7 @@ package com.gestor.clientes.data
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
 import java.time.LocalDate
 
 class Repositorio(context: Context) {
@@ -119,6 +120,37 @@ class Repositorio(context: Context) {
         db.delete("custos", "id = ?", arrayOf(id.toString()))
     }
 
+    fun listarGanhosExtras(): List<GanhoExtra> {
+        val lista = mutableListOf<GanhoExtra>()
+        db.query(
+            "ganhos_extras", null, null, null, null, null, "data DESC, id DESC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                lista.add(
+                    GanhoExtra(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        data = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("data"))),
+                        valorCentavos = c.getLong(c.getColumnIndexOrThrow("valor")),
+                        descricao = c.getString(c.getColumnIndexOrThrow("descricao")) ?: ""
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
+    fun adicionarGanhoExtra(ganho: GanhoExtra): Long {
+        return db.insert("ganhos_extras", null, ContentValues().apply {
+            put("data", ganho.data.toString())
+            put("valor", ganho.valorCentavos)
+            put("descricao", ganho.descricao)
+        })
+    }
+
+    fun excluirGanhoExtra(id: Long) {
+        db.delete("ganhos_extras", "id = ?", arrayOf(id.toString()))
+    }
+
     fun listarSaldosCreditos(): List<SaldoCredito> {
         val adquiridos = mutableMapOf<String, Int>()
         db.query(
@@ -217,6 +249,36 @@ class Repositorio(context: Context) {
             }
         }
         return lista
+    }
+
+    fun listarCustosCreditos(): Map<String, Long> {
+        val mapa = mutableMapOf<String, Long>()
+        db.query(
+            "custos_creditos", arrayOf("painel", "custo_centavos"),
+            null, null, null, null, null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val painel = c.getString(0)?.trim().orEmpty()
+                if (painel.isNotEmpty()) {
+                    mapa[painel] = c.getLong(1)
+                }
+            }
+        }
+        return mapa
+    }
+
+    fun salvarCustoCredito(painel: String, custoCentavos: Long) {
+        val nome = painel.trim()
+        if (nome.isEmpty()) return
+        db.insertWithOnConflict(
+            "custos_creditos",
+            null,
+            ContentValues().apply {
+                put("painel", nome)
+                put("custo_centavos", custoCentavos.coerceAtLeast(0L))
+            },
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
     }
 
     fun ajustarSaldoCreditos(painel: String, novoSaldo: Int, data: LocalDate): Int {

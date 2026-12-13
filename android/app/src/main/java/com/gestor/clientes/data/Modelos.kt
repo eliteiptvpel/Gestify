@@ -39,6 +39,13 @@ data class Custo(
     val creditos: Int = 0
 )
 
+data class GanhoExtra(
+    val id: Long = 0L,
+    val data: LocalDate,
+    val valorCentavos: Long,
+    val descricao: String = ""
+)
+
 data class SaldoCredito(
     val painel: String,
     val adquiridos: Int,

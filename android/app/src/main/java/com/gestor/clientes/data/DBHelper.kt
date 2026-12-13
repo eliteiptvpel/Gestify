@@ -82,6 +82,25 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
+        db.execSQL(
+            """
+            CREATE TABLE custos_creditos (
+                painel TEXT PRIMARY KEY,
+                custo_centavos INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE ganhos_extras (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                data TEXT NOT NULL,
+                valor INTEGER NOT NULL,
+                descricao TEXT NOT NULL DEFAULT ''
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_ganhos_data ON ganhos_extras(data)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -146,6 +165,28 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
                 "ALTER TABLE ajustes_creditos ADD COLUMN tipo TEXT NOT NULL DEFAULT 'saldo'"
             )
         }
+        if (oldVersion < 11) {
+            // Custo por crédito de cada painel e ganhos extras, sem apagar dados.
+            db.execSQL(
+                """
+                CREATE TABLE custos_creditos (
+                    painel TEXT PRIMARY KEY,
+                    custo_centavos INTEGER NOT NULL DEFAULT 0
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE ganhos_extras (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    data TEXT NOT NULL,
+                    valor INTEGER NOT NULL,
+                    descricao TEXT NOT NULL DEFAULT ''
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX idx_ganhos_data ON ganhos_extras(data)")
+        }
         if (oldVersion < 9) {
             // Limpeza única da migração para a 1.0.0 (versão 9 do banco).
             // A partir da 1.0.0, atualizações NUNCA devem apagar dados:
@@ -164,6 +205,6 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 10
+        private const val VERSAO = 11
     }
 }

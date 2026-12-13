@@ -1154,7 +1154,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.4</div>
+  <div class="set-version">Gestify · versão 1.0.5</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1192,7 +1192,7 @@
       </div>
 
       <div class="rep-summary">
-        <div class="rep-box"><span>Recebido até hoje</span><strong id="rpRecebido">R$ 0,00</strong><small>no mês</small></div>
+        <div class="rep-box"><span>Receita até hoje</span><strong id="rpRecebido">R$ 0,00</strong><small>no mês (com extras)</small></div>
         <div class="rep-box late"><span>Em atraso</span><strong id="rpAtraso">R$ 0,00</strong><small>hoje</small></div>
       </div>
 
@@ -1236,6 +1236,13 @@
           <strong id="rpLiquidoPossivel">R$ 0,00</strong>
           <small>recebido + a receber + atrasos − custos</small>
         </div>
+      </div>
+
+      <div class="annual-rows" style="margin-top:10px">
+        <div class="annual-row"><span>Bruto atual (sem custo de créditos)</span><strong id="rpBrutoAtual">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Ganhos extras no mês</span><strong id="rpGanhosMes">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custo dos créditos no mês</span><strong id="rpCustoCreditosMes">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Bruto possível (sem custo de créditos)</span><strong id="rpBrutoPossivel">R$ 0,00</strong></div>
       </div>
 
       <div class="report-section-head"><h3>Custos de recargas</h3><span id="rpCustosCount">0 lançamentos</span></div>
@@ -1288,8 +1295,21 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Adicionar despesa
       </button>
+      <button class="btn-small" id="rpDiaAddGanho" style="margin-top:8px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Adicionar ganho extra
+      </button>
 
-      <p class="report-note">Os valores do dia já entram no mensal e no anual. Líquido do dia = recebido − despesas.</p>
+      <div class="annual-rows" style="margin-top:10px">
+        <div class="annual-row"><span>Valor bruto (sem custo de créditos)</span><strong id="rpDiaBruto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Ganhos extras</span><strong id="rpDiaGanhosTotal">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custo dos créditos</span><strong id="rpDiaCustoCreditos">R$ 0,00</strong></div>
+      </div>
+
+      <div class="report-section-head"><h3>Ganhos extras</h3><span id="rpDiaGanhosCount">0 lançamentos</span></div>
+      <div class="cost-rows" id="rpDiaGanhosList"></div>
+
+      <p class="report-note">Os valores do dia já entram no mensal e no anual. Líquido do dia = receita − despesas.</p>
     </section>
 
     <section id="reportAnual" hidden>
@@ -1318,10 +1338,17 @@
       </div>
 
       <div class="annual-rows">
-        <div class="annual-row"><span>Recebido até hoje</span><strong id="rpAnoRecebido">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Receita até hoje</span><strong id="rpAnoRecebido">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Ganhos extras no ano</span><strong id="rpAnoGanhos">R$ 0,00</strong></div>
         <div class="annual-row"><span>A receber no ano</span><strong id="rpAnoReceber">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Custos até hoje</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custos de recargas até hoje</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custo dos créditos no ano</span><strong id="rpAnoCustoCreditos">R$ 0,00</strong></div>
         <div class="annual-row"><span>Em atraso hoje</span><strong id="rpAnoAtraso">R$ 0,00</strong></div>
+      </div>
+
+      <div class="annual-rows" style="margin-top:10px">
+        <div class="annual-row"><span>Bruto até hoje (sem custo de créditos)</span><strong id="rpAnoBruto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Bruto possível no ano (sem custo de créditos)</span><strong id="rpAnoBrutoPossivel">R$ 0,00</strong></div>
       </div>
 
       <div class="credit-card">
@@ -1339,7 +1366,7 @@
         </div>
       </div>
 
-      <p class="report-note">O possível no ano considera o recebido até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.</p>
+      <p class="report-note">O possível no ano considera a receita até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.</p>
     </section>
 
     <section id="reportComparar" hidden>
@@ -1526,6 +1553,14 @@
     <div class="hint">O saldo é recalculado ao alterar adquiridos/consumidos. Edite para forçar um valor final.</div>
     <button type="button" class="credit-recalc" id="creditRecalc">Recalcular saldo</button>
   </div>
+  <div class="field">
+    <label for="creditCusto">Custo por 1 crédito</label>
+    <div class="input-wrap">
+      <span class="money-prefix">R$</span>
+      <input id="creditCusto" inputmode="numeric" placeholder="0,00" autocomplete="off">
+    </div>
+    <div class="hint">Multiplicado pelos créditos consumidos nas renovações e somado às despesas.</div>
+  </div>
   <div class="modal-actions">
     <button type="button" class="btn-outline" id="creditCancel">Cancelar</button>
     <button type="button" class="btn-primary" id="creditSave">Salvar</button>
@@ -1541,6 +1576,8 @@
   const CUSTOS_KEY = "gc_costs_proto_v2";
   const CONSUMOS_KEY = "gc_consumos_proto_v2";
   const AJUSTES_KEY = "gc_ajustes_proto_v2";
+  const CUSTOS_CREDITO_KEY = "gc_custo_credito_proto_v1";
+  const GANHOS_KEY = "gc_ganhos_proto_v1";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1638,6 +1675,7 @@
   const creditAdq = $("#creditAdq");
   const creditCons = $("#creditCons");
   const creditSaldo = $("#creditSaldo");
+  const creditCusto = $("#creditCusto");
   const creditRecalc = $("#creditRecalc");
   const creditCancel = $("#creditCancel");
   const creditSave = $("#creditSave");
@@ -1651,7 +1689,7 @@
     ["#F97316","#C2410C"], ["#10B981","#059669"]
   ];
 
-  const state = { clients: [], costs: [], consumos: [], ajustes: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportDia: todayISO(), reportAno: new Date().getFullYear(), reportTab: "diario", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+  const state = { clients: [], costs: [], consumos: [], ajustes: [], custosCredito: {}, ganhos: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportDia: todayISO(), reportAno: new Date().getFullYear(), reportTab: "diario", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
 
   const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
@@ -1906,6 +1944,60 @@
   }
   function saveAjustes(){
     try{ localStorage.setItem(AJUSTES_KEY, JSON.stringify(state.ajustes)); }catch(e){}
+  }
+  function loadCustosCredito(){
+    try{
+      const raw = localStorage.getItem(CUSTOS_CREDITO_KEY);
+      if(raw){
+        const obj = JSON.parse(raw);
+        if(obj && typeof obj === "object" && !Array.isArray(obj)){
+          const saida = {};
+          Object.keys(obj).forEach(k => { saida[k] = Number(obj[k]) || 0; });
+          return saida;
+        }
+      }
+    }catch(e){}
+    return {};
+  }
+  function saveCustosCredito(){
+    try{ localStorage.setItem(CUSTOS_CREDITO_KEY, JSON.stringify(state.custosCredito)); }catch(e){}
+  }
+  function custoCreditoPainel(painel){
+    const chave = String(painel || "").trim().toLowerCase();
+    for(const [k, v] of Object.entries(state.custosCredito)){
+      if(k.trim().toLowerCase() === chave) return Number(v) || 0;
+    }
+    return 0;
+  }
+  function salvarCustoCredito(painel, cents){
+    const nome = String(painel || "").trim();
+    if(!nome) return;
+    const existente = Object.keys(state.custosCredito).find(k => k.trim().toLowerCase() === nome.toLowerCase());
+    state.custosCredito[existente || nome] = Math.max(0, Number(cents) || 0);
+    saveCustosCredito();
+  }
+  function custoCreditosDe(lista){
+    return lista.reduce((s,c) => s + (Number(c.creditos) || 0) * custoCreditoPainel(c.painel), 0);
+  }
+  function loadGanhos(){
+    try{
+      const raw = localStorage.getItem(GANHOS_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)){
+          return parsed.map(g => ({
+            id: g.id || uid("ganho"),
+            data: g.data || todayISO(),
+            valor: Number(g.valor) || 0,
+            descricao: g.descricao || ""
+          })).filter(g => g.valor > 0);
+        }
+      }
+    }catch(e){}
+    return [];
+  }
+  function saveGanhos(){
+    try{ localStorage.setItem(GANHOS_KEY, JSON.stringify(state.ganhos)); }catch(e){}
   }
   function saldosPorPainel(){
     const mapa = new Map();
@@ -2680,14 +2772,22 @@
       .reduce((s,c) => s + (Number(c.valor)||0), 0);
     const recebido = recebimentosDoMes(y, m)
       .reduce((s,r) => s + (Number(r.p.valor)||0), 0);
-    const custos = custosDoMes(y, m)
+    const ganhos = state.ganhos
+      .filter(g => String(g.data).slice(0,7) === prefixo && g.data <= todayISO())
+      .reduce((s,g) => s + (Number(g.valor)||0), 0);
+    const receita = recebido + ganhos;
+    const custosManuais = custosDoMes(y, m)
       .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const custoCreditos = custoCreditosDe(
+      state.consumos.filter(c => String(c.data).slice(0,7) === prefixo)
+    );
+    const custosTotais = custosManuais + custoCreditos;
     return {
       aReceber,
-      recebido,
-      custos,
-      liquido: recebido - custos,
-      possivel: recebido + aReceber - custos
+      recebido: receita,
+      custos: custosTotais,
+      liquido: receita - custosTotais,
+      possivel: receita + aReceber - custosTotais
     };
   }
 
@@ -2731,6 +2831,16 @@
       .filter(a => (a.tipo || "saldo") === "consumidos" && String(a.data).slice(0,7) === y+"-"+pad(m+1))
       .reduce((s,a) => s + (Number(a.creditos)||0), 0);
     const creditosConsumidosMes = creditosConsumidosMesBase + ajustesConsMes;
+    const ganhosMes = state.ganhos
+      .filter(g => String(g.data).slice(0,7) === y+"-"+pad(m+1) && g.data <= todayISO())
+      .reduce((s,g) => s + (Number(g.valor)||0), 0);
+    const receita = recebido + ganhosMes;
+    const consumosMes = state.consumos
+      .filter(c => String(c.data).slice(0,7) === y+"-"+pad(m+1));
+    const custoCreditos = custoCreditosDe(consumosMes);
+    const custosTotais = custo + custoCreditos;
+    const brutoAtual = receita - custo;
+    const brutoPossivel = receita + aReceber + atraso - custo;
     const listaSaldos = saldosPorPainel();
     const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
     const extrasCreditos = listaSaldos
@@ -2748,13 +2858,17 @@
         };
       })
     };
-    const liquido = recebido - custo;
-    const possivel = recebido + aReceber + atraso - custo;
+    const liquido = receita - custosTotais;
+    const possivel = receita + aReceber + atraso - custosTotais;
 
     $("#rpMonthLabel").textContent = monthLabel(y, m);
     $("#rpTotalReceber").textContent = fmtBRL(aReceber);
-    $("#rpRecebido").textContent = fmtBRL(recebido);
+    $("#rpRecebido").textContent = fmtBRL(receita);
     $("#rpAtraso").textContent = fmtBRL(atraso);
+    $("#rpBrutoAtual").textContent = fmtBRL(brutoAtual);
+    $("#rpGanhosMes").textContent = fmtBRL(ganhosMes);
+    $("#rpCustoCreditosMes").textContent = fmtBRL(custoCreditos);
+    $("#rpBrutoPossivel").textContent = fmtBRL(brutoPossivel);
     $("#rpCusto").textContent = fmtBRL(custo);
     $("#rpCreditos").textContent = creditosMes + (creditosMes === 1 ? " crédito adquirido" : " créditos adquiridos");
     $("#rpCreditosAdqMes").textContent = creditosMes;
@@ -2763,8 +2877,10 @@
 
     $("#rpCreditoTotal").textContent = rpCreditos.lista.reduce((s,i) => s + i.saldo, 0) + " disponíveis";
     $("#rpCreditosPaineis").innerHTML = rpCreditos.lista.map(item => {
+      const custo = custoCreditoPainel(item.painel);
       const detalhe = item.adquiridos+' adquiridos · '+item.consumidos+' consumidos'
-        + (item.ajustes !== 0 ? ' · '+item.ajustes+' ajustes' : '');
+        + (item.ajustes !== 0 ? ' · '+item.ajustes+' ajustes' : '')
+        + (custo > 0 ? ' · '+fmtBRL(custo)+'/crédito' : '');
       return '<div class="credit-row">'
         + '<div class="credit-main"><strong>'+escapeHTML(item.painel)+'</strong><span>'+detalhe+'</span></div>'
         + '<div class="credit-value"><b class="'+(item.saldo < 0 ? "late" : "ok")+'">'+item.saldo+'</b><small>créd.</small></div>'
@@ -2809,18 +2925,33 @@
     const custosDia = state.costs
       .filter(c => c.data === dia)
       .sort((a,b) => String(b.data).localeCompare(String(a.data)));
-    const despesaDia = custosDia.reduce((s,c) => s + (Number(c.valor)||0), 0);
-    const liquidoDia = recebidoDia - despesaDia;
+    const consumosDia = state.consumos
+      .filter(c => c.data === dia)
+      .sort((a,b) => String(b.data).localeCompare(String(a.data)));
+    const ganhosDia = state.ganhos
+      .filter(g => g.data === dia)
+      .sort((a,b) => String(b.data).localeCompare(String(a.data)));
+    const ganhosDiaTotal = ganhosDia.reduce((s,g) => s + (Number(g.valor)||0), 0);
+    const receitaDia = recebidoDia + ganhosDiaTotal;
+    const despesaManualDia = custosDia.reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const custoCreditosDia = custoCreditosDe(consumosDia);
+    const despesaDia = despesaManualDia + custoCreditosDia;
+    const brutoDia = receitaDia - despesaManualDia;
+    const liquidoDia = receitaDia - despesaDia;
     const ehHoje = dia === todayISO();
     $("#rpDiaLabel").textContent = formatDate(dia);
     $("#rpDiaHoje").hidden = ehHoje;
-    $("#rpDiaHeroLabel").textContent = ehHoje ? "Recebido hoje" : "Recebido no dia";
-    $("#rpDiaRecebido").textContent = fmtBRL(recebidoDia);
-    $("#rpDiaSub").textContent = pagDia.length + (pagDia.length === 1 ? " pagamento no dia" : " pagamentos no dia");
+    $("#rpDiaHeroLabel").textContent = ehHoje ? "Receita de hoje" : "Receita do dia";
+    $("#rpDiaRecebido").textContent = fmtBRL(receitaDia);
+    $("#rpDiaSub").textContent = pagDia.length + (pagDia.length === 1 ? " pagamento" : " pagamentos")
+      + " + " + ganhosDia.length + (ganhosDia.length === 1 ? " ganho extra" : " ganhos extras");
     $("#rpDiaDespesa").textContent = fmtBRL(despesaDia);
     const elDiaLiquido = $("#rpDiaLiquido");
     elDiaLiquido.textContent = fmtBRL(liquidoDia);
     elDiaLiquido.className = liquidoDia >= 0 ? "ok" : "late";
+    $("#rpDiaBruto").textContent = fmtBRL(brutoDia);
+    $("#rpDiaGanhosTotal").textContent = fmtBRL(ganhosDiaTotal);
+    $("#rpDiaCustoCreditos").textContent = fmtBRL(custoCreditosDia);
     $("#rpDiaRecebidosCount").textContent = pagDia.length + (pagDia.length === 1 ? " pagamento" : " pagamentos");
     $("#rpDiaRecebidosList").innerHTML = pagDia.length
       ? pagDia.map(r => {
@@ -2829,17 +2960,40 @@
           return '<div class="rep-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(r.c.nome))+'</div><div class="rep-main"><strong>'+escapeHTML(r.c.nome)+'</strong><span>'+formatDate(r.p.data)+(disc > 0 ? ' · desconto '+fmtBRL(disc) : '')+'</span></div><b>'+fmtBRL(r.p.valor)+'</b></div>';
         }).join("")
       : '<div class="rep-empty">Nenhum pagamento neste dia.</div>';
-    $("#rpDiaCustosCount").textContent = custosDia.length + (custosDia.length === 1 ? " lançamento" : " lançamentos");
-    $("#rpDiaCustosList").innerHTML = custosDia.length
-      ? custosDia.map(c =>
+    const linhasCredito = consumosDia.map(c => {
+      const cliente = state.clients.find(x => x.id === c.clienteId);
+      const unit = custoCreditoPainel(c.painel);
+      const custo = (Number(c.creditos) || 0) * unit;
+      return '<div class="cost-row">'
+        + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5"/><path d="M14 7h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-5"/></svg></span>'
+        + '<div class="cost-main"><strong>'+escapeHTML(cliente ? cliente.nome : "Créditos consumidos")+'</strong><span>'+escapeHTML(c.painel)+' · '+Number(c.creditos)+' créditos × '+fmtBRL(unit)+'</span></div>'
+        + '<b>'+fmtBRL(custo)+'</b>'
+        + '</div>';
+    });
+    const linhasCusto = custosDia.map(c =>
+      '<div class="cost-row">'
+        + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M17 7h4v4"/></svg></span>'
+        + '<div class="cost-main"><strong>'+escapeHTML(c.descricao || "Custo de recarga")+'</strong><span>'+formatDate(c.data)+(c.painel ? ' · '+escapeHTML(c.painel) : '')+(Number(c.creditos)>0 ? ' · '+Number(c.creditos)+' créditos' : '')+'</span></div>'
+        + '<b>'+fmtBRL(c.valor)+'</b>'
+        + '<button class="cost-del" data-cost-id="'+escapeHTML(c.id)+'" aria-label="Excluir despesa"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      + '</div>'
+    );
+    const totalLancamentos = linhasCredito.length + linhasCusto.length;
+    $("#rpDiaCustosCount").textContent = totalLancamentos + (totalLancamentos === 1 ? " lançamento" : " lançamentos");
+    $("#rpDiaCustosList").innerHTML = totalLancamentos
+      ? linhasCredito.concat(linhasCusto).join("")
+      : '<div class="rep-empty">Nenhuma despesa neste dia.</div>';
+    $("#rpDiaGanhosCount").textContent = ganhosDia.length + (ganhosDia.length === 1 ? " lançamento" : " lançamentos");
+    $("#rpDiaGanhosList").innerHTML = ganhosDia.length
+      ? ganhosDia.map(g =>
           '<div class="cost-row">'
-            + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M17 7h4v4"/></svg></span>'
-            + '<div class="cost-main"><strong>'+escapeHTML(c.descricao || "Custo de recarga")+'</strong><span>'+formatDate(c.data)+(c.painel ? ' · '+escapeHTML(c.painel) : '')+(Number(c.creditos)>0 ? ' · '+Number(c.creditos)+' créditos' : '')+'</span></div>'
-            + '<b>'+fmtBRL(c.valor)+'</b>'
-            + '<button class="cost-del" data-cost-id="'+escapeHTML(c.id)+'" aria-label="Excluir despesa"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+            + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>'
+            + '<div class="cost-main"><strong>'+escapeHTML(g.descricao || "Ganho extra")+'</strong><span>'+formatDate(g.data)+'</span></div>'
+            + '<b style="color:var(--ok-text)">'+fmtBRL(g.valor)+'</b>'
+            + '<button class="cost-del" data-ganho-id="'+escapeHTML(g.id)+'" aria-label="Excluir ganho extra"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
           + '</div>'
         ).join("")
-      : '<div class="rep-empty">Nenhuma despesa neste dia.</div>';
+      : '<div class="rep-empty">Nenhum ganho extra neste dia.</div>';
 
     // Anual
     const ano = state.reportAno;
@@ -2852,9 +3006,19 @@
     const custoAno = state.costs
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
       .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const ganhosAno = state.ganhos
+      .filter(g => String(g.data).slice(0,4) === String(ano) && g.data <= todayISO())
+      .reduce((s,g) => s + (Number(g.valor)||0), 0);
+    const receitaAno = recebidoAno + ganhosAno;
+    const consumosAno = state.consumos
+      .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO());
+    const custoCreditosAno = custoCreditosDe(consumosAno);
+    const custosTotaisAno = custoAno + custoCreditosAno;
+    const brutoAno = receitaAno - custoAno;
+    const brutoPossivelAno = receitaAno + aReceberAno + (ano === new Date().getFullYear() ? atraso : 0) - custoAno;
     const atrasoAno = ano === new Date().getFullYear() ? atraso : 0;
-    const liquidoAno = recebidoAno - custoAno;
-    const possivelAno = recebidoAno + aReceberAno + atrasoAno - custoAno;
+    const liquidoAno = receitaAno - custosTotaisAno;
+    const possivelAno = receitaAno + aReceberAno + atrasoAno - custosTotaisAno;
     const creditosAdqAno = state.costs
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
       .reduce((s,c) => s + (Number(c.creditos)||0), 0) +
@@ -2874,10 +3038,14 @@
     const elAnoLiquido = $("#rpAnoLiquido");
     elAnoLiquido.textContent = fmtBRL(liquidoAno);
     elAnoLiquido.className = liquidoAno >= 0 ? "ok" : "late";
-    $("#rpAnoRecebido").textContent = fmtBRL(recebidoAno);
+    $("#rpAnoRecebido").textContent = fmtBRL(receitaAno);
+    $("#rpAnoGanhos").textContent = fmtBRL(ganhosAno);
     $("#rpAnoReceber").textContent = fmtBRL(aReceberAno);
     $("#rpAnoCusto").textContent = fmtBRL(custoAno);
+    $("#rpAnoCustoCreditos").textContent = fmtBRL(custoCreditosAno);
     $("#rpAnoAtraso").textContent = fmtBRL(atrasoAno);
+    $("#rpAnoBruto").textContent = fmtBRL(brutoAno);
+    $("#rpAnoBrutoPossivel").textContent = fmtBRL(brutoPossivelAno);
     $("#rpAnoCreditosAdq").textContent = creditosAdqAno;
     $("#rpAnoCreditosCons").textContent = creditosConsAno;
     $("#rpAnoCreditosSaldo").textContent = (creditosAdqAno - creditosConsAno) + " no ano";
@@ -3152,6 +3320,7 @@
     creditAdq.value = String(s.adquiridos);
     creditCons.value = String(s.consumidos);
     creditSaldo.value = String(s.saldo);
+    creditCusto.value = moneyValue(custoCreditoPainel(painel));
     creditAjustesBase = s.ajustes;
     creditSaldoManual = false;
     creditOverlay.classList.add("show");
@@ -3182,6 +3351,7 @@
   creditSaldo.addEventListener("input", () => {
     creditSaldoManual = true;
   });
+  creditCusto.addEventListener("input", () => maskMoney(creditCusto));
   creditSave.addEventListener("click", () => {
     const adq = Number(digitsOf(creditAdq.value));
     const cons = Number(digitsOf(creditCons.value));
@@ -3199,6 +3369,7 @@
       return;
     }
     const painel = creditPainelAtual;
+    salvarCustoCredito(painel, parseCents(creditCusto.value));
     const d1 = ajustarCreditosAdquiridos(painel, adq);
     const d2 = ajustarCreditosConsumidos(painel, cons);
     const d3 = ajustarSaldoPainel(painel, saldoFinal);
@@ -3210,6 +3381,36 @@
         : "Créditos de " + painel + " atualizados"
     );
   });
+
+  function abrirGanho(){
+    abrirDialogo({
+      title: "Adicionar ganho extra",
+      message: "Dia " + formatDate(state.reportDia),
+      input: true,
+      inputLabel: "Valor do ganho",
+      inputValue: "",
+      inputMode: "numeric",
+      hint: "O valor entra na receita do dia, mês e ano.",
+      confirmLabel: "Adicionar",
+      onConfirm: (valor) => {
+        const cents = parseCents(valor);
+        if(cents <= 0){
+          appDialogHint.textContent = "Informe o valor do ganho.";
+          appDialogHint.style.color = "var(--late-text)";
+          return false;
+        }
+        state.ganhos.push({
+          id: uid("ganho"),
+          data: state.reportDia,
+          valor: cents,
+          descricao: "Ganho extra"
+        });
+        saveGanhos();
+        renderReportPage();
+        toast("Ganho extra adicionado");
+      }
+    });
+  }
 
   function updateLock(){
     const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open") || appDialog.classList.contains("open") || creditDialog.classList.contains("open");
@@ -3406,7 +3607,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.4";
+      const atual = "1.0.5";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -3448,6 +3649,15 @@
   $("#rpDiaNext").addEventListener("click", () => shiftReportDay(1));
   $("#rpDiaHoje").addEventListener("click", irHojeDiario);
   $("#rpDiaAddCusto").addEventListener("click", () => abrirCusto(state.reportDia));
+  $("#rpDiaAddGanho").addEventListener("click", abrirGanho);
+  $("#rpDiaGanhosList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ganho-id]");
+    if(!btn) return;
+    state.ganhos = state.ganhos.filter(g => g.id !== btn.dataset.ganhoId);
+    saveGanhos();
+    renderReportPage();
+    toast("Ganho extra excluído");
+  });
   $("#rpCreditosPaineis").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-edit-painel]");
     if(!btn) return;
@@ -3523,10 +3733,14 @@
   state.costs = loadCustos();
   state.consumos = loadConsumos();
   state.ajustes = loadAjustes();
+  state.custosCredito = loadCustosCredito();
+  state.ganhos = loadGanhos();
   save();
   saveCustos();
   saveConsumos();
   saveAjustes();
+  saveCustosCredito();
+  saveGanhos();
   applyTheme();
   applyReminders();
   render();

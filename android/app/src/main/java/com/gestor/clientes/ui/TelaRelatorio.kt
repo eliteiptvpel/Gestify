@@ -77,6 +77,7 @@ import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.ConsumoCredito
 import com.gestor.clientes.data.AjusteCredito
 import com.gestor.clientes.data.Custo
+import com.gestor.clientes.data.GanhoExtra
 import com.gestor.clientes.data.PagamentoComCliente
 import com.gestor.clientes.data.Repositorio
 import com.gestor.clientes.data.SaldoCredito
@@ -92,6 +93,13 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 private val PAINEIS_CUSTO = listOf("Spark", "Supercine", "Fast", "Upplay")
+
+private fun custoDosCreditos(
+    lista: List<ConsumoCredito>,
+    custos: Map<String, Long>
+): Long = lista.sumOf { consumo ->
+    consumo.creditos.toLong() * (custos[consumo.painel.trim().lowercase()] ?: 0L)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +117,11 @@ fun TelaRelatorio(
     val custos = remember(refreshKey) { repositorio.listarCustos() }
     val consumos = remember(refreshKey) { repositorio.listarConsumos() }
     val ajustes = remember(refreshKey) { repositorio.listarAjustes() }
+    val ganhos = remember(refreshKey) { repositorio.listarGanhosExtras() }
+    val custosCreditos = remember(refreshKey) { repositorio.listarCustosCreditos() }
+    val custosCreditoPorPainel = remember(custosCreditos) {
+        custosCreditos.entries.associate { it.key.trim().lowercase() to it.value }
+    }
     val saldosCreditos = remember(refreshKey) { repositorio.listarSaldosCreditos() }
     val paineisCreditos = remember(saldosCreditos) {
         val extras = saldosCreditos
@@ -160,10 +173,16 @@ fun TelaRelatorio(
     var custoPainelCustom by remember { mutableStateOf("") }
     var custoErro by remember { mutableStateOf<String?>(null) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    var mostrarGanho by remember { mutableStateOf(false) }
+    var ganhoValor by remember { mutableStateOf(TextFieldValue("")) }
+    var ganhoDescricao by remember { mutableStateOf("") }
+    var ganhoErro by remember { mutableStateOf<String?>(null) }
+    var ganhoParaExcluir by remember { mutableStateOf<GanhoExtra?>(null) }
     var painelEdicao by remember { mutableStateOf<String?>(null) }
     var adqEdicao by remember { mutableStateOf("") }
     var consEdicao by remember { mutableStateOf("") }
     var saldoEdicao by remember { mutableStateOf("") }
+    var custoCreditoEdicao by remember { mutableStateOf(TextFieldValue("")) }
     var ajustesSaldoBase by remember { mutableStateOf(0) }
     var saldoManual by remember { mutableStateOf(false) }
     var erroSaldoEdicao by remember { mutableStateOf<String?>(null) }
@@ -214,6 +233,32 @@ fun TelaRelatorio(
         aviso("Custo adicionado")
     }
 
+    fun abrirGanho() {
+        ganhoValor = TextFieldValue("")
+        ganhoDescricao = ""
+        ganhoErro = null
+        mostrarGanho = true
+    }
+
+    fun salvarGanho() {
+        ganhoErro = null
+        val cents = parseCentavos(ganhoValor.text)
+        if (cents <= 0L) {
+            ganhoErro = "Informe o valor do ganho."
+            return
+        }
+        repositorio.adicionarGanhoExtra(
+            GanhoExtra(
+                data = diaDiario,
+                valorCentavos = cents,
+                descricao = ganhoDescricao.trim()
+            )
+        )
+        refreshKey += 1
+        mostrarGanho = false
+        aviso("Ganho extra adicionado")
+    }
+
     val aReceberMes = clientes
         .filter { it.vencimento.year == ano && it.vencimento.monthValue == mes }
         .sumOf { it.valorCentavos }
@@ -223,6 +268,13 @@ fun TelaRelatorio(
             !it.pagamento.data.isAfter(hoje)
     }
     val recebidoMes = recebimentosDoMes.sumOf { it.pagamento.valorCentavos }
+    val ganhosDoMes = ganhos
+        .filter {
+            it.data.year == ano && it.data.monthValue == mes &&
+                !it.data.isAfter(hoje)
+        }
+    val ganhosMes = ganhosDoMes.sumOf { it.valorCentavos }
+    val receitaMes = recebidoMes + ganhosMes
     val atrasoHoje = clientes
         .filter { statusEfetivo(it, hoje) == "vencido" }
         .sumOf { it.valorCentavos }
@@ -230,20 +282,24 @@ fun TelaRelatorio(
         .filter { it.data.year == ano && it.data.monthValue == mes }
         .sortedByDescending { it.data }
     val custoMes = custosDoMes.sumOf { it.valorCentavos }
+    val consumosDoMes = consumos
+        .filter { it.data.year == ano && it.data.monthValue == mes }
+    val custoCreditosMes = custoDosCreditos(consumosDoMes, custosCreditoPorPainel)
+    val custosTotaisMes = custoMes + custoCreditosMes
     val creditosMes = custosDoMes.sumOf { it.creditos } +
         ajustes.filter {
             it.tipo == "adquiridos" &&
                 it.data.year == ano && it.data.monthValue == mes
         }.sumOf { it.creditos }
-    val creditosConsumidosMes = consumos
-        .filter { it.data.year == ano && it.data.monthValue == mes }
-        .sumOf { it.creditos } +
+    val creditosConsumidosMes = consumosDoMes.sumOf { it.creditos } +
         ajustes.filter {
             it.tipo == "consumidos" &&
                 it.data.year == ano && it.data.monthValue == mes
         }.sumOf { it.creditos }
-    val liquidoAtual = recebidoMes - custoMes
-    val liquidoPossivel = recebidoMes + aReceberMes + atrasoHoje - custoMes
+    val brutoAtual = receitaMes - custoMes
+    val brutoPossivel = receitaMes + aReceberMes + atrasoHoje - custoMes
+    val liquidoAtual = receitaMes - custosTotaisMes
+    val liquidoPossivel = receitaMes + aReceberMes + atrasoHoje - custosTotaisMes
 
     Column(
         modifier = Modifier
@@ -376,9 +432,9 @@ fun TelaRelatorio(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ResumoValor(
-                    rotulo = "Recebido até hoje",
-                    valor = recebidoMes,
-                    sufixo = "no mês",
+                    rotulo = "Receita até hoje",
+                    valor = receitaMes,
+                    sufixo = "no mês (com extras)",
                     cor = corSucesso(),
                     modifier = Modifier.weight(1f)
                 )
@@ -536,6 +592,31 @@ fun TelaRelatorio(
                     descricao = "Recebido + a receber + atrasos − custos",
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Bruto do mês",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                    LinhaResumo("Bruto atual (sem custo de créditos)", brutoAtual)
+                    Divisor()
+                    LinhaResumo("Ganhos extras no mês", ganhosMes)
+                    Divisor()
+                    LinhaResumo("Custo dos créditos no mês", custoCreditosMes)
+                    Divisor()
+                    LinhaResumo("Bruto possível (sem custo de créditos)", brutoPossivel)
+                }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -736,18 +817,30 @@ fun TelaRelatorio(
                     onIrHoje = { diaDiarioEpoch = hoje.toEpochDay() },
                     pagamentos = pagamentos,
                     custos = custos,
+                    consumos = consumos,
+                    clientes = clientes,
+                    custosCredito = custosCreditoPorPainel,
+                    ganhos = ganhos,
                     paineisCreditos = paineisCreditos,
                     onEditarPainel = { item ->
                         painelEdicao = item.painel
                         adqEdicao = item.adquiridos.toString()
                         consEdicao = item.consumidos.toString()
                         saldoEdicao = item.saldo.toString()
+                        val custo = custosCreditoPorPainel[item.painel.trim().lowercase()] ?: 0L
+                        val custoTexto = formatarValorEntrada(custo.toString())
+                        custoCreditoEdicao = TextFieldValue(
+                            custoTexto,
+                            selection = TextRange(custoTexto.length)
+                        )
                         ajustesSaldoBase = item.ajustes
                         saldoManual = false
                         erroSaldoEdicao = null
                     },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
-                    onExcluirCusto = { custoParaExcluir = it }
+                    onExcluirCusto = { custoParaExcluir = it },
+                    onAdicionarGanho = { abrirGanho() },
+                    onExcluirGanho = { ganhoParaExcluir = it }
                 )
                 "anual" -> ConteudoAnual(
                     ano = anoAnual,
@@ -758,6 +851,8 @@ fun TelaRelatorio(
                     custos = custos,
                     consumos = consumos,
                     ajustes = ajustes,
+                    custosCredito = custosCreditoPorPainel,
+                    ganhos = ganhos,
                     hoje = hoje
                 )
                 else -> ConteudoComparacao(
@@ -780,6 +875,9 @@ fun TelaRelatorio(
                     clientes = clientes,
                     pagamentos = pagamentos,
                     custos = custos,
+                    consumos = consumos,
+                    custosCredito = custosCreditoPorPainel,
+                    ganhos = ganhos,
                     hoje = hoje
                 )
             }
@@ -1142,6 +1240,44 @@ fun TelaRelatorio(
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
                     )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = custoCreditoEdicao,
+                        onValueChange = { novo ->
+                            val digitos = somenteDigitos(novo.text).take(9)
+                            val formatado = formatarValorEntrada(digitos)
+                            custoCreditoEdicao = TextFieldValue(
+                                formatado,
+                                selection = TextRange(formatado.length)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Custo por 1 crédito", fontSize = 11.sp) },
+                        leadingIcon = {
+                            Text(
+                                "R$",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Text(
+                        "Esse valor é multiplicado pelos créditos consumidos nas renovações e entra nas despesas.",
+                        modifier = Modifier.padding(top = 5.dp),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(
                         "O saldo é recalculado ao alterar adquiridos ou consumidos. Edite o saldo para forçar um valor final.",
                         modifier = Modifier.padding(top = 5.dp),
@@ -1193,13 +1329,18 @@ fun TelaRelatorio(
                             if (saldoFinal == null) {
                                 erroSaldoEdicao = "Informe um saldo válido."
                             } else {
+                                val custoAnterior =
+                                    custosCreditoPorPainel[painel.trim().lowercase()] ?: 0L
+                                val custoCredito = parseCentavos(custoCreditoEdicao.text)
+                                repositorio.salvarCustoCredito(painel, custoCredito)
                                 val d1 = repositorio.ajustarCreditosAdquiridos(painel, adq, diaDiario)
                                 val d2 = repositorio.ajustarCreditosConsumidos(painel, cons, diaDiario)
                                 val d3 = repositorio.ajustarSaldoCreditos(painel, saldoFinal, diaDiario)
                                 painelEdicao = null
                                 refreshKey += 1
                                 aviso(
-                                    if (d1 == 0 && d2 == 0 && d3 == 0) "Créditos mantidos"
+                                    if (d1 == 0 && d2 == 0 && d3 == 0 && custoAnterior == custoCredito)
+                                        "Créditos mantidos"
                                     else "Créditos de $painel atualizados"
                                 )
                             }
@@ -1217,6 +1358,119 @@ fun TelaRelatorio(
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
+
+    if (mostrarGanho) {
+        AlertDialog(
+            onDismissRequest = { mostrarGanho = false },
+            title = { Text("Adicionar ganho extra") },
+            text = {
+                Column {
+                    Text(
+                        "Dia ${formatarData(diaDiario)}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = ganhoValor,
+                        onValueChange = { novo ->
+                            val digitos = somenteDigitos(novo.text).take(9)
+                            val formatado = formatarValorEntrada(digitos)
+                            ganhoValor = TextFieldValue(
+                                formatado,
+                                selection = TextRange(formatado.length)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Valor", fontSize = 11.sp) },
+                        leadingIcon = {
+                            Text(
+                                "R$",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = ganhoDescricao,
+                        onValueChange = { ganhoDescricao = it.take(60) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Descrição (opcional)", fontSize = 11.sp) },
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    if (ganhoErro != null) {
+                        Text(
+                            ganhoErro!!,
+                            modifier = Modifier.padding(top = 4.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { salvarGanho() }) {
+                    Text("Adicionar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarGanho = false }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
+    ganhoParaExcluir?.let { ganho ->
+        AlertDialog(
+            onDismissRequest = { ganhoParaExcluir = null },
+            title = { Text("Excluir ganho extra?") },
+            text = {
+                Text(
+                    "${formatarMoeda(ganho.valorCentavos)} de ${formatarData(ganho.data)} serão removidos da receita."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        repositorio.excluirGanhoExtra(ganho.id)
+                        ganhoParaExcluir = null
+                        refreshKey += 1
+                        aviso("Ganho extra excluído")
+                    }
+                ) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { ganhoParaExcluir = null }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
 }
 
 @Composable
@@ -1228,10 +1482,16 @@ private fun ConteudoDiario(
     onIrHoje: () -> Unit,
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
+    consumos: List<ConsumoCredito>,
+    clientes: List<Cliente>,
+    custosCredito: Map<String, Long>,
+    ganhos: List<GanhoExtra>,
     paineisCreditos: List<SaldoCredito>,
     onEditarPainel: (SaldoCredito) -> Unit,
     onAdicionarCusto: () -> Unit,
-    onExcluirCusto: (Custo) -> Unit
+    onExcluirCusto: (Custo) -> Unit,
+    onAdicionarGanho: () -> Unit,
+    onExcluirGanho: (GanhoExtra) -> Unit
 ) {
     val recebimentosDia = pagamentos
         .filter { it.pagamento.data == dia }
@@ -1240,8 +1500,19 @@ private fun ConteudoDiario(
     val custosDia = custos
         .filter { it.data == dia }
         .sortedByDescending { it.id }
-    val despesaDia = custosDia.sumOf { it.valorCentavos }
-    val liquidoDia = recebidoDia - despesaDia
+    val consumosDia = consumos
+        .filter { it.data == dia }
+        .sortedByDescending { it.id }
+    val ganhosDia = ganhos
+        .filter { it.data == dia }
+        .sortedByDescending { it.id }
+    val ganhosDiaTotal = ganhosDia.sumOf { it.valorCentavos }
+    val receitaDia = recebidoDia + ganhosDiaTotal
+    val despesaManualDia = custosDia.sumOf { it.valorCentavos }
+    val custoCreditosDia = custoDosCreditos(consumosDia, custosCredito)
+    val despesaDia = despesaManualDia + custoCreditosDia
+    val brutoDia = receitaDia - despesaManualDia
+    val liquidoDia = receitaDia - despesaDia
     val ehHoje = dia == hoje
 
     Column {
@@ -1309,7 +1580,7 @@ private fun ConteudoDiario(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        if (ehHoje) "RECEBIDO HOJE" else "RECEBIDO NO DIA",
+                        if (ehHoje) "RECEITA DE HOJE" else "RECEITA DO DIA",
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp,
@@ -1318,7 +1589,7 @@ private fun ConteudoDiario(
                 }
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    formatarMoeda(recebidoDia),
+                    formatarMoeda(receitaDia),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.8).sp,
@@ -1326,8 +1597,9 @@ private fun ConteudoDiario(
                 )
                 Text(
                     "${recebimentosDia.size} " +
-                        if (recebimentosDia.size == 1) "pagamento no dia"
-                        else "pagamentos no dia",
+                        (if (recebimentosDia.size == 1) "pagamento" else "pagamentos") +
+                        " + ${ganhosDia.size} " +
+                        (if (ganhosDia.size == 1) "ganho extra" else "ganhos extras"),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.65f)
@@ -1353,6 +1625,22 @@ private fun ConteudoDiario(
                 descricao = "recebido − despesas",
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaMedia,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                LinhaResumo("Valor bruto (sem custo de créditos)", brutoDia)
+                Divisor()
+                LinhaResumo("Ganhos extras", ganhosDiaTotal)
+                Divisor()
+                LinhaResumo("Custo dos créditos", custoCreditosDia)
+            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -1576,7 +1864,7 @@ private fun ConteudoDiario(
         }
         Spacer(Modifier.height(8.dp))
 
-        if (custosDia.isEmpty()) {
+        if (custosDia.isEmpty() && consumosDia.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FormaMedia,
@@ -1600,6 +1888,50 @@ private fun ConteudoDiario(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    consumosDia.forEach { consumo ->
+                        val cliente = clientes.firstOrNull { it.id == consumo.clienteId }
+                        val custoUnitario =
+                            custosCredito[consumo.painel.trim().lowercase()] ?: 0L
+                        val custo = consumo.creditos.toLong() * custoUnitario
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    cliente?.nome ?: "Créditos consumidos",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${consumo.painel} · ${consumo.creditos} créditos × " +
+                                        formatarMoeda(custoUnitario),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                formatarMoeda(custo),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    if (consumosDia.isNotEmpty() && custosDia.isNotEmpty()) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline)
+                        )
+                    }
                     custosDia.forEach { custo ->
                         val detalhe = buildList {
                             add(formatarData(custo.data))
@@ -1652,8 +1984,121 @@ private fun ConteudoDiario(
         }
 
         Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onAdicionarGanho,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp),
+            shape = RoundedCornerShape(11.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 10.dp, vertical = 0.dp
+            )
+        ) {
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text("Adicionar ganho extra", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Ganhos extras",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${ganhosDia.size} " +
+                    (if (ganhosDia.size == 1) "lançamento" else "lançamentos"),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (ganhosDia.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    "Nenhum ganho extra neste dia.",
+                    modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    ganhosDia.forEach { ganho ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    ganho.descricao.ifBlank { "Ganho extra" },
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    formatarData(ganho.data),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                formatarMoeda(ganho.valorCentavos),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = corSucesso()
+                            )
+                            IconButton(
+                                onClick = { onExcluirGanho(ganho) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = "Excluir ganho extra",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
         Text(
-            "Os valores do dia já entram no mensal e no anual. Líquido do dia = recebido − despesas.",
+            "Os valores do dia já entram no mensal e no anual. Líquido do dia = receita − despesas.",
             fontSize = 9.5.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -1672,11 +2117,17 @@ private fun ConteudoAnual(
     custos: List<Custo>,
     consumos: List<ConsumoCredito>,
     ajustes: List<AjusteCredito>,
+    custosCredito: Map<String, Long>,
+    ganhos: List<GanhoExtra>,
     hoje: LocalDate
 ) {
     val recebidoAno = pagamentos
         .filter { it.pagamento.data.year == ano && !it.pagamento.data.isAfter(hoje) }
         .sumOf { it.pagamento.valorCentavos }
+    val ganhosAno = ganhos
+        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
+        .sumOf { it.valorCentavos }
+    val receitaAno = recebidoAno + ganhosAno
     val aReceberAno = clientes
         .filter { it.vencimento.year == ano }
         .sumOf { it.valorCentavos }
@@ -1687,8 +2138,14 @@ private fun ConteudoAnual(
         clientes.filter { statusEfetivo(it, hoje) == "vencido" }
             .sumOf { it.valorCentavos }
     } else 0L
-    val liquidoAno = recebidoAno - custosAno
-    val possivelAno = recebidoAno + aReceberAno + atrasoAno - custosAno
+    val consumosAno = consumos
+        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
+    val custoCreditosAno = custoDosCreditos(consumosAno, custosCredito)
+    val custosTotaisAno = custosAno + custoCreditosAno
+    val liquidoAno = receitaAno - custosTotaisAno
+    val possivelAno = receitaAno + aReceberAno + atrasoAno - custosTotaisAno
+    val brutoAno = receitaAno - custosAno
+    val brutoPossivelAno = receitaAno + aReceberAno + atrasoAno - custosAno
     val creditosAdquiridosAno = custos
         .filter { it.data.year == ano && !it.data.isAfter(hoje) }
         .sumOf { it.creditos } +
@@ -1696,9 +2153,7 @@ private fun ConteudoAnual(
             it.tipo == "adquiridos" &&
                 it.data.year == ano && !it.data.isAfter(hoje)
         }.sumOf { it.creditos }
-    val creditosConsumidosAno = consumos
-        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
-        .sumOf { it.creditos } +
+    val creditosConsumidosAno = consumosAno.sumOf { it.creditos } +
         ajustes.filter {
             it.tipo == "consumidos" &&
                 it.data.year == ano && !it.data.isAfter(hoje)
@@ -1768,7 +2223,7 @@ private fun ConteudoAnual(
         ResultadoValor(
             rotulo = "Líquido até hoje",
             valor = liquidoAno,
-            descricao = "Recebido até hoje − custos",
+            descricao = "Receita até hoje − custos",
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -1780,15 +2235,40 @@ private fun ConteudoAnual(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
-                LinhaResumo("Recebido até hoje", recebidoAno)
+                LinhaResumo("Receita até hoje", receitaAno)
+                Divisor()
+                LinhaResumo("Ganhos extras no ano", ganhosAno)
                 Divisor()
                 LinhaResumo("A receber no ano", aReceberAno)
                 Divisor()
-                LinhaResumo("Custos até hoje", custosAno)
+                LinhaResumo("Custos de recargas até hoje", custosAno)
+                Divisor()
+                LinhaResumo("Custo dos créditos no ano", custoCreditosAno)
                 if (ano == hoje.year) {
                     Divisor()
                     LinhaResumo("Em atraso hoje", atrasoAno)
                 }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Bruto do ano",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaMedia,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                LinhaResumo("Bruto até hoje (sem custo de créditos)", brutoAno)
+                Divisor()
+                LinhaResumo("Bruto possível no ano (sem custo de créditos)", brutoPossivelAno)
             }
         }
 
@@ -1821,7 +2301,7 @@ private fun ConteudoAnual(
 
         Spacer(Modifier.height(10.dp))
         Text(
-            "O possível no ano considera o recebido até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.",
+            "O possível no ano considera a receita até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.",
             fontSize = 9.5.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -1843,6 +2323,9 @@ private fun ConteudoComparacao(
     clientes: List<Cliente>,
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
+    consumos: List<ConsumoCredito>,
+    custosCredito: Map<String, Long>,
+    ganhos: List<GanhoExtra>,
     hoje: LocalDate
 ) {
     fun totais(m: Int, a: Int): TotaisMes {
@@ -1859,12 +2342,27 @@ private fun ConteudoComparacao(
         val custosMes = custos
             .filter { it.data.year == a && it.data.monthValue == m }
             .sumOf { it.valorCentavos }
+        val ganhosMes = ganhos
+            .filter {
+                it.data.year == a && it.data.monthValue == m &&
+                    !it.data.isAfter(hoje)
+            }
+            .sumOf { it.valorCentavos }
+        val receita = recebido + ganhosMes
+        val custoCredito = custoDosCreditos(
+            consumos.filter { it.data.year == a && it.data.monthValue == m },
+            custosCredito
+        )
+        val custosTotais = custosMes + custoCredito
         return TotaisMes(
             aReceber = aReceber,
             recebido = recebido,
+            ganhos = ganhosMes,
+            receita = receita,
             custos = custosMes,
-            liquido = recebido - custosMes,
-            possivel = recebido + aReceber - custosMes
+            custosCredito = custoCredito,
+            liquido = receita - custosTotais,
+            possivel = receita + aReceber - custosTotais
         )
     }
 
@@ -1934,7 +2432,10 @@ private fun ConteudoComparacao(
                 Divisor()
                 LinhaComparacao("A receber", a.aReceber, b.aReceber)
                 LinhaComparacao("Recebido", a.recebido, b.recebido)
-                LinhaComparacao("Custos", a.custos, b.custos)
+                LinhaComparacao("Ganhos extras", a.ganhos, b.ganhos)
+                LinhaComparacao("Receita", a.receita, b.receita)
+                LinhaComparacao("Custos recargas", a.custos, b.custos)
+                LinhaComparacao("Custo créditos", a.custosCredito, b.custosCredito)
                 LinhaComparacao("Líquido", a.liquido, b.liquido)
                 LinhaComparacao("Possível", a.possivel, b.possivel)
             }
@@ -1949,7 +2450,7 @@ private fun ConteudoComparacao(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "O possível de cada mês é recebido + a receber − custos; não inclui atrasos.",
+            "O possível de cada mês é receita + a receber − custos; não inclui atrasos.",
             fontSize = 9.5.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -2125,7 +2626,10 @@ private fun Divisor() {
 private data class TotaisMes(
     val aReceber: Long,
     val recebido: Long,
+    val ganhos: Long,
+    val receita: Long,
     val custos: Long,
+    val custosCredito: Long,
     val liquido: Long,
     val possivel: Long
 )
