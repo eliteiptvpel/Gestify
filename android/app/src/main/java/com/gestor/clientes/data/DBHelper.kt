@@ -139,10 +139,22 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             )
             db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
         }
+        if (oldVersion < 9) {
+            // A versão 1.0.0 começa com todos os dados e relatórios zerados.
+            db.execSQL("DELETE FROM pagamentos")
+            db.execSQL("DELETE FROM consumos_creditos")
+            db.execSQL("DELETE FROM ajustes_creditos")
+            db.execSQL("DELETE FROM custos")
+            db.execSQL("DELETE FROM clientes")
+            db.execSQL(
+                "DELETE FROM sqlite_sequence WHERE name IN " +
+                    "('clientes', 'pagamentos', 'custos', 'consumos_creditos', 'ajustes_creditos')"
+            )
+        }
     }
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 8
+        private const val VERSAO = 9
     }
 }

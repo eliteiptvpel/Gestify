@@ -6,15 +6,14 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 
 ## Funcionalidades
 
-- Cadastro de clientes com nome, WhatsApp, valor, plano, vencimento e observações
+- Cadastro de clientes com nome, WhatsApp, valor, vencimento e observações
 - **Painel do cliente**: Spark, Supercine, Fast, Upplay ou personalizado
 - **Pontos do cliente**: quantidade personalizada, exibida no cartão e nos detalhes
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
-- Planos **mensal, bimestral, trimestral, semestral, anual ou personalizado**
 - Painel com **total a receber hoje** (soma dos vencimentos do dia) e valor em atraso
 - **Botão Hoje** entre Ativos e Vencidos, com filtro rápido para os vencimentos do dia
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
-- **Registro de pagamento** com desconto, histórico e avanço automático do vencimento
+- **Registro de pagamento** com **valor recebido editável**, **meses de renovação** e avanço automático do vencimento
 - Tela de detalhes do cliente com histórico completo
 - **Relatório diário (primeira aba)**: recebido no dia, despesas do dia, líquido do dia, lista de pagamentos/despesas e **saldo de créditos por painel editável**
 - **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual, possível líquido do mês e resumo de créditos adquiridos/consumidos
@@ -32,10 +31,12 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Tema claro, escuro ou do sistema
 - Dados salvos somente no aparelho (SQLite), sem servidor; a internet é usada apenas para verificar atualizações
 
+> **Versão 1.0.0:** a instalação começa com **todos os dados e relatórios zerados**. Ao atualizar de uma versão anterior, os dados antigos são apagados uma única vez.
+
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.0.0.11.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.0.0.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

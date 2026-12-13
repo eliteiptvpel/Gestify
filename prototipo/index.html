@@ -484,6 +484,7 @@
   .painel-chips button.is-active{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
 
   .pay-amounts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+  .pay-amounts.one{grid-template-columns:1fr}
   .pay-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .pay-box span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
   .pay-box strong{display:block;font-size:14px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -945,25 +946,6 @@
     </div>
 
     <div class="field">
-      <label for="plano">Plano / periodicidade</label>
-      <div class="select-wrap">
-        <select id="plano">
-          <option value="1">Mensal (todo mês)</option>
-          <option value="2">Bimestral (a cada 2 meses)</option>
-          <option value="3">Trimestral (a cada 3 meses)</option>
-          <option value="6">Semestral (a cada 6 meses)</option>
-          <option value="12">Anual (a cada 12 meses)</option>
-          <option value="custom">Personalizado</option>
-        </select>
-        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-      </div>
-      <div class="field subfield" id="planoCustomWrap" hidden>
-        <label for="planoMeses">A cada quantos meses?</label>
-        <input id="planoMeses" type="number" min="1" max="36" step="1" value="2">
-      </div>
-    </div>
-
-    <div class="field">
       <label>Painel do cliente</label>
       <div class="painel-chips" id="painelChips" role="group" aria-label="Painel do cliente">
         <button type="button" data-painel="Spark">Spark</button>
@@ -1056,18 +1038,26 @@
     </div>
   </div>
 
-  <div class="pay-amounts">
+  <div class="pay-amounts one">
     <div class="pay-box"><span>Valor do plano</span><strong id="payPlanValue">R$ 0,00</strong></div>
-    <div class="pay-box"><span>Valor recebido</span><strong id="payFinalValue" class="ok">R$ 0,00</strong></div>
   </div>
 
   <div class="field">
-    <label for="payDesconto">Desconto (opcional)</label>
+    <label for="payValor">Valor recebido</label>
     <div class="input-wrap">
       <span class="money-prefix">R$</span>
-      <input id="payDesconto" inputmode="numeric" placeholder="0,00" autocomplete="off">
+      <input id="payValor" inputmode="numeric" placeholder="0,00" autocomplete="off">
     </div>
-    <div class="hint">O valor recebido é calculado com o desconto aplicado.</div>
+    <div class="hint">Você pode ajustar o valor efetivamente recebido.</div>
+  </div>
+
+  <div class="field">
+    <label for="payMeses">Meses de renovação</label>
+    <div class="input-wrap">
+      <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+      <input id="payMeses" inputmode="numeric" maxlength="2" placeholder="1" autocomplete="off">
+    </div>
+    <div class="hint" id="payMesesHint">O vencimento avança 1 mês.</div>
   </div>
 
   <div class="field">
@@ -1161,7 +1151,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.11</div>
+  <div class="set-version">Gestify · versão 1.0.0</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1520,10 +1510,10 @@
 <script>
 (function(){
   "use strict";
-  const KEY = "gc_clients_proto_v5";
-  const CUSTOS_KEY = "gc_costs_proto_v1";
-  const CONSUMOS_KEY = "gc_consumos_proto_v1";
-  const AJUSTES_KEY = "gc_ajustes_proto_v1";
+  const KEY = "gc_clients_proto_v6";
+  const CUSTOS_KEY = "gc_costs_proto_v2";
+  const CONSUMOS_KEY = "gc_consumos_proto_v2";
+  const AJUSTES_KEY = "gc_ajustes_proto_v2";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1548,9 +1538,6 @@
   const spTitle = $("#spTitle");
   const spDesc = $("#spDesc");
   const statusSeg = $("#statusSeg");
-  const planoSelect = $("#plano");
-  const planoCustomWrap = $("#planoCustomWrap");
-  const planoMeses = $("#planoMeses");
   const painelChips = $("#painelChips");
   const painelCustomWrap = $("#painelCustomWrap");
   const painelCustom = $("#painelCustom");
@@ -1566,9 +1553,10 @@
   const payOverlay = $("#payOverlay");
   const paySheet = $("#paySheet");
   const payData = $("#payData");
-  const payDesconto = $("#payDesconto");
+  const payValor = $("#payValor");
+  const payMeses = $("#payMeses");
+  const payMesesHint = $("#payMesesHint");
   const payPlanValue = $("#payPlanValue");
-  const payFinalValue = $("#payFinalValue");
   const payNoteText = $("#payNoteText");
   const payError = $("#payError");
   const settingsOverlay = $("#settingsOverlay");
@@ -1746,21 +1734,7 @@
   function uid(prefix){ return (prefix||"c")+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,7); }
 
   function seed(){
-    const base = [
-      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, painel:"Spark", pontos:120, creditos:120, obs:"Prefere contato pela manhã.",
-        hist:[{off:0, valor:15000, desconto:0}, {off:-33, valor:13000, desconto:2000}] },
-      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, painel:"Supercine", pontos:80, creditos:80, obs:"Pagamento via Pix.", hist:[] },
-      { nome:"Fernanda Oliveira", whats:"21987654321", off:0, valor:12000, period:1, painel:"Fast", pontos:250, creditos:250, obs:"", hist:[] },
-      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, painel:"Upplay", pontos:0, creditos:25, obs:"Negociar reposição do atraso.", hist:[] },
-      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, painel:"Spark", pontos:60, creditos:60, obs:"", hist:[] },
-      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, painel:"Fast", pontos:0, creditos:10, obs:"", hist:[] }
-    ];
-    return base.map((b) => ({
-      id: uid(), nome: b.nome, whatsapp: b.whats, vencimento: dateFromOffset(b.off),
-      valor: b.valor, periodoMeses: b.period, painel: b.painel, pontos: b.pontos || 0, creditos: b.creditos || 0, obs: b.obs, statusMode: "auto",
-      pagamentos: b.hist.map((h) => ({ id: uid("p"), data: dateFromOffset(h.off), valor: h.valor, desconto: h.desconto || 0 })),
-      criadoEm: todayISO()
-    }));
+    return [];
   }
 
   function load(){
@@ -1792,12 +1766,7 @@
   }
 
   function seedCustos(){
-    return [
-      { id: uid("cost"), data: dateFromOffset(0), valor: 12000, descricao: "Recarga de créditos", painel: "Spark", creditos: 300 },
-      { id: uid("cost"), data: dateFromOffset(-10), valor: 8000, descricao: "Créditos do painel", painel: "Supercine", creditos: 80 },
-      { id: uid("cost"), data: dateFromOffset(-35), valor: 5000, descricao: "Recarga do mês passado", painel: "Upplay", creditos: 50 },
-      { id: uid("cost"), data: dateFromOffset(-5), valor: 9000, descricao: "Recarga Fast", painel: "Fast", creditos: 200 }
-    ];
+    return [];
   }
   function loadCustos(){
     try{
@@ -1822,14 +1791,7 @@
     try{ localStorage.setItem(CUSTOS_KEY, JSON.stringify(state.costs)); }catch(e){}
   }
   function seedConsumos(){
-    const out = [];
-    const ana = state.clients.find(c => c.nome === "Ana Beatriz Souza");
-    if(ana){
-      (ana.pagamentos || []).forEach(p => {
-        out.push({ id: uid("cons"), clienteId: ana.id, painel: ana.painel, creditos: Number(ana.creditos) || 0, data: p.data });
-      });
-    }
-    return out;
+    return [];
   }
   function loadConsumos(){
     try{
@@ -2095,7 +2057,7 @@
       const st = statusOf(c);
       const [c1,c2] = paletteOf(c.nome);
       return '<div class="bulk-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(c.nome))+'</div>'
-        + '<div class="bi-main"><strong>'+escapeHTML(c.nome)+'</strong><span>'+formatPhone(c.whatsapp)+' · '+planLabel(c.periodoMeses || 1)+'</span></div>'
+        + '<div class="bi-main"><strong>'+escapeHTML(c.nome)+'</strong><span>'+formatPhone(c.whatsapp)+'</span></div>'
         + '<span class="pill '+st+'">'+(st === "vencido" ? "Vencido" : "Ativo")+'</span></div>';
     }).join("");
     bulkSetup.hidden = false;
@@ -2195,25 +2157,6 @@
     updateStatusPreview();
   }
 
-  function setPlanSelect(months){
-    const m = Number(months) || 1;
-    if([1,2,3,6,12].includes(m)){
-      planoSelect.value = String(m);
-      planoCustomWrap.hidden = true;
-    }else{
-      planoSelect.value = "custom";
-      planoCustomWrap.hidden = false;
-      planoMeses.value = m;
-    }
-  }
-  function selectedPlanMonths(){
-    if(planoSelect.value === "custom"){
-      const n = Math.round(Number(planoMeses.value) || 0);
-      return Math.min(36, Math.max(1, n));
-    }
-    return Number(planoSelect.value) || 1;
-  }
-
   function setFormPainel(valor){
     const padrao = ["Spark", "Supercine", "Fast", "Upplay"];
     const custom = !!valor && !padrao.includes(valor);
@@ -2278,7 +2221,6 @@
       obsInput.value = client.obs || "";
       pontosInput.value = Number(client.pontos) > 0 ? String(client.pontos) : "";
       creditosInput.value = Number(client.creditos) > 0 ? String(client.creditos) : "";
-      setPlanSelect(client.periodoMeses || 1);
       setFormPainel(client.painel || "");
       setFormStatus(client.statusMode || "auto");
       updateClientCreditHint();
@@ -2288,7 +2230,6 @@
       obsInput.value = "";
       pontosInput.value = "";
       creditosInput.value = "";
-      setPlanSelect(1);
       setFormPainel("");
       setFormStatus("auto");
       updateClientCreditHint();
@@ -2328,13 +2269,11 @@
     const wa = digitsOf(whatsInput.value);
     const cents = parseCents(valorInput.value);
     const venc = vencInput.value;
-    const rawMonths = planoSelect.value === "custom" ? Math.round(Number(planoMeses.value) || 0) : (Number(planoSelect.value) || 1);
 
     if(nome.length < 2){ showError("Informe o nome do cliente.", nomeInput); return; }
     if(wa.length < 10){ showError("Informe um WhatsApp válido com DDD.", whatsInput); return; }
     if(cents <= 0){ showError("Informe o valor da mensalidade.", valorInput); return; }
     if(!venc){ showError("Escolha a data de vencimento.", vencInput); return; }
-    if(rawMonths < 1 || rawMonths > 36){ showError("Informe a periodicidade em meses (1 a 36).", planoSelect.value === "custom" ? planoMeses : planoSelect); return; }
 
     const painelAtivo = painelChips.querySelector(".is-active")?.dataset.painel || "";
     const painel = painelAtivo === "Personalizado" ? painelCustom.value.trim() : painelAtivo;
@@ -2354,7 +2293,7 @@
       if(c){
         c.nome = nome; c.whatsapp = wa; c.valor = cents;
         c.vencimento = venc; c.obs = obsInput.value.trim();
-        c.periodoMeses = rawMonths;
+        c.periodoMeses = 1;
         c.painel = painel;
         c.pontos = pontos;
         c.creditos = creditos;
@@ -2366,7 +2305,7 @@
     }else{
       state.clients.push({
         id: uid(), nome, whatsapp: wa, valor: cents, vencimento: venc,
-        periodoMeses: rawMonths,
+        periodoMeses: 1,
         painel,
         pontos,
         creditos,
@@ -2445,7 +2384,7 @@
       + '</div>'
       + '<div class="d-grid">'
         + '<div class="dbox"><span>Vencimento</span><strong>'+formatDate(c.vencimento)+'</strong><small class="rel '+relClass+'">'+rel+'</small></div>'
-        + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>'+planDetailText(c.periodoMeses || 1)+'</small></div>'
+        + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>por renovação</small></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Situação</span><small>'+(manual ? "Definido manualmente" : "Automático pela data")+'</small></div><span class="pill '+st+'">'+stLabel+'</span></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Painel</span><strong style="font-size:12.5px;margin-top:2px">'+(c.painel ? escapeHTML(c.painel) : "Não informado")+'</strong></div><div class="dbox-l" style="text-align:right"><span>Pontos</span><strong style="font-size:12.5px;margin-top:2px">★ '+Number(c.pontos || 0)+'</strong></div></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Crédito por renovação</span><strong style="font-size:12.5px;margin-top:2px">'+Number(c.creditos || 0)+'</strong></div><div class="dbox-l" style="text-align:right"><span>Saldo do painel</span><strong style="font-size:12.5px;margin-top:2px;'+(c.painel && saldoPainel(c.painel).saldo < 0 ? "color:var(--late-text)" : "")+'">'+(c.painel ? saldoPainel(c.painel).saldo : 0)+'</strong></div></div>'
@@ -2460,15 +2399,9 @@
   }
 
   /* ---------- PAYMENT ---------- */
-  function updatePayTotals(){
-    const c = state.clients.find(x => x.id === state.payId);
-    if(!c) return;
-    const plan = Number(c.valor) || 0;
-    const disc = parseCents(payDesconto.value);
-    const final = Math.max(0, plan - disc);
-    payPlanValue.textContent = fmtBRL(plan);
-    payFinalValue.textContent = fmtBRL(final);
-    payFinalValue.classList.toggle("ok", final > 0);
+  function updatePayMesesHint(){
+    const n = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
+    payMesesHint.textContent = "O vencimento avança " + n + (n === 1 ? " mês." : " meses.");
   }
 
   function openPay(){
@@ -2476,7 +2409,8 @@
     if(!c) return;
     state.payId = c.id;
     payError.classList.remove("show");
-    payDesconto.classList.remove("invalid");
+    payValor.classList.remove("invalid");
+    payMeses.classList.remove("invalid");
     payData.classList.remove("invalid");
     const [c1,c2] = paletteOf(c.nome);
     const av = $("#payAvatar");
@@ -2485,21 +2419,20 @@
     $("#payClientName").textContent = c.nome;
     const diff = daysUntil(c.vencimento);
     $("#payClientSub").textContent = diff >= 0 ? "Vence em "+formatDate(c.vencimento) : "Venceu em "+formatDate(c.vencimento);
-    payDesconto.value = "";
+    payValor.value = moneyValue(Number(c.valor) || 0);
+    payMeses.value = "1";
+    updatePayMesesHint();
     payData.value = todayISO();
-    const m = Number(c.periodoMeses) || 1;
     const credTxt = (c.painel && Number(c.creditos) > 0)
       ? " Também consome " + c.creditos + " créditos do painel " + c.painel + "."
       : "";
-    payNoteText.textContent = "O vencimento avança " + m + (m === 1 ? " mês" : " meses") + " (plano " + planLabel(m).toLowerCase() + ") e o status volta para automático. O pagamento fica salvo no histórico do cliente." + credTxt;
+    payNoteText.textContent = "O vencimento avança conforme os meses informados e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
     payPlanValue.textContent = fmtBRL(c.valor);
-    payFinalValue.textContent = fmtBRL(c.valor);
-    payFinalValue.classList.add("ok");
     payOverlay.classList.add("show");
     paySheet.classList.add("open");
     paySheet.setAttribute("aria-hidden","false");
     updateLock();
-    setTimeout(() => payDesconto.focus({preventScroll:true}), 300);
+    setTimeout(() => payValor.focus({preventScroll:true}), 300);
   }
 
   function closePay(){
@@ -2514,24 +2447,40 @@
     const c = state.clients.find(x => x.id === state.payId);
     if(!c) return;
     payError.classList.remove("show");
-    payDesconto.classList.remove("invalid");
+    payValor.classList.remove("invalid");
+    payMeses.classList.remove("invalid");
     payData.classList.remove("invalid");
-    const plan = Number(c.valor) || 0;
-    const disc = parseCents(payDesconto.value);
-    const final = plan - disc;
+    const valor = parseCents(payValor.value);
+    const meses = Math.round(Number(digitsOf(payMeses.value)) || 0);
     const pdate = payData.value;
 
-    if(disc > plan){ payError.textContent = "O desconto não pode ser maior que o valor do plano."; payError.classList.add("show"); payDesconto.classList.add("invalid"); return; }
-    if(!pdate){ payError.textContent = "Informe a data do pagamento."; payError.classList.add("show"); payData.classList.add("invalid"); return; }
+    if(valor <= 0){
+      payError.textContent = "Informe o valor recebido.";
+      payError.classList.add("show");
+      payValor.classList.add("invalid");
+      return;
+    }
+    if(meses < 1 || meses > 36){
+      payError.textContent = "Informe os meses de renovação (1 a 36).";
+      payError.classList.add("show");
+      payMeses.classList.add("invalid");
+      return;
+    }
+    if(!pdate){
+      payError.textContent = "Informe a data do pagamento.";
+      payError.classList.add("show");
+      payData.classList.add("invalid");
+      return;
+    }
 
     c.pagamentos = c.pagamentos || [];
-    c.pagamentos.push({ id: uid("p"), data: pdate, valor: final, desconto: disc });
+    c.pagamentos.push({ id: uid("p"), data: pdate, valor, desconto: 0 });
     const creditoCliente = Number(c.creditos) || 0;
     if(c.painel && creditoCliente > 0){
       state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente, data: pdate });
       saveConsumos();
     }
-    c.vencimento = addMonthsToDate(c.vencimento, c.periodoMeses || 1);
+    c.vencimento = addMonthsToDate(c.vencimento, meses);
     c.statusMode = "auto";
     save(); render(); renderDetail(c.id);
     closePay();
@@ -3085,14 +3034,12 @@
   vencInput.addEventListener("input", updateStatusPreview);
   whatsInput.addEventListener("input", maskPhoneInput);
   valorInput.addEventListener("input", () => maskMoney(valorInput));
-  payDesconto.addEventListener("input", () => { maskMoney(payDesconto); updatePayTotals(); });
-  [valorInput, payDesconto].forEach(el => el.addEventListener("focus", () => setTimeout(() => el.select(), 0)));
-
-  planoSelect.addEventListener("change", () => {
-    const custom = planoSelect.value === "custom";
-    planoCustomWrap.hidden = !custom;
-    if(custom) setTimeout(() => planoMeses.focus({preventScroll:true}), 60);
+  payValor.addEventListener("input", () => maskMoney(payValor));
+  payMeses.addEventListener("input", () => {
+    payMeses.value = digitsOf(payMeses.value).slice(0, 2);
+    updatePayMesesHint();
   });
+  [valorInput, payValor].forEach(el => el.addEventListener("focus", () => setTimeout(() => el.select(), 0)));
 
   importBtn.addEventListener("click", () => {
     contactPicker.hidden = !contactPicker.hidden;
@@ -3250,7 +3197,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "0.0.11";
+      const atual = "1.0.0";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",

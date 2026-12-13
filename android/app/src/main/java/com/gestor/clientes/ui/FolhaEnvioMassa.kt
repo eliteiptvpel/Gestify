@@ -42,7 +42,6 @@ import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.util.formatarData
 import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.mensagemWhatsApp
-import com.gestor.clientes.util.rotuloPlano
 import com.gestor.clientes.util.statusEfetivo
 
 @Composable
@@ -96,7 +95,7 @@ fun FolhaEnvioMassa(
                             maxLines = 1
                         )
                         Text(
-                            "${formatarTelefone(cliente.whatsapp)} · ${rotuloPlano(cliente.periodoMeses)}",
+                            formatarTelefone(cliente.whatsapp),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -1,9 +1,7 @@
 package com.gestor.clientes.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,13 +13,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,21 +37,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.util.formatarData
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.formatarValorEntrada
 import com.gestor.clientes.util.parseCentavos
-import com.gestor.clientes.util.rotuloPlano
 import com.gestor.clientes.util.somenteDigitos
 import java.time.Instant
 import java.time.LocalDate
@@ -62,28 +58,35 @@ import java.time.ZoneOffset
 @Composable
 fun FolhaPagamento(
     cliente: Cliente,
-    onConfirmar: (LocalDate, Long, Long) -> Unit,
+    onConfirmar: (LocalDate, Long, Int) -> Unit,
     onFechar: () -> Unit
 ) {
-    var desconto by remember { mutableStateOf(TextFieldValue("")) }
+    var valorRecebido by remember {
+        val inicial = formatarValorEntrada(cliente.valorCentavos.toString())
+        mutableStateOf(TextFieldValue(inicial, selection = TextRange(inicial.length)))
+    }
+    var meses by remember { mutableStateOf("1") }
     var data by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
 
     val plano = cliente.valorCentavos
-    val descontoCents = parseCentavos(desconto.text).coerceAtMost(plano)
-    val recebido = (plano - descontoCents).coerceAtLeast(0L)
-    val meses = cliente.periodoMeses
-    val textoPrazo = if (meses == 1) "1 mês" else "$meses meses"
+    val mesesNumero = meses.toIntOrNull()?.coerceIn(1, 36) ?: 1
+    val textoPrazo = if (mesesNumero == 1) "1 mês" else "$mesesNumero meses"
 
     fun confirmar() {
         erro = null
-        val d = parseCentavos(desconto.text)
-        if (d > plano) {
-            erro = "O desconto não pode ser maior que o valor do plano."
+        val recebido = parseCentavos(valorRecebido.text)
+        val mesesInformados = meses.toIntOrNull()
+        if (recebido <= 0L) {
+            erro = "Informe o valor recebido."
             return
         }
-        onConfirmar(data, recebido, descontoCents)
+        if (mesesInformados == null || mesesInformados !in 1..36) {
+            erro = "Informe os meses de renovação (1 a 36)."
+            return
+        }
+        onConfirmar(data, recebido, mesesInformados)
     }
 
     Column(
@@ -134,33 +137,21 @@ fun FolhaPagamento(
         }
 
         Spacer(Modifier.height(13.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CaixaValor(
-                rotulo = "Valor do plano",
-                valor = formatarMoeda(plano),
-                modifier = Modifier.weight(1f)
-            )
-            CaixaValor(
-                rotulo = "Valor recebido",
-                valor = formatarMoeda(recebido),
-                corValor = corSucesso(),
-                modifier = Modifier.weight(1f)
-            )
-        }
+        CaixaValor(
+            rotulo = "Valor do plano",
+            valor = formatarMoeda(plano),
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(Modifier.height(13.dp))
-        TituloCampo("Desconto (opcional)")
+        TituloCampo("Valor recebido")
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
-            value = desconto,
+            value = valorRecebido,
             onValueChange = { novo ->
                 val digitos = somenteDigitos(novo.text).take(9)
                 val formatado = formatarValorEntrada(digitos)
-                desconto = TextFieldValue(formatado, selection = TextRange(formatado.length))
+                valorRecebido = TextFieldValue(formatado, selection = TextRange(formatado.length))
             },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("0,00", fontSize = 13.sp) },
@@ -182,8 +173,28 @@ fun FolhaPagamento(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
             )
         )
+
+        Spacer(Modifier.height(13.dp))
+        TituloCampo("Meses de renovação")
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = meses,
+            onValueChange = { meses = somenteDigitos(it).take(2) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("1", fontSize = 13.sp) },
+            suffix = { Text("meses", fontSize = 11.sp) },
+            singleLine = true,
+            shape = FormaMedia,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Verde,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+            )
+        )
         Text(
-            "O valor recebido é calculado com o desconto aplicado.",
+            "O vencimento avança $textoPrazo.",
             modifier = Modifier.padding(top = 5.dp),
             fontSize = 10.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -213,7 +224,7 @@ fun FolhaPagamento(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    "O vencimento avança $textoPrazo (plano ${rotuloPlano(meses).lowercase()}) e o status volta para automático. O pagamento fica salvo no histórico do cliente.",
+                    "O vencimento avança $textoPrazo e o status volta para automático. O valor recebido entra nos relatórios do mês.",
                     fontSize = 10.5.sp,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

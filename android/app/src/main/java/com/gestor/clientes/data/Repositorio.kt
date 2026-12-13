@@ -209,24 +209,22 @@ class Repositorio(context: Context) {
         clienteId: Long,
         dataPagamento: LocalDate,
         valorCentavos: Long,
-        descontoCentavos: Long
+        mesesRenovacao: Int
     ) {
         val banco = db
         banco.beginTransaction()
         try {
             var vencimento = LocalDate.now()
-            var periodo = 1
             var painel = ""
             var creditosCliente = 0
             banco.query(
-                "clientes", arrayOf("vencimento", "periodo", "painel", "creditos"), "id = ?",
+                "clientes", arrayOf("vencimento", "painel", "creditos"), "id = ?",
                 arrayOf(clienteId.toString()), null, null, null
             ).use { c ->
                 if (c.moveToFirst()) {
                     vencimento = LocalDate.parse(c.getString(0))
-                    periodo = c.getInt(1).coerceAtLeast(1)
-                    painel = c.getString(2)?.trim().orEmpty()
-                    creditosCliente = c.getInt(3)
+                    painel = c.getString(1)?.trim().orEmpty()
+                    creditosCliente = c.getInt(2)
                 }
             }
 
@@ -234,7 +232,7 @@ class Repositorio(context: Context) {
                 put("cliente_id", clienteId)
                 put("data", dataPagamento.toString())
                 put("valor", valorCentavos)
-                put("desconto", descontoCentavos)
+                put("desconto", 0L)
             })
 
             if (painel.isNotEmpty() && creditosCliente > 0) {
@@ -249,7 +247,10 @@ class Repositorio(context: Context) {
             banco.update(
                 "clientes",
                 ContentValues().apply {
-                    put("vencimento", vencimento.plusMonths(periodo.toLong()).toString())
+                    put(
+                        "vencimento",
+                        vencimento.plusMonths(mesesRenovacao.coerceIn(1, 36).toLong()).toString()
+                    )
                     put("status_modo", "auto")
                 },
                 "id = ?", arrayOf(clienteId.toString())

@@ -75,15 +75,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-private val OPCOES_PLANO = listOf(
-    1 to "Mensal",
-    2 to "Bimestral",
-    3 to "Trimestral",
-    6 to "Semestral",
-    12 to "Anual",
-    -1 to "Personalizado"
-)
-
 private val PAINEIS_PADRAO = listOf("Spark", "Supercine", "Fast", "Upplay")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,17 +98,6 @@ fun FormularioCliente(
     }
     var vencimento by remember(cliente?.id) {
         mutableStateOf(cliente?.vencimento ?: LocalDate.now().plusMonths(1))
-    }
-    var periodo by remember(cliente?.id) { mutableStateOf(cliente?.periodoMeses ?: 1) }
-    var planoCustom by remember(cliente?.id) {
-        mutableStateOf((cliente?.periodoMeses ?: 1) !in listOf(1, 2, 3, 6, 12))
-    }
-    var customMeses by remember(cliente?.id) {
-        mutableStateOf(
-            if ((cliente?.periodoMeses ?: 1) !in listOf(1, 2, 3, 6, 12))
-                (cliente?.periodoMeses ?: 2).toString()
-            else "2"
-        )
     }
     var painelOpcao by remember(cliente?.id) {
         mutableStateOf(
@@ -177,7 +157,6 @@ fun FormularioCliente(
         val nomeLimpo = nome.trim().replace(Regex("\\s+"), " ")
         val digitos = somenteDigitos(whats.text)
         val cents = parseCentavos(valor.text)
-        val meses = if (planoCustom) customMeses.toIntOrNull() ?: 0 else periodo
 
         if (nomeLimpo.length < 2) {
             erro = "Informe o nome do cliente."
@@ -189,10 +168,6 @@ fun FormularioCliente(
         }
         if (cents <= 0L) {
             erro = "Informe o valor do plano."
-            return
-        }
-        if (meses !in 1..36) {
-            erro = "Informe a periodicidade em meses (1 a 36)."
             return
         }
 
@@ -216,7 +191,7 @@ fun FormularioCliente(
                 whatsapp = digitos,
                 vencimento = vencimento,
                 valorCentavos = cents,
-                periodoMeses = meses,
+                periodoMeses = 1,
                 painel = painelFinal,
                 pontos = pontosQtd,
                 creditos = creditosQtd,
@@ -344,63 +319,6 @@ fun FormularioCliente(
             }
         )
 
-        TituloCampo("Plano / periodicidade")
-        Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            OPCOES_PLANO.forEach { (meses, rotulo) ->
-                val ativo = if (meses == -1) planoCustom else (!planoCustom && periodo == meses)
-                Surface(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable {
-                            if (meses == -1) {
-                                planoCustom = true
-                            } else {
-                                planoCustom = false
-                                periodo = meses
-                            }
-                        },
-                    shape = CircleShape,
-                    color = if (ativo) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (ativo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outline
-                    )
-                ) {
-                    Text(
-                        rotulo,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (ativo) Color.White
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        if (planoCustom) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = customMeses,
-                onValueChange = { customMeses = somenteDigitos(it).take(2) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("A cada quantos meses?", fontSize = 11.sp) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                shape = FormaMedia,
-                colors = coresCampo()
-            )
-        }
-
-        Spacer(Modifier.height(14.dp))
         TituloCampo("Painel do cliente")
         Spacer(Modifier.height(6.dp))
         Row(

@@ -1,5 +1,6 @@
 ﻿param(
-    [string]$Mensagem = "Atualização do Gestify"
+    [string]$Mensagem = "Atualização do Gestify",
+    [string]$Versao = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,16 +21,25 @@ if (-not $token) {
 }
 
 # Versão do app: inicia em 0.0.1 e sobe o patch a cada publicação.
+# Use -Versao "1.0.0" para publicar uma versão específica.
 $versionFile = Join-Path $root "version.txt"
-$versaoAtual = if (Test-Path $versionFile) { (Get-Content $versionFile -Raw).Trim() } else { "0.0.0" }
-if ($versaoAtual -notmatch '^\d+\.\d+\.(\d+)$') {
-    throw "version.txt inválido: $versaoAtual"
+if ($Versao) {
+    if ($Versao -notmatch '^\d+\.\d+\.\d+$') {
+        throw "Versão inválida: $Versao"
+    }
+    $versionName = $Versao
+    $partes = $Versao.Split(".")
+    $versionCode = 220000000 + ([int]$partes[0] * 10000000) + ([int]$partes[1] * 100000) + [int]$partes[2]
+} else {
+    $versaoAtual = if (Test-Path $versionFile) { (Get-Content $versionFile -Raw).Trim() } else { "0.0.0" }
+    if ($versaoAtual -notmatch '^\d+\.\d+\.(\d+)$') {
+        throw "version.txt inválido: $versaoAtual"
+    }
+    $patch = [int]$Matches[1] + 1
+    $versionName = "0.0.$patch"
+    $versionCode = 220000000 + $patch
 }
-$patch = [int]$Matches[1] + 1
-$versionName = "0.0.$patch"
 Set-Content -Path $versionFile -Value $versionName -NoNewline
-# versionCode interno maior que o das versões de teste 1.0.x já publicadas.
-$versionCode = 220000000 + $patch
 $tag = "v$versionName"
 
 Write-Host "Compilando Gestify $versionName (versionCode $versionCode)..."

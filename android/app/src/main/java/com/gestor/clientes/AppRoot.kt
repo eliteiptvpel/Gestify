@@ -268,12 +268,12 @@ fun AppRoot() {
 
                     is Folha.Pagamento -> FolhaPagamento(
                         cliente = f.cliente,
-                        onConfirmar = { data, valor, desconto ->
+                        onConfirmar = { data, valor, meses ->
                             repositorio.registrarPagamento(
                                 clienteId = f.cliente.id,
                                 dataPagamento = data,
                                 valorCentavos = valor,
-                                descontoCentavos = desconto
+                                mesesRenovacao = meses
                             )
                             atualizarClientes()
                             folha = null

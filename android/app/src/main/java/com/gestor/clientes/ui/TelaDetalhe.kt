@@ -48,7 +48,6 @@ import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.infoVencimento
 import com.gestor.clientes.util.statusEfetivo
-import com.gestor.clientes.util.textoPlanoDetalhe
 import java.time.LocalDate
 
 @Composable
@@ -170,7 +169,7 @@ fun TelaDetalhe(
                 CaixaDetalhe(
                     rotulo = "Valor do plano",
                     valor = formatarMoeda(cliente.valorCentavos),
-                    sub = textoPlanoDetalhe(cliente.periodoMeses),
+                    sub = "por renovação",
                     modifier = Modifier.weight(1f)
                 )
             }
