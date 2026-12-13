@@ -41,6 +41,7 @@ import com.gestor.clientes.data.Repositorio
 import com.gestor.clientes.notifications.agendarLembretes
 import com.gestor.clientes.notifications.cancelarLembretes
 import com.gestor.clientes.notifications.criarCanalLembretes
+import com.gestor.clientes.notifications.enviarNotificacaoVencimentos
 import com.gestor.clientes.notifications.permissaoNotificacaoConcedida
 import com.gestor.clientes.ui.FolhaAjustes
 import com.gestor.clientes.ui.FolhaEnvioMassa
@@ -169,7 +170,7 @@ fun AppRoot() {
         ActivityResultContracts.RequestPermission()
     ) { concedida ->
         if (!concedida) {
-            aviso("Ative as notificações para receber os lembretes.")
+            aviso("Ative as notificações para receber os avisos de vencimentos.")
         }
     }
 
@@ -369,10 +370,17 @@ fun AppRoot() {
                                 ) {
                                     launcherNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
-                                aviso("Lembretes ativados")
+                                aviso("Notificações ativadas")
                             } else {
                                 cancelarLembretes(contexto)
-                                aviso("Lembretes desativados")
+                                aviso("Notificações desativadas")
+                            }
+                        },
+                        onTestarNotificacao = {
+                            if (enviarNotificacaoVencimentos(contexto)) {
+                                aviso("Notificação de teste enviada")
+                            } else {
+                                aviso("Ative as notificações para testar")
                             }
                         },
                         onAbrirRelatorio = {

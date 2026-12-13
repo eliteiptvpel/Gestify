@@ -21,8 +21,7 @@ import com.gestor.clientes.MainActivity
 import com.gestor.clientes.R
 import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.data.Repositorio
-import com.gestor.clientes.util.diasAte
-import com.gestor.clientes.util.formatarData
+import com.gestor.clientes.util.formatarMoeda
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -34,10 +33,10 @@ fun criarCanalLembretes(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val canal = NotificationChannel(
             CANAL_LEMBRETES,
-            "Lembretes de vencimento",
+            "Notificações de vencimentos",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Avisos de clientes a vencer e em atraso"
+            description = "Avisa a quantidade de vencimentos do dia"
         }
         context.getSystemService(NotificationManager::class.java)
             ?.createNotificationChannel(canal)
@@ -74,62 +73,59 @@ fun cancelarLembretes(context: Context) {
     WorkManager.getInstance(context).cancelUniqueWork("lembretes_vencimento")
 }
 
+@SuppressLint("MissingPermission")
+fun enviarNotificacaoVencimentos(context: Context): Boolean {
+    val ctx = context.applicationContext
+    criarCanalLembretes(ctx)
+
+    val prefs = Preferencias(ctx)
+    if (!prefs.lembretes) return false
+    if (!permissaoNotificacaoConcedida(ctx)) return false
+
+    val clientes = Repositorio(ctx).listarClientes()
+    val hoje = LocalDate.now()
+    val vencendoHoje = clientes.filter { it.vencimento == hoje }
+    val quantidade = vencendoHoje.size
+
+    val mensagem = when (quantidade) {
+        0 -> "Seu sistema não tem vencimentos nesta data."
+        1 -> "Seu sistema tem 1 vencimento nesta data."
+        else -> "Seu sistema tem $quantidade vencimentos nesta data."
+    }
+    val detalhes = vencendoHoje
+        .take(8)
+        .joinToString("\n") { "${it.nome} · ${formatarMoeda(it.valorCentavos)}" }
+    val textoCompleto = if (detalhes.isBlank()) mensagem else "$mensagem\n\n$detalhes"
+
+    val intent = Intent(ctx, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val pendente = PendingIntent.getActivity(
+        ctx, 0, intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val notificacao = NotificationCompat.Builder(ctx, CANAL_LEMBRETES)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle("Vencimentos de hoje")
+        .setContentText(mensagem)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(textoCompleto))
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .setAutoCancel(true)
+        .setContentIntent(pendente)
+        .build()
+
+    NotificationManagerCompat.from(ctx).notify(1001, notificacao)
+    return true
+}
+
 class LembreteWorker(
     appContext: Context,
     params: WorkerParameters
 ) : Worker(appContext, params) {
 
-    @SuppressLint("MissingPermission")
     override fun doWork(): Result {
-        val ctx = applicationContext
-        criarCanalLembretes(ctx)
-
-        val prefs = Preferencias(ctx)
-        if (!prefs.lembretes) return Result.success()
-        if (!permissaoNotificacaoConcedida(ctx)) return Result.success()
-
-        val clientes = Repositorio(ctx).listarClientes()
-        val hoje = LocalDate.now()
-        val atrasados = clientes.filter { diasAte(it.vencimento, hoje) < 0 }
-        val vencendo = clientes.filter { diasAte(it.vencimento, hoje) in 0..3 }
-
-        if (atrasados.isEmpty() && vencendo.isEmpty()) return Result.success()
-
-        val titulo = when {
-            atrasados.isNotEmpty() && vencendo.isNotEmpty() -> "Clientes em atraso e a vencer"
-            atrasados.isNotEmpty() -> "Clientes em atraso"
-            else -> "Vencimentos próximos"
-        }
-
-        val detalhes = buildList {
-            atrasados.take(3).forEach {
-                add("${it.nome}: atrasado desde ${formatarData(it.vencimento)}")
-            }
-            vencendo.take(3).forEach {
-                add("${it.nome}: vence ${formatarData(it.vencimento)}")
-            }
-            if (atrasados.size + vencendo.size > 6) add("e mais clientes...")
-        }
-
-        val intent = Intent(ctx, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendente = PendingIntent.getActivity(
-            ctx, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notificacao = NotificationCompat.Builder(ctx, CANAL_LEMBRETES)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(titulo)
-            .setContentText(detalhes.firstOrNull() ?: "")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(detalhes.joinToString("\n")))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(pendente)
-            .build()
-
-        NotificationManagerCompat.from(ctx).notify(1001, notificacao)
+        enviarNotificacaoVencimentos(applicationContext)
         return Result.success()
     }
 }

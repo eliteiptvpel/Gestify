@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ fun FolhaAjustes(
     tema: String,
     onTema: (String) -> Unit,
     onLembretes: (Boolean) -> Unit,
+    onTestarNotificacao: () -> Unit,
     onAbrirRelatorio: () -> Unit,
     onVerificarAtualizacoes: () -> Unit,
     onFechar: () -> Unit
@@ -209,13 +211,13 @@ fun FolhaAjustes(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Lembretes de vencimento",
+                    "Notificações de vencimentos",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Avisa 3 dias antes e no dia do vencimento",
+                    "Avisa a quantidade de vencimentos do dia",
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -228,6 +230,19 @@ fun FolhaAjustes(
                     onLembretes(it)
                 }
             )
+        }
+
+        if (lembretes) {
+            TextButton(
+                onClick = onTestarNotificacao,
+                modifier = Modifier.padding(start = 44.dp, top = 2.dp)
+            ) {
+                Text(
+                    "Enviar notificação de teste",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))

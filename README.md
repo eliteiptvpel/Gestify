@@ -32,7 +32,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Mensagens de WhatsApp personalizadas e editáveis
 - **Envio em massa** e **exclusão em lote** com confirmação: selecione clientes manualmente para abrir conversas ou excluir
 - **Importação de contato da agenda** com o número completo (+55) e edição em qualquer posição do telefone
-- Lembretes locais de vencimento
+- **Notificação diária** com a quantidade de vencimentos do dia, com opção de ativar/desativar nos Ajustes
 - **Verificar atualizações** nos Ajustes: consulta a versão mais recente no GitHub, baixa o APK pelo próprio app e abre a instalação
 - **Busca automática de atualização ao abrir o app**: se houver versão nova, avisa, baixa e permite instalar sem abrir o navegador
 - Tema claro, escuro ou do sistema
@@ -43,7 +43,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.0.7.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.0.9.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
@@ -118,7 +118,7 @@ Para compilar localmente é necessário ter a keystore em `android/app/gestor-cl
 
 - O WhatsApp não permite envio totalmente automático em massa. O app prepara e abre uma conversa por vez; você toca em enviar e avança para o próximo cliente.
 - A verificação de atualizações precisa de conexão com a internet; o restante do app funciona offline.
-- Os lembretes usam o WorkManager e podem sofrer pequenos atrasos pelo gerenciamento de bateria do Android.
+- A notificação diária usa o WorkManager e pode sofrer pequenos atrasos pelo gerenciamento de bateria do Android.
 
 ## Tecnologias
 
