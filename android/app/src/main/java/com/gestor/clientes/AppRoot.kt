@@ -90,6 +90,7 @@ fun AppRoot() {
     var folha by remember { mutableStateOf<Folha?>(null) }
     var modoSelecao by remember { mutableStateOf(false) }
     var selecionados by remember { mutableStateOf(setOf<Long>()) }
+    var renovacaoConcluida by remember { mutableStateOf(false) }
     val escopoAtualizacao = rememberCoroutineScope()
     var atualizacaoInfo by remember { mutableStateOf<AtualizacaoInfo?>(null) }
     var verificandoAtualizacao by remember { mutableStateOf(false) }
@@ -118,6 +119,13 @@ fun AppRoot() {
     fun abrirFormulario(cliente: Cliente?) {
         saldosCreditos = repositorio.listarSaldosCreditos()
         folha = Folha.Formulario(cliente)
+    }
+
+    fun concluirRenovacao() {
+        renovacaoConcluida = false
+        modoSelecao = false
+        selecionados = emptySet()
+        tela = Tela.Principal
     }
 
     fun verificarAtualizacoes(manual: Boolean) {
@@ -349,7 +357,7 @@ fun AppRoot() {
                             )
                             atualizarClientes()
                             folha = null
-                            aviso("Pagamento registrado")
+                            renovacaoConcluida = true
                         },
                         onFechar = { folha = null }
                     )
@@ -522,6 +530,20 @@ fun AppRoot() {
                 },
                 confirmButton = {
                     TextButton(onClick = { avisoAtualizado = false }) {
+                        Text("OK")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        }
+
+        if (renovacaoConcluida) {
+            AlertDialog(
+                onDismissRequest = { concluirRenovacao() },
+                title = { Text("Renovado com sucesso") },
+                text = { Text("O pagamento foi registrado e o cliente foi renovado.") },
+                confirmButton = {
+                    TextButton(onClick = { concluirRenovacao() }) {
                         Text("OK")
                     }
                 },
