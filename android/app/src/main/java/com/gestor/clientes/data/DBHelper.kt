@@ -140,7 +140,9 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
         }
         if (oldVersion < 9) {
-            // A versão 1.0.0 começa com todos os dados e relatórios zerados.
+            // Limpeza única da migração para a 1.0.0 (versão 9 do banco).
+            // A partir da 1.0.0, atualizações NUNCA devem apagar dados:
+            // clientes, pagamentos, custos, consumos e ajustes são preservados.
             db.execSQL("DELETE FROM pagamentos")
             db.execSQL("DELETE FROM consumos_creditos")
             db.execSQL("DELETE FROM ajustes_creditos")

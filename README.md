@@ -48,6 +48,7 @@ Se já existir uma versão anterior instalada, basta instalar o novo APK por cim
 - O arquivo publicado segue o padrão **`Gestify 0.0.x.apk`**.
 - O `versionCode` interno é sempre crescente, então o Android aceita a atualização por cima.
 - Cada nova release é assinada com a mesma keystore e mantém os dados do aparelho.
+- **A partir da 1.0.0, todas as atualizações preservam os dados**: clientes, pagamentos, custos e créditos. A limpeza ocorreu somente na migração para a 1.0.0; versões posteriores apenas aplicam as alterações solicitadas.
 
 Para atualizar no celular:
 
