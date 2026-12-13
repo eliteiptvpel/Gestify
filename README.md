@@ -44,7 +44,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.0.14.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.0.15.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
@@ -119,8 +119,8 @@ Para compilar localmente é necessário ter a keystore em `android/app/gestor-cl
 
 - O WhatsApp não permite envio totalmente automático em massa. O app prepara e abre uma conversa por vez; você toca em enviar e avança para o próximo cliente.
 - A verificação de atualizações precisa de conexão com a internet; o restante do app funciona offline.
-- A notificação diária usa o WorkManager e pode sofrer pequenos atrasos pelo gerenciamento de bateria do Android.
+- A notificação diária usa **alarmes exatos do Android** nos horários de 9h, 12h e 19h30. Em aparelhos com otimização de bateria muito agressiva, mantenha o Gestify fora da otimização para garantir o disparo.
 
 ## Tecnologias
 
-Kotlin, Jetpack Compose, Material 3, SQLite (SQLiteOpenHelper), WorkManager, AndroidX Activity Result e APIs nativas de intents.
+Kotlin, Jetpack Compose, Material 3, SQLite (SQLiteOpenHelper), AlarmManager, AndroidX Activity Result e APIs nativas de intents.

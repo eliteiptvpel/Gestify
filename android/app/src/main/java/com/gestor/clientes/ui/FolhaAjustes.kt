@@ -217,7 +217,7 @@ fun FolhaAjustes(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Avisa às 9h, 12h e 19h30 a quantidade de vencimentos do dia",
+                    "Avisa pontualmente às 9h, 12h e 19h30 a quantidade de vencimentos do dia",
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

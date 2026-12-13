@@ -2,9 +2,11 @@ package com.gestor.clientes.notifications
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,8 +16,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
@@ -24,13 +24,13 @@ import com.gestor.clientes.R
 import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.data.Repositorio
 import com.gestor.clientes.util.formatarMoeda
-import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
-import java.util.concurrent.TimeUnit
 
 const val CANAL_LEMBRETES = "vencimentos_diarios_v2"
 private const val CANAL_ANTIGO = "lembretes"
+private const val ACAO_LEMBRETE = "com.gestor.clientes.LEMBRETE_VENCIMENTO"
+private const val TRABALHO_LEGADO = "lembretes_vencimento"
 
 fun criarCanalLembretes(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -71,34 +71,98 @@ private val HORARIOS_NOTIFICACAO = listOf(9 to 0, 12 to 0, 19 to 30)
 private fun nomeTrabalho(hora: Int, minuto: Int): String =
     "lembretes_vencimento_%02d%02d".format(hora, minuto)
 
-fun agendarLembretes(context: Context) {
-    val gerenciador = WorkManager.getInstance(context)
-    // Remove o agendamento antigo de uma vez por dia, se existir.
-    gerenciador.cancelUniqueWork("lembretes_vencimento")
+private fun intentLembrete(context: Context, indice: Int): Intent =
+    Intent(context, LembreteReceiver::class.java).apply {
+        action = "$ACAO_LEMBRETE.$indice"
+    }
 
+private fun pendingIntentLembrete(
+    context: Context,
+    indice: Int,
+    hora: Int,
+    minuto: Int
+): PendingIntent {
+    val intent = intentLembrete(context, indice).apply {
+        putExtra("hora", hora)
+        putExtra("minuto", minuto)
+    }
+    return PendingIntent.getBroadcast(
+        context,
+        2000 + indice,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+}
+
+private fun proximoHorario(hora: Int, minuto: Int): Long {
     val agora = ZonedDateTime.now()
-    HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
-        var proxima = agora.withHour(hora).withMinute(minuto).withSecond(0).withNano(0)
-        if (!proxima.isAfter(agora)) proxima = proxima.plusDays(1)
-        val atraso = Duration.between(agora, proxima).toMillis().coerceAtLeast(1_000L)
+    var proxima = agora.withHour(hora).withMinute(minuto).withSecond(0).withNano(0)
+    if (!proxima.isAfter(agora)) proxima = proxima.plusDays(1)
+    return proxima.toInstant().toEpochMilli()
+}
 
-        val pedido = PeriodicWorkRequestBuilder<LembreteWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
-            .build()
+/**
+ * Agenda um alarme exato para cada horário. Diferente do WorkManager, o
+ * AlarmManager dispara no minuto configurado e o próprio receptor reagenda
+ * o alarme para o dia seguinte.
+ */
+fun agendarLembretes(context: Context) {
+    val ctx = context.applicationContext
+    cancelarTrabalhosLegados(ctx)
 
-        gerenciador.enqueueUniquePeriodicWork(
-            nomeTrabalho(hora, minuto),
-            ExistingPeriodicWorkPolicy.UPDATE,
-            pedido
-        )
+    val gerenciador = ctx.getSystemService(AlarmManager::class.java) ?: return
+    HORARIOS_NOTIFICACAO.forEachIndexed { indice, (hora, minuto) ->
+        val pendente = pendingIntentLembrete(ctx, indice, hora, minuto)
+        val disparo = proximoHorario(hora, minuto)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !gerenciador.canScheduleExactAlarms()
+            ) {
+                // Sem a permissão de alarme exato, mantém o lembrete funcionando
+                // no modo mais próximo permitido pelo sistema.
+                gerenciador.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    disparo,
+                    pendente
+                )
+            } else {
+                gerenciador.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    disparo,
+                    pendente
+                )
+            }
+        } catch (_: SecurityException) {
+            gerenciador.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                disparo,
+                pendente
+            )
+        }
     }
 }
 
 fun cancelarLembretes(context: Context) {
-    val gerenciador = WorkManager.getInstance(context)
-    gerenciador.cancelUniqueWork("lembretes_vencimento")
-    HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
-        gerenciador.cancelUniqueWork(nomeTrabalho(hora, minuto))
+    val ctx = context.applicationContext
+    cancelarTrabalhosLegados(ctx)
+
+    val gerenciador = ctx.getSystemService(AlarmManager::class.java) ?: return
+    HORARIOS_NOTIFICACAO.forEachIndexed { indice, (hora, minuto) ->
+        val pendente = pendingIntentLembrete(ctx, indice, hora, minuto)
+        gerenciador.cancel(pendente)
+        pendente.cancel()
+    }
+}
+
+private fun cancelarTrabalhosLegados(context: Context) {
+    try {
+        val gerenciador = WorkManager.getInstance(context)
+        gerenciador.cancelUniqueWork(TRABALHO_LEGADO)
+        HORARIOS_NOTIFICACAO.forEach { (hora, minuto) ->
+            gerenciador.cancelUniqueWork(nomeTrabalho(hora, minuto))
+        }
+    } catch (_: Throwable) {
+        // A versão atual não usa mais WorkManager para os lembretes.
     }
 }
 
@@ -148,13 +212,46 @@ fun enviarNotificacaoVencimentos(context: Context): Boolean {
     return true
 }
 
+class LembreteReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val ctx = context.applicationContext
+        if (Preferencias(ctx).lembretes) {
+            enviarNotificacaoVencimentos(ctx)
+            // Reagenda este horário para amanhã e mantém os demais horários.
+            agendarLembretes(ctx)
+        } else {
+            cancelarLembretes(ctx)
+        }
+    }
+}
+
+class ReinicioReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val acao = intent.action ?: return
+        if (acao == Intent.ACTION_BOOT_COMPLETED ||
+            acao == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            acao == Intent.ACTION_TIME_CHANGED ||
+            acao == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            val ctx = context.applicationContext
+            if (Preferencias(ctx).lembretes) {
+                agendarLembretes(ctx)
+            } else {
+                cancelarLembretes(ctx)
+            }
+        }
+    }
+}
+
+/**
+ * Mantido apenas para que agendamentos antigos do WorkManager possam ser
+ * cancelados sem erro de classe. Não envia mais notificações: o envio agora
+ * é feito pelo alarme exato em LembreteReceiver.
+ */
 class LembreteWorker(
     appContext: Context,
     params: WorkerParameters
 ) : Worker(appContext, params) {
 
-    override fun doWork(): Result {
-        enviarNotificacaoVencimentos(applicationContext)
-        return Result.success()
-    }
+    override fun doWork(): Result = Result.success()
 }
