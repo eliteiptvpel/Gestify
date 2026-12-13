@@ -124,6 +124,7 @@
   .fin-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
   .fin-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.45px;color:var(--muted);font-weight:800}
   .fin-value{font-size:17px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.2}
+  .fin-sub{font-size:9px;font-weight:600;color:var(--muted-2);line-height:1.15}
   .fin-right{border-left:1px solid var(--line);padding-left:12px;display:flex;flex-direction:column;gap:1px;text-align:right;flex:0 0 auto}
   .fin-right span{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
   .fin-right strong{font-size:12.5px;font-weight:800;color:var(--late-text);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -557,6 +558,19 @@
   .cost-row b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
   .cost-row .cost-del{width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--muted-2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
   .cost-row .cost-del:hover{background:var(--danger-soft);color:var(--late-text)}
+  .credit-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
+  .credit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .credit-head span{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:800;color:var(--muted-2)}
+  .credit-head strong{font-size:9.5px;font-weight:800;color:var(--ok-text)}
+  .credit-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+  .credit-row:first-of-type{border-top:0}
+  .credit-main{flex:1;min-width:0}
+  .credit-main strong{display:block;font-size:12px;font-weight:800}
+  .credit-main span{display:block;font-size:9.5px;font-weight:600;color:var(--muted-2)}
+  .credit-value{display:flex;align-items:baseline;gap:3px;font-variant-numeric:tabular-nums}
+  .credit-value b{font-size:15px;font-weight:800}
+  .credit-value small{font-size:9px;font-weight:600;color:var(--muted-2)}
+  .credit-note{margin:4px 0 0;font-size:9.5px;line-height:1.4;color:var(--muted-2);font-weight:600}
 
   .annual-rows{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 13px;margin-top:10px}
   .annual-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
@@ -730,8 +744,9 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16V7H5"/><path d="M16 13h.01"/></svg>
       </div>
       <div class="fin-main">
-        <span class="fin-label">Total a receber</span>
+        <span class="fin-label">Total a receber hoje</span>
         <strong class="fin-value" id="finTotal">R$ 0,00</strong>
+        <span class="fin-sub" id="finHojeSub">Nenhum vencimento hoje</span>
       </div>
       <div class="fin-right">
         <span>Em atraso</span>
@@ -924,6 +939,16 @@
     </div>
 
     <div class="field">
+      <label for="creditos">Custo de crédito (por renovação)</label>
+      <div class="input-wrap">
+        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5"/><path d="M14 7h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-5"/><path d="M6 10h5M6 14h5"/></svg>
+        <input id="creditos" inputmode="numeric" maxlength="9" placeholder="0" autocomplete="off">
+      </div>
+      <div class="hint">Créditos consumidos do painel a cada renovação.</div>
+      <div class="hint" id="clientCreditHint">Selecione um painel para ver o saldo de créditos.</div>
+    </div>
+
+    <div class="field">
       <label for="pontos">Pontos do cliente</label>
       <div class="input-wrap">
         <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -1085,7 +1110,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.6</div>
+  <div class="set-version">Gestify · versão 0.0.7</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1137,6 +1162,15 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           Adicionar
         </button>
+      </div>
+
+      <div class="credit-card">
+        <div class="credit-head">
+          <span>Créditos por painel</span>
+          <strong id="rpCreditoTotal">0 disponíveis</strong>
+        </div>
+        <div id="rpCreditosPaineis"></div>
+        <p class="credit-note">Recargas somam créditos ao painel; cada renovação consome o custo de crédito do cliente.</p>
       </div>
 
       <div class="report-net">
@@ -1354,6 +1388,7 @@
   "use strict";
   const KEY = "gc_clients_proto_v5";
   const CUSTOS_KEY = "gc_costs_proto_v1";
+  const CONSUMOS_KEY = "gc_consumos_proto_v1";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1385,6 +1420,8 @@
   const painelCustomWrap = $("#painelCustomWrap");
   const painelCustom = $("#painelCustom");
   const pontosInput = $("#pontos");
+  const creditosInput = $("#creditos");
+  const clientCreditHint = $("#clientCreditHint");
   const importBtn = $("#importBtn");
   const contactPicker = $("#contactPicker");
 
@@ -1439,7 +1476,7 @@
     ["#F97316","#C2410C"], ["#10B981","#059669"]
   ];
 
-  const state = { clients: [], costs: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportAno: new Date().getFullYear(), reportTab: "mensal", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+  const state = { clients: [], costs: [], consumos: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportAno: new Date().getFullYear(), reportTab: "mensal", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
 
   const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
@@ -1552,17 +1589,17 @@
 
   function seed(){
     const base = [
-      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, painel:"Spark", pontos:120, obs:"Prefere contato pela manhã.",
+      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, painel:"Spark", pontos:120, creditos:120, obs:"Prefere contato pela manhã.",
         hist:[{off:-2, valor:15000, desconto:0}, {off:-33, valor:13000, desconto:2000}] },
-      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, painel:"Supercine", pontos:80, obs:"Pagamento via Pix.", hist:[] },
-      { nome:"Fernanda Oliveira", whats:"21987654321", off:3, valor:12000, period:1, painel:"Fast", pontos:250, obs:"", hist:[] },
-      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, painel:"Upplay", pontos:0, obs:"Negociar reposição do atraso.", hist:[] },
-      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, painel:"Spark", pontos:60, obs:"", hist:[] },
-      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, painel:"Fast", pontos:0, obs:"", hist:[] }
+      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, painel:"Supercine", pontos:80, creditos:80, obs:"Pagamento via Pix.", hist:[] },
+      { nome:"Fernanda Oliveira", whats:"21987654321", off:0, valor:12000, period:1, painel:"Fast", pontos:250, creditos:250, obs:"", hist:[] },
+      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, painel:"Upplay", pontos:0, creditos:25, obs:"Negociar reposição do atraso.", hist:[] },
+      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, painel:"Spark", pontos:60, creditos:60, obs:"", hist:[] },
+      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, painel:"Fast", pontos:0, creditos:10, obs:"", hist:[] }
     ];
     return base.map((b) => ({
       id: uid(), nome: b.nome, whatsapp: b.whats, vencimento: dateFromOffset(b.off),
-      valor: b.valor, periodoMeses: b.period, painel: b.painel, pontos: b.pontos || 0, obs: b.obs, statusMode: "auto",
+      valor: b.valor, periodoMeses: b.period, painel: b.painel, pontos: b.pontos || 0, creditos: b.creditos || 0, obs: b.obs, statusMode: "auto",
       pagamentos: b.hist.map((h) => ({ id: uid("p"), data: dateFromOffset(h.off), valor: h.valor, desconto: h.desconto || 0 })),
       criadoEm: todayISO()
     }));
@@ -1580,6 +1617,7 @@
             periodoMeses: Number(c.periodoMeses) || 1,
             painel: c.painel || "",
             pontos: Number(c.pontos) || 0,
+            creditos: Number(c.creditos) || 0,
             obs: c.obs || "",
             statusMode: c.statusMode || "auto",
             pagamentos: Array.isArray(c.pagamentos)
@@ -1597,9 +1635,10 @@
 
   function seedCustos(){
     return [
-      { id: uid("cost"), data: dateFromOffset(-2), valor: 12000, descricao: "Recarga de créditos", painel: "Spark", creditos: 100 },
+      { id: uid("cost"), data: dateFromOffset(-2), valor: 12000, descricao: "Recarga de créditos", painel: "Spark", creditos: 300 },
       { id: uid("cost"), data: dateFromOffset(-10), valor: 8000, descricao: "Créditos do painel", painel: "Supercine", creditos: 80 },
-      { id: uid("cost"), data: dateFromOffset(-35), valor: 5000, descricao: "Recarga do mês passado", painel: "Upplay", creditos: 50 }
+      { id: uid("cost"), data: dateFromOffset(-35), valor: 5000, descricao: "Recarga do mês passado", painel: "Upplay", creditos: 50 },
+      { id: uid("cost"), data: dateFromOffset(-5), valor: 9000, descricao: "Recarga Fast", painel: "Fast", creditos: 200 }
     ];
   }
   function loadCustos(){
@@ -1624,6 +1663,61 @@
   function saveCustos(){
     try{ localStorage.setItem(CUSTOS_KEY, JSON.stringify(state.costs)); }catch(e){}
   }
+  function seedConsumos(){
+    const out = [];
+    const ana = state.clients.find(c => c.nome === "Ana Beatriz Souza");
+    if(ana){
+      (ana.pagamentos || []).forEach(p => {
+        out.push({ id: uid("cons"), clienteId: ana.id, painel: ana.painel, creditos: Number(ana.creditos) || 0, data: p.data });
+      });
+    }
+    return out;
+  }
+  function loadConsumos(){
+    try{
+      const raw = localStorage.getItem(CONSUMOS_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)){
+          return parsed.map(c => ({
+            id: c.id || uid("cons"),
+            clienteId: c.clienteId,
+            painel: c.painel || "",
+            creditos: Number(c.creditos) || 0,
+            data: c.data || todayISO()
+          })).filter(c => c.painel && c.creditos > 0);
+        }
+      }
+    }catch(e){}
+    return seedConsumos();
+  }
+  function saveConsumos(){
+    try{ localStorage.setItem(CONSUMOS_KEY, JSON.stringify(state.consumos)); }catch(e){}
+  }
+  function saldosPorPainel(){
+    const mapa = new Map();
+    const add = (nome, campo, qtd) => {
+      const chave = String(nome || "").trim().toLowerCase();
+      if(!chave || qtd <= 0) return;
+      if(!mapa.has(chave)) mapa.set(chave, { painel: String(nome).trim(), adquiridos: 0, consumidos: 0 });
+      mapa.get(chave)[campo] += qtd;
+    };
+    state.costs.forEach(c => add(c.painel, "adquiridos", Number(c.creditos) || 0));
+    state.consumos.forEach(c => add(c.painel, "consumidos", Number(c.creditos) || 0));
+    const lista = Array.from(mapa.values());
+    lista.forEach(item => { item.saldo = item.adquiridos - item.consumidos; });
+    return lista.sort((a,b) => a.painel.localeCompare(b.painel, "pt-BR"));
+  }
+  function saldoPainel(nome){
+    const chave = String(nome || "").trim().toLowerCase();
+    const item = saldosPorPainel().find(s => s.painel.toLowerCase() === chave);
+    return {
+      painel: String(nome || "").trim(),
+      adquiridos: item ? item.adquiridos : 0,
+      consumidos: item ? item.consumidos : 0,
+      saldo: item ? item.saldo : 0
+    };
+  }
   function todosPagamentos(){
     const out = [];
     state.clients.forEach(c => (c.pagamentos || []).forEach(p => out.push({ c, p })));
@@ -1634,12 +1728,17 @@
     const all = state.clients;
     const ativos = all.filter(c => statusOf(c) === "ativo").length;
     const vencidos = all.length - ativos;
-    const total = all.reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const totalHoje = all.filter(c => c.vencimento === todayISO())
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const qtdHoje = all.filter(c => c.vencimento === todayISO()).length;
     const late = all.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
 
     $("#statAtivos").textContent = ativos;
     $("#statVencidos").textContent = vencidos;
-    $("#finTotal").textContent = fmtBRL(total);
+    $("#finTotal").textContent = fmtBRL(totalHoje);
+    $("#finHojeSub").textContent = qtdHoje === 0
+      ? "Nenhum vencimento hoje"
+      : qtdHoje + (qtdHoje === 1 ? " vencimento hoje" : " vencimentos hoje");
     $("#finLate").textContent = fmtBRL(late);
     $("#cTodos").textContent = all.length;
     $("#cAtivos").textContent = ativos;
@@ -1926,6 +2025,7 @@
     });
     painelCustomWrap.hidden = !custom;
     painelCustom.value = custom ? valor : "";
+    updateClientCreditHint();
   }
 
   function selecionarPainel(valor){
@@ -1938,7 +2038,30 @@
     const custom = !limpar && valor === "Personalizado";
     painelCustomWrap.hidden = !custom;
     if(!custom) painelCustom.value = "";
+    updateClientCreditHint();
     if(custom) setTimeout(() => painelCustom.focus({preventScroll:true}), 50);
+  }
+
+  function painelSelecionadoAtual(){
+    const ativo = painelChips.querySelector(".is-active")?.dataset.painel || "";
+    return ativo === "Personalizado" ? painelCustom.value.trim() : ativo;
+  }
+
+  function updateClientCreditHint(){
+    if(!clientCreditHint) return;
+    const painel = painelSelecionadoAtual();
+    const qtd = Math.max(0, Number(digitsOf(creditosInput.value)) || 0);
+    if(!painel){
+      clientCreditHint.textContent = "Selecione um painel para ver o saldo de créditos.";
+      clientCreditHint.style.color = "";
+      return;
+    }
+    const saldo = saldoPainel(painel);
+    const depois = saldo.saldo - qtd;
+    clientCreditHint.textContent = qtd > 0
+      ? "Saldo de "+painel+": "+saldo.saldo+" créditos → após renovar: "+depois
+      : "Saldo de "+painel+": "+saldo.saldo+" créditos";
+    clientCreditHint.style.color = depois < 0 ? "var(--late-text)" : "var(--ok-text)";
   }
 
   function openSheet(client){
@@ -1955,17 +2078,21 @@
       vencInput.value = client.vencimento;
       obsInput.value = client.obs || "";
       pontosInput.value = Number(client.pontos) > 0 ? String(client.pontos) : "";
+      creditosInput.value = Number(client.creditos) > 0 ? String(client.creditos) : "";
       setPlanSelect(client.periodoMeses || 1);
       setFormPainel(client.painel || "");
       setFormStatus(client.statusMode || "auto");
+      updateClientCreditHint();
     }else{
       valorInput.value = "";
       vencInput.value = dateFromOffset(30);
       obsInput.value = "";
       pontosInput.value = "";
+      creditosInput.value = "";
       setPlanSelect(1);
       setFormPainel("");
       setFormStatus("auto");
+      updateClientCreditHint();
     }
     btnExcluir.hidden = !client;
     btnExcluir.classList.remove("confirm");
@@ -2017,6 +2144,11 @@
       return;
     }
     const pontos = Math.max(0, Number(digitsOf(pontosInput.value)) || 0);
+    const creditos = Math.max(0, Number(digitsOf(creditosInput.value)) || 0);
+    if(creditos > 0 && !painel){
+      showError("Selecione o painel do cliente para consumir créditos na renovação.", painelChips);
+      return;
+    }
 
     if(state.editingId){
       const c = state.clients.find(x => x.id === state.editingId);
@@ -2026,6 +2158,7 @@
         c.periodoMeses = rawMonths;
         c.painel = painel;
         c.pontos = pontos;
+        c.creditos = creditos;
         c.statusMode = state.formStatusMode;
       }
       save(); render(); closeSheet();
@@ -2037,6 +2170,7 @@
         periodoMeses: rawMonths,
         painel,
         pontos,
+        creditos,
         obs: obsInput.value.trim(), statusMode: state.formStatusMode,
         pagamentos: [], criadoEm: todayISO()
       });
@@ -2054,6 +2188,8 @@
     }
     const id = state.editingId;
     state.clients = state.clients.filter(c => c.id !== id);
+    state.consumos = state.consumos.filter(c => c.clienteId !== id);
+    saveConsumos();
     if(state.detailId === id) closeDetail();
     save(); render(); closeSheet();
     toast("Cliente excluído");
@@ -2113,6 +2249,7 @@
         + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>'+planDetailText(c.periodoMeses || 1)+'</small></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Situação</span><small>'+(manual ? "Definido manualmente" : "Automático pela data")+'</small></div><span class="pill '+st+'">'+stLabel+'</span></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Painel</span><strong style="font-size:12.5px;margin-top:2px">'+(c.painel ? escapeHTML(c.painel) : "Não informado")+'</strong></div><div class="dbox-l" style="text-align:right"><span>Pontos</span><strong style="font-size:12.5px;margin-top:2px">★ '+Number(c.pontos || 0)+'</strong></div></div>'
+        + '<div class="dbox wide"><div class="dbox-l"><span>Crédito por renovação</span><strong style="font-size:12.5px;margin-top:2px">'+Number(c.creditos || 0)+'</strong></div><div class="dbox-l" style="text-align:right"><span>Saldo do painel</span><strong style="font-size:12.5px;margin-top:2px;'+(c.painel && saldoPainel(c.painel).saldo < 0 ? "color:var(--late-text)" : "")+'">'+(c.painel ? saldoPainel(c.painel).saldo : 0)+'</strong></div></div>'
       + '</div>'
       + '<section class="block"><div class="block-head"><h3>Observações</h3></div>'
         + (c.obs ? '<p class="obs">'+escapeHTML(c.obs)+'</p>' : '<p class="obs obs-empty">Nenhuma observação.</p>')
@@ -2152,7 +2289,10 @@
     payDesconto.value = "";
     payData.value = todayISO();
     const m = Number(c.periodoMeses) || 1;
-    payNoteText.textContent = "O vencimento avança " + m + (m === 1 ? " mês" : " meses") + " (plano " + planLabel(m).toLowerCase() + ") e o status volta para automático. O pagamento fica salvo no histórico do cliente.";
+    const credTxt = (c.painel && Number(c.creditos) > 0)
+      ? " Também consome " + c.creditos + " créditos do painel " + c.painel + "."
+      : "";
+    payNoteText.textContent = "O vencimento avança " + m + (m === 1 ? " mês" : " meses") + " (plano " + planLabel(m).toLowerCase() + ") e o status volta para automático. O pagamento fica salvo no histórico do cliente." + credTxt;
     payPlanValue.textContent = fmtBRL(c.valor);
     payFinalValue.textContent = fmtBRL(c.valor);
     payFinalValue.classList.add("ok");
@@ -2187,6 +2327,11 @@
 
     c.pagamentos = c.pagamentos || [];
     c.pagamentos.push({ id: uid("p"), data: pdate, valor: final, desconto: disc });
+    const creditoCliente = Number(c.creditos) || 0;
+    if(c.painel && creditoCliente > 0){
+      state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente, data: pdate });
+      saveConsumos();
+    }
     c.vencimento = addMonthsToDate(c.vencimento, c.periodoMeses || 1);
     c.statusMode = "auto";
     save(); render(); renderDetail(c.id);
@@ -2305,6 +2450,22 @@
     const custos = custosDoMes(y, m);
     const custo = custos.reduce((s,c) => s + (Number(c.valor)||0), 0);
     const creditosMes = custos.reduce((s,c) => s + (Number(c.creditos)||0), 0);
+    const listaSaldos = saldosPorPainel();
+    const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
+    const extrasCreditos = listaSaldos
+      .map(s => s.painel)
+      .filter(p => !padraoCreditos.some(x => x.toLowerCase() === p.toLowerCase()));
+    const rpCreditos = {
+      lista: padraoCreditos.concat(extrasCreditos).map(nome => {
+        const item = listaSaldos.find(x => x.painel.toLowerCase() === nome.toLowerCase());
+        return {
+          painel: nome,
+          adquiridos: item ? item.adquiridos : 0,
+          consumidos: item ? item.consumidos : 0,
+          saldo: item ? item.saldo : 0
+        };
+      })
+    };
     const liquido = recebido - custo;
     const possivel = recebido + aReceber + atraso - custo;
 
@@ -2314,6 +2475,14 @@
     $("#rpAtraso").textContent = fmtBRL(atraso);
     $("#rpCusto").textContent = fmtBRL(custo);
     $("#rpCreditos").textContent = creditosMes + (creditosMes === 1 ? " crédito adquirido" : " créditos adquiridos");
+
+    $("#rpCreditoTotal").textContent = rpCreditos.lista.reduce((s,i) => s + i.saldo, 0) + " disponíveis";
+    $("#rpCreditosPaineis").innerHTML = rpCreditos.lista.map(item =>
+      '<div class="credit-row">'
+        + '<div class="credit-main"><strong>'+escapeHTML(item.painel)+'</strong><span>'+item.adquiridos+' adquiridos · '+item.consumidos+' consumidos</span></div>'
+        + '<div class="credit-value"><b class="'+(item.saldo < 0 ? "late" : "ok")+'">'+item.saldo+'</b><small>créd.</small></div>'
+      + '</div>'
+    ).join("");
 
     const elLiquido = $("#rpLiquidoAtual");
     const elPossivel = $("#rpLiquidoPossivel");
@@ -2543,16 +2712,23 @@
   function atualizarCostPainelHint(valor){
     const hint = $("#costPainelHint");
     if(!hint) return;
+    const painel = valor === "Personalizado" ? costPainelCustom.value.trim() : valor;
     if(!valor){
       hint.textContent = "Opcional — toque em um painel para vincular o custo.";
       hint.style.color = "";
-    }else if(valor === "Personalizado"){
-      hint.textContent = "Painel personalizado selecionado.";
-      hint.style.color = "var(--ok-text)";
-    }else{
-      hint.textContent = "Painel selecionado: " + valor;
-      hint.style.color = "var(--ok-text)";
+      return;
     }
+    if(!painel){
+      hint.textContent = "Informe o nome do painel para ver o saldo de créditos.";
+      hint.style.color = "";
+      return;
+    }
+    const saldo = saldoPainel(painel);
+    const qtd = Number(digitsOf(costCreditos.value)) || 0;
+    hint.textContent = qtd > 0
+      ? "Saldo de "+painel+": "+saldo.saldo+" créditos → após esta recarga: "+(saldo.saldo + qtd)
+      : "Saldo de "+painel+": "+saldo.saldo+" créditos";
+    hint.style.color = "var(--ok-text)";
   }
 
   function updateLock(){
@@ -2579,6 +2755,8 @@
   settingsOverlay.addEventListener("click", closeSettings);
 
   form.addEventListener("submit", submitForm);
+  creditosInput.addEventListener("input", updateClientCreditHint);
+  painelCustom.addEventListener("input", updateClientCreditHint);
   btnExcluir.addEventListener("click", handleDelete);
   vencInput.addEventListener("change", updateStatusPreview);
   vencInput.addEventListener("input", updateStatusPreview);
@@ -2727,6 +2905,12 @@
   costPainelChips.querySelectorAll("button").forEach(b => {
     b.addEventListener("click", () => selecionarCostPainel(b.dataset.painel));
   });
+  costCreditos.addEventListener("input", () => {
+    atualizarCostPainelHint(costPainelChips.querySelector(".is-active")?.dataset.painel || "");
+  });
+  costPainelCustom.addEventListener("input", () => {
+    atualizarCostPainelHint("Personalizado");
+  });
   costValor.addEventListener("input", () => {
     maskMoney(costValor);
     costValor.classList.remove("invalid");
@@ -2768,8 +2952,10 @@
   /* ---------- INIT ---------- */
   state.clients = load();
   state.costs = loadCustos();
+  state.consumos = loadConsumos();
   save();
   saveCustos();
+  saveConsumos();
   applyTheme();
   applyReminders();
   render();

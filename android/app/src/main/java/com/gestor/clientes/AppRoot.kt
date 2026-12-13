@@ -66,6 +66,7 @@ fun AppRoot() {
 
     var tema by remember { mutableStateOf(prefs.tema) }
     var clientes by remember { mutableStateOf(repositorio.listarClientes()) }
+    var saldosCreditos by remember { mutableStateOf(repositorio.listarSaldosCreditos()) }
     var refreshKey by remember { mutableStateOf(0) }
     var tela by remember { mutableStateOf<Tela>(Tela.Principal) }
     var folha by remember { mutableStateOf<Folha?>(null) }
@@ -80,6 +81,7 @@ fun AppRoot() {
 
     fun atualizarClientes() {
         clientes = repositorio.listarClientes()
+        saldosCreditos = repositorio.listarSaldosCreditos()
         refreshKey += 1
     }
 
@@ -240,7 +242,8 @@ fun AppRoot() {
                             folha = null
                             aviso("Cliente excluído")
                         },
-                        onFechar = { folha = null }
+                        onFechar = { folha = null },
+                        saldosCreditos = saldosCreditos.associate { it.painel to it.saldo }
                     )
 
                     is Folha.Pagamento -> FolhaPagamento(

@@ -11,6 +11,7 @@ data class Cliente(
     val periodoMeses: Int = 1,
     val painel: String = "",
     val pontos: Int = 0,
+    val creditos: Int = 0,
     val observacoes: String = "",
     val statusModo: String = "auto",
     val criadoEm: LocalDate = LocalDate.now()
@@ -37,3 +38,11 @@ data class Custo(
     val painel: String = "",
     val creditos: Int = 0
 )
+
+data class SaldoCredito(
+    val painel: String,
+    val adquiridos: Int,
+    val consumidos: Int
+) {
+    val saldo: Int get() = adquiridos - consumidos
+}

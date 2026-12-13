@@ -106,7 +106,8 @@ fun TelaPrincipal(
 
     val ativos = clientes.count { statusEfetivo(it, hoje) == "ativo" }
     val vencidos = clientes.size - ativos
-    val total = clientes.sumOf { it.valorCentavos }
+    val vencendoHoje = clientes.filter { it.vencimento == hoje }
+    val totalHoje = vencendoHoje.sumOf { it.valorCentavos }
     val atraso = clientes.filter { statusEfetivo(it, hoje) == "vencido" }
         .sumOf { it.valorCentavos }
 
@@ -188,7 +189,8 @@ fun TelaPrincipal(
                 )
                 Spacer(Modifier.height(12.dp))
                 CartaoFinanceiro(
-                    total = total,
+                    totalHoje = totalHoje,
+                    quantidadeHoje = vencendoHoje.size,
                     atraso = atraso,
                     onRelatorio = onRelatorio
                 )
@@ -363,7 +365,8 @@ private fun StatsRow(ativos: Int, vencidos: Int) {
 
 @Composable
 private fun CartaoFinanceiro(
-    total: Long,
+    totalHoje: Long,
+    quantidadeHoje: Int,
     atraso: Long,
     onRelatorio: () -> Unit
 ) {
@@ -400,18 +403,28 @@ private fun CartaoFinanceiro(
             Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "TOTAL A RECEBER",
+                    "TOTAL A RECEBER HOJE",
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.45.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    formatarMoeda(total),
+                    formatarMoeda(totalHoje),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.3).sp,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    when (quantidadeHoje) {
+                        0 -> "Nenhum vencimento hoje"
+                        1 -> "1 vencimento hoje"
+                        else -> "$quantidadeHoje vencimentos hoje"
+                    },
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Column(horizontalAlignment = Alignment.End) {

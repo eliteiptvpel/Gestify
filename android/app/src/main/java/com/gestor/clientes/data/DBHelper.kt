@@ -22,6 +22,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
                 periodo INTEGER NOT NULL DEFAULT 1,
                 painel TEXT NOT NULL DEFAULT '',
                 pontos INTEGER NOT NULL DEFAULT 0,
+                creditos INTEGER NOT NULL DEFAULT 0,
                 observacoes TEXT NOT NULL DEFAULT '',
                 status_modo TEXT NOT NULL DEFAULT 'auto',
                 criado_em TEXT NOT NULL
@@ -55,6 +56,19 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_custos_data ON custos(data)")
+        db.execSQL(
+            """
+            CREATE TABLE consumos_creditos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cliente_id INTEGER NOT NULL,
+                painel TEXT NOT NULL DEFAULT '',
+                creditos INTEGER NOT NULL DEFAULT 0,
+                data TEXT NOT NULL,
+                FOREIGN KEY(cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_consumos_painel ON consumos_creditos(painel)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -83,10 +97,26 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE custos ADD COLUMN creditos INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 7) {
+            db.execSQL("ALTER TABLE clientes ADD COLUMN creditos INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """
+                CREATE TABLE consumos_creditos (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    cliente_id INTEGER NOT NULL,
+                    painel TEXT NOT NULL DEFAULT '',
+                    creditos INTEGER NOT NULL DEFAULT 0,
+                    data TEXT NOT NULL,
+                    FOREIGN KEY(cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX idx_consumos_painel ON consumos_creditos(painel)")
+        }
     }
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 6
+        private const val VERSAO = 7
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Toll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -91,7 +92,8 @@ fun FormularioCliente(
     cliente: Cliente?,
     onSalvar: (Cliente) -> Unit,
     onExcluir: (Long) -> Unit,
-    onFechar: () -> Unit
+    onFechar: () -> Unit,
+    saldosCreditos: Map<String, Int> = emptyMap()
 ) {
     val contexto = LocalContext.current
     var nome by remember(cliente?.id) { mutableStateOf(cliente?.nome ?: "") }
@@ -132,6 +134,9 @@ fun FormularioCliente(
     }
     var pontos by remember(cliente?.id) {
         mutableStateOf(if ((cliente?.pontos ?: 0) > 0) cliente!!.pontos.toString() else "")
+    }
+    var creditos by remember(cliente?.id) {
+        mutableStateOf(if ((cliente?.creditos ?: 0) > 0) cliente!!.creditos.toString() else "")
     }
     var statusModo by remember(cliente?.id) { mutableStateOf(cliente?.statusModo ?: "auto") }
     var observacoes by remember(cliente?.id) { mutableStateOf(cliente?.observacoes ?: "") }
@@ -198,6 +203,11 @@ fun FormularioCliente(
             return
         }
         val pontosQtd = pontos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val creditosQtd = creditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        if (creditosQtd > 0 && painelFinal.isBlank()) {
+            erro = "Selecione o painel do cliente para consumir créditos na renovação."
+            return
+        }
 
         onSalvar(
             Cliente(
@@ -209,6 +219,7 @@ fun FormularioCliente(
                 periodoMeses = meses,
                 painel = painelFinal,
                 pontos = pontosQtd,
+                creditos = creditosQtd,
                 observacoes = observacoes.trim(),
                 statusModo = statusModo,
                 criadoEm = cliente?.criadoEm ?: LocalDate.now()
@@ -222,6 +233,9 @@ fun FormularioCliente(
         else -> "ativo"
     }
     val (statusCor, statusFundo) = coresStatus(statusCalculado)
+    val painelAtual = if (painelOpcao == "Personalizado") painelCustom.trim() else painelOpcao
+    val saldoPainelAtual = if (painelAtual.isNotBlank()) saldosCreditos[painelAtual] ?: 0 else null
+    val creditosPreview = creditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
 
     Column(
         modifier = Modifier
@@ -433,6 +447,63 @@ fun FormularioCliente(
                 singleLine = true,
                 shape = FormaMedia,
                 colors = coresCampo()
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        TituloCampo("Custo de crédito (por renovação)")
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = creditos,
+            onValueChange = { creditos = somenteDigitos(it).take(9) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("0", fontSize = 13.sp) },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.Toll,
+                    contentDescription = null,
+                    tint = Color(0xFF0EA5E9),
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            singleLine = true,
+            shape = FormaMedia,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = coresCampo()
+        )
+        Text(
+            "Créditos consumidos do painel a cada renovação.",
+            modifier = Modifier.padding(top = 5.dp),
+            fontSize = 10.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (saldoPainelAtual != null) {
+            val saldoDepois = saldoPainelAtual - creditosPreview
+            Text(
+                if (creditosPreview > 0)
+                    "Saldo de $painelAtual: $saldoPainelAtual créditos → após renovar: $saldoDepois"
+                else
+                    "Saldo de $painelAtual: $saldoPainelAtual créditos",
+                modifier = Modifier.padding(top = 3.dp),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (saldoDepois < 0) corAtraso() else MaterialTheme.colorScheme.primary
+            )
+            if (creditosPreview > 0 && saldoDepois < 0) {
+                Text(
+                    "O saldo ficará negativo. Adicione créditos no relatório.",
+                    modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = corAtraso()
+                )
+            }
+        } else {
+            Text(
+                "Selecione um painel para ver o saldo de créditos.",
+                modifier = Modifier.padding(top = 3.dp),
+                fontSize = 10.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 

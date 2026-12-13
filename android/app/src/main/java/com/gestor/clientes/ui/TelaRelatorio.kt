@@ -75,6 +75,7 @@ import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.Custo
 import com.gestor.clientes.data.PagamentoComCliente
 import com.gestor.clientes.data.Repositorio
+import com.gestor.clientes.data.SaldoCredito
 import com.gestor.clientes.util.formatarData
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarValorEntrada
@@ -102,6 +103,32 @@ fun TelaRelatorio(
     var refreshKey by remember { mutableStateOf(0) }
     val pagamentos = remember(refreshKey) { repositorio.listarTodosPagamentos() }
     val custos = remember(refreshKey) { repositorio.listarCustos() }
+    val saldosCreditos = remember(refreshKey) { repositorio.listarSaldosCreditos() }
+    val paineisCreditos = remember(saldosCreditos) {
+        val extras = saldosCreditos
+            .map { it.painel }
+            .filter { it.isNotBlank() && PAINEIS_CUSTO.none { p -> p.equals(it, ignoreCase = true) } }
+            .distinct()
+            .sorted()
+        (PAINEIS_CUSTO + extras).map { nome ->
+            val saldo = saldosCreditos.firstOrNull { it.painel.equals(nome, ignoreCase = true) }
+            SaldoCredito(
+                painel = nome,
+                adquiridos = saldo?.adquiridos ?: 0,
+                consumidos = saldo?.consumidos ?: 0
+            )
+        }
+    }
+    val opcoesPainelCusto = remember(saldosCreditos) {
+        val extras = saldosCreditos
+            .map { it.painel }
+            .filter { it.isNotBlank() && PAINEIS_CUSTO.none { p -> p.equals(it, ignoreCase = true) } }
+            .distinct()
+            .sorted()
+        PAINEIS_CUSTO + extras + "Personalizado"
+    }
+    fun saldoDoPainel(nome: String): Int =
+        saldosCreditos.firstOrNull { it.painel.equals(nome, ignoreCase = true) }?.saldo ?: 0
 
     var aba by rememberSaveable { mutableStateOf("mensal") }
     var anoAnual by rememberSaveable { mutableStateOf(hoje.year) }
@@ -409,6 +436,95 @@ fun TelaRelatorio(
                         Spacer(Modifier.width(4.dp))
                         Text("Adicionar", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaGrande,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 1.dp
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Star,
+                            contentDescription = null,
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "CRÉDITOS POR PAINEL",
+                            modifier = Modifier.weight(1f),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.4.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${paineisCreditos.sumOf { it.saldo }} disponíveis",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    paineisCreditos.forEachIndexed { index, item ->
+                        if (index > 0) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outline)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    item.painel,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    "${item.adquiridos} adquiridos · ${item.consumidos} consumidos",
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                item.saldo.toString(),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (item.saldo < 0) corAtraso()
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                "créd.",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(
+                        "Recargas somam créditos ao painel; cada renovação consome o custo de crédito do cliente.",
+                        modifier = Modifier.padding(top = 4.dp),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -762,7 +878,7 @@ fun TelaRelatorio(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    (PAINEIS_CUSTO + "Personalizado").forEach { opcao ->
+                    opcoesPainelCusto.forEach { opcao ->
                         val ativo = custoPainelOpcao == opcao
                         Surface(
                             modifier = Modifier
@@ -807,19 +923,26 @@ fun TelaRelatorio(
                         )
                     )
                 }
+                val painelEscolhido = if (custoPainelOpcao == "Personalizado")
+                    custoPainelCustom.trim() else custoPainelOpcao
+                val creditosInformados = custoCreditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val saldoAtual = if (painelEscolhido.isBlank()) 0 else saldoDoPainel(painelEscolhido)
                 Text(
-                    if (custoPainelOpcao.isBlank()) {
-                        "Opcional — toque em um painel para vincular o custo."
-                    } else {
-                        "Painel selecionado: " + (
-                            if (custoPainelOpcao == "Personalizado")
-                                custoPainelCustom.ifBlank { "Personalizado" }
-                            else custoPainelOpcao
-                        )
+                    when {
+                        custoPainelOpcao == "Personalizado" && painelEscolhido.isBlank() ->
+                            "Informe o nome do painel para ver o saldo de créditos."
+                        painelEscolhido.isBlank() ->
+                            "Opcional — toque em um painel para vincular o custo."
+                        creditosInformados > 0 ->
+                            "Saldo de $painelEscolhido: $saldoAtual créditos → após esta recarga: ${saldoAtual + creditosInformados}"
+                        else ->
+                            "Saldo de $painelEscolhido: $saldoAtual créditos"
                     },
                     modifier = Modifier.padding(top = 5.dp),
                     fontSize = 10.5.sp,
-                    color = if (custoPainelOpcao.isBlank())
+                    fontWeight = if (painelEscolhido.isBlank()) FontWeight.Normal
+                    else FontWeight.SemiBold,
+                    color = if (painelEscolhido.isBlank())
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.primary
                 )

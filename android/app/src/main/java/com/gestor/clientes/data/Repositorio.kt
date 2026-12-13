@@ -30,6 +30,7 @@ class Repositorio(context: Context) {
             put("periodo", cliente.periodoMeses)
             put("painel", cliente.painel)
             put("pontos", cliente.pontos)
+            put("creditos", cliente.creditos)
             put("observacoes", cliente.observacoes)
             put("status_modo", cliente.statusModo)
             put("criado_em", cliente.criadoEm.toString())
@@ -104,6 +105,43 @@ class Repositorio(context: Context) {
         db.delete("custos", "id = ?", arrayOf(id.toString()))
     }
 
+    fun listarSaldosCreditos(): List<SaldoCredito> {
+        val adquiridos = mutableMapOf<String, Int>()
+        db.query(
+            "custos", arrayOf("painel", "creditos"),
+            "painel <> '' AND creditos > 0", null, "painel", null, null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val painel = c.getString(0)?.trim().orEmpty()
+                if (painel.isNotEmpty()) {
+                    adquiridos[painel] = (adquiridos[painel] ?: 0) + c.getInt(1)
+                }
+            }
+        }
+        val consumidos = mutableMapOf<String, Int>()
+        db.query(
+            "consumos_creditos", arrayOf("painel", "creditos"),
+            "painel <> '' AND creditos > 0", null, "painel", null, null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val painel = c.getString(0)?.trim().orEmpty()
+                if (painel.isNotEmpty()) {
+                    consumidos[painel] = (consumidos[painel] ?: 0) + c.getInt(1)
+                }
+            }
+        }
+        val paineis = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
+        paineis.addAll(adquiridos.keys)
+        paineis.addAll(consumidos.keys)
+        return paineis.map { painel ->
+            SaldoCredito(
+                painel = painel,
+                adquiridos = adquiridos[painel] ?: 0,
+                consumidos = consumidos[painel] ?: 0
+            )
+        }
+    }
+
     fun registrarPagamento(
         clienteId: Long,
         dataPagamento: LocalDate,
@@ -115,13 +153,17 @@ class Repositorio(context: Context) {
         try {
             var vencimento = LocalDate.now()
             var periodo = 1
+            var painel = ""
+            var creditosCliente = 0
             banco.query(
-                "clientes", arrayOf("vencimento", "periodo"), "id = ?",
+                "clientes", arrayOf("vencimento", "periodo", "painel", "creditos"), "id = ?",
                 arrayOf(clienteId.toString()), null, null, null
             ).use { c ->
                 if (c.moveToFirst()) {
                     vencimento = LocalDate.parse(c.getString(0))
                     periodo = c.getInt(1).coerceAtLeast(1)
+                    painel = c.getString(2)?.trim().orEmpty()
+                    creditosCliente = c.getInt(3)
                 }
             }
 
@@ -131,6 +173,15 @@ class Repositorio(context: Context) {
                 put("valor", valorCentavos)
                 put("desconto", descontoCentavos)
             })
+
+            if (painel.isNotEmpty() && creditosCliente > 0) {
+                banco.insert("consumos_creditos", null, ContentValues().apply {
+                    put("cliente_id", clienteId)
+                    put("painel", painel)
+                    put("creditos", creditosCliente)
+                    put("data", dataPagamento.toString())
+                })
+            }
 
             banco.update(
                 "clientes",
@@ -155,6 +206,7 @@ class Repositorio(context: Context) {
         periodoMeses = c.getInt(c.getColumnIndexOrThrow("periodo")).coerceAtLeast(1),
         painel = c.getString(c.getColumnIndexOrThrow("painel")) ?: "",
         pontos = c.getInt(c.getColumnIndexOrThrow("pontos")),
+        creditos = c.getInt(c.getColumnIndexOrThrow("creditos")),
         observacoes = c.getString(c.getColumnIndexOrThrow("observacoes")) ?: "",
         statusModo = c.getString(c.getColumnIndexOrThrow("status_modo")) ?: "auto",
         criadoEm = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("criado_em")))
