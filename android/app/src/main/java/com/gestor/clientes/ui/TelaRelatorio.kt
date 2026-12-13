@@ -754,29 +754,6 @@ fun TelaRelatorio(
                 )
 
                 Spacer(Modifier.height(14.dp))
-                TituloCampo("Data")
-                Spacer(Modifier.height(6.dp))
-                CampoData(data = custoData, onClick = { mostrarDatePicker = true })
-
-                Spacer(Modifier.height(14.dp))
-                TituloCampo("Descrição (opcional)")
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(
-                    value = custoDescricao,
-                    onValueChange = { custoDescricao = it.take(60) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Ex.: recarga de créditos", fontSize = 13.sp) },
-                    singleLine = true,
-                    shape = FormaMedia,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Verde,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                )
-
-                Spacer(Modifier.height(14.dp))
                 TituloCampo("Painel")
                 Spacer(Modifier.height(6.dp))
                 Row(
@@ -830,6 +807,45 @@ fun TelaRelatorio(
                         )
                     )
                 }
+                Text(
+                    if (custoPainelOpcao.isBlank()) {
+                        "Opcional — toque em um painel para vincular o custo."
+                    } else {
+                        "Painel selecionado: " + (
+                            if (custoPainelOpcao == "Personalizado")
+                                custoPainelCustom.ifBlank { "Personalizado" }
+                            else custoPainelOpcao
+                        )
+                    },
+                    modifier = Modifier.padding(top = 5.dp),
+                    fontSize = 10.5.sp,
+                    color = if (custoPainelOpcao.isBlank())
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Data")
+                Spacer(Modifier.height(6.dp))
+                CampoData(data = custoData, onClick = { mostrarDatePicker = true })
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Descrição (opcional)")
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = custoDescricao,
+                    onValueChange = { custoDescricao = it.take(60) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Ex.: recarga de créditos", fontSize = 13.sp) },
+                    singleLine = true,
+                    shape = FormaMedia,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Verde,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
 
                 if (custoErro != null) {
                     Spacer(Modifier.height(10.dp))
