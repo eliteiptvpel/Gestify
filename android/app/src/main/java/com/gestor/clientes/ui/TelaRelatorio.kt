@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -131,6 +132,8 @@ fun TelaRelatorio(
         saldosCreditos.firstOrNull { it.painel.equals(nome, ignoreCase = true) }?.saldo ?: 0
 
     var aba by rememberSaveable { mutableStateOf("mensal") }
+    var diaDiarioEpoch by rememberSaveable { mutableStateOf(hoje.toEpochDay()) }
+    val diaDiario = LocalDate.ofEpochDay(diaDiarioEpoch)
     var anoAnual by rememberSaveable { mutableStateOf(hoje.year) }
     var compMesA by rememberSaveable { mutableStateOf(hoje.monthValue) }
     var compAnoA by rememberSaveable { mutableStateOf(hoje.year) }
@@ -156,14 +159,14 @@ fun TelaRelatorio(
         Toast.makeText(contexto, mensagem, Toast.LENGTH_SHORT).show()
     }
 
-    fun abrirCusto() {
+    fun abrirCusto(dataPadrao: LocalDate? = null) {
         custoValor = TextFieldValue("")
         custoDescricao = ""
         custoCreditos = ""
         custoPainelOpcao = ""
         custoPainelCustom = ""
         custoErro = null
-        custoData = if (hoje.year == ano && hoje.monthValue == mes) hoje
+        custoData = dataPadrao ?: if (hoje.year == ano && hoje.monthValue == mes) hoje
         else LocalDate.of(ano, mes, 1)
         mostrarCusto = true
     }
@@ -249,6 +252,7 @@ fun TelaRelatorio(
             Segmentado(
                 opcoes = listOf(
                     "mensal" to "Mensal",
+                    "diario" to "Diário",
                     "anual" to "Anual",
                     "comparar" to "Comparar"
                 ),
@@ -744,6 +748,17 @@ fun TelaRelatorio(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
                 }
+                "diario" -> ConteudoDiario(
+                    dia = diaDiario,
+                    hoje = hoje,
+                    onDiaAnterior = { diaDiarioEpoch -= 1 },
+                    onProximoDia = { diaDiarioEpoch += 1 },
+                    onIrHoje = { diaDiarioEpoch = hoje.toEpochDay() },
+                    pagamentos = pagamentos,
+                    custos = custos,
+                    onAdicionarCusto = { abrirCusto(diaDiario) },
+                    onExcluirCusto = { custoParaExcluir = it }
+                )
                 "anual" -> ConteudoAnual(
                     ano = anoAnual,
                     onAnoAnterior = { anoAnual -= 1 },
@@ -1046,6 +1061,344 @@ fun TelaRelatorio(
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+}
+
+@Composable
+private fun ConteudoDiario(
+    dia: LocalDate,
+    hoje: LocalDate,
+    onDiaAnterior: () -> Unit,
+    onProximoDia: () -> Unit,
+    onIrHoje: () -> Unit,
+    pagamentos: List<PagamentoComCliente>,
+    custos: List<Custo>,
+    onAdicionarCusto: () -> Unit,
+    onExcluirCusto: (Custo) -> Unit
+) {
+    val recebimentosDia = pagamentos
+        .filter { it.pagamento.data == dia }
+        .sortedByDescending { it.pagamento.id }
+    val recebidoDia = recebimentosDia.sumOf { it.pagamento.valorCentavos }
+    val custosDia = custos
+        .filter { it.data == dia }
+        .sortedByDescending { it.id }
+    val despesaDia = custosDia.sumOf { it.valorCentavos }
+    val liquidoDia = recebidoDia - despesaDia
+    val ehHoje = dia == hoje
+
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onDiaAnterior) {
+                Icon(
+                    Icons.Outlined.ChevronLeft,
+                    contentDescription = "Dia anterior",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    formatarData(dia),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (ehHoje) {
+                    Text(
+                        "Hoje",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = corSucesso()
+                    )
+                }
+            }
+            IconButton(onClick = onProximoDia) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = "Próximo dia",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (!ehHoje) {
+            TextButton(
+                onClick = onIrHoje,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Ir para hoje", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaGrande,
+            color = VerdeProfundo
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.CalendarMonth,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        if (ehHoje) "RECEBIDO HOJE" else "RECEBIDO NO DIA",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp,
+                        color = Color.White.copy(alpha = 0.72f)
+                    )
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    formatarMoeda(recebidoDia),
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.8).sp,
+                    color = Color.White
+                )
+                Text(
+                    "${recebimentosDia.size} " +
+                        if (recebimentosDia.size == 1) "pagamento no dia"
+                        else "pagamentos no dia",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.65f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ResumoValor(
+                rotulo = "Despesa do dia",
+                valor = despesaDia,
+                sufixo = "custos do dia",
+                cor = corAtraso(),
+                modifier = Modifier.weight(1f)
+            )
+            ResultadoValor(
+                rotulo = "Líquido do dia",
+                valor = liquidoDia,
+                descricao = "recebido − despesas",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Recebimentos do dia",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${recebimentosDia.size} " +
+                    if (recebimentosDia.size == 1) "pagamento" else "pagamentos",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (recebimentosDia.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    "Nenhum pagamento neste dia.",
+                    modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    recebimentosDia.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Avatar(item.cliente.nome, tamanho = 32.dp, fonte = 10.5.sp)
+                            Spacer(Modifier.width(9.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    item.cliente.nome,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    formatarData(item.pagamento.data) +
+                                        if (item.pagamento.descontoCentavos > 0)
+                                            " · desconto ${formatarMoeda(item.pagamento.descontoCentavos)}"
+                                        else "",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                formatarMoeda(item.pagamento.valorCentavos),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Despesas do dia",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(
+                onClick = onAdicionarCusto,
+                modifier = Modifier.height(32.dp),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = 10.dp, vertical = 0.dp
+                )
+            ) {
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Adicionar", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (custosDia.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Text(
+                    "Nenhuma despesa neste dia.",
+                    modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    custosDia.forEach { custo ->
+                        val detalhe = buildList {
+                            add(formatarData(custo.data))
+                            if (custo.painel.isNotBlank()) add(custo.painel)
+                            if (custo.creditos > 0) add("${custo.creditos} créditos")
+                        }.joinToString(" · ")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    custo.descricao.ifBlank { "Custo de recarga" },
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    detalhe,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                formatarMoeda(custo.valorCentavos),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            IconButton(
+                                onClick = { onExcluirCusto(custo) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = "Excluir despesa",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Os valores do dia já entram no mensal e no anual. Líquido do dia = recebido − despesas.",
+            fontSize = 9.5.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

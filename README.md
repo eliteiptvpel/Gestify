@@ -12,10 +12,12 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
 - Planos **mensal, bimestral, trimestral, semestral, anual ou personalizado**
 - Painel com **total a receber hoje** (soma dos vencimentos do dia) e valor em atraso
+- **Botão Hoje** entre os indicadores e filtro rápido para mostrar somente os vencimentos do dia
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
 - **Registro de pagamento** com desconto, histórico e avanço automático do vencimento
 - Tela de detalhes do cliente com histórico completo
 - **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual e possível líquido do mês
+- **Relatório diário**: recebido no dia, despesas do dia, líquido do dia e lista de pagamentos e despesas da data escolhida
 - **Relatório anual** com possível no ano e líquido até a data atual
 - **Comparação entre dois meses** com os principais valores
 - **Custos de recargas** lançáveis por mês, com **painel** (Spark, Supercine, Fast, Upplay ou personalizado) e **quantidade de créditos adquiridos**
@@ -31,7 +33,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.0.0.8.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.0.0.9.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

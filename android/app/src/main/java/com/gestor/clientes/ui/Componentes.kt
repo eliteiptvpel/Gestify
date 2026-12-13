@@ -174,17 +174,28 @@ fun StatCard(
     icone: ImageVector,
     corIcone: Color,
     fundoIcone: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selecionado: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
+    val base = if (onClick != null) {
+        modifier
+            .clip(FormaGrande)
+            .clickable(onClick = onClick)
+    } else modifier
     Surface(
-        modifier = modifier.height(96.dp),
+        modifier = base.height(96.dp),
         shape = FormaGrande,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = if (selecionado) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            if (selecionado) 1.5.dp else 1.dp,
+            if (selecionado) Verde else MaterialTheme.colorScheme.outline
+        ),
         shadowElevation = 2.dp
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
