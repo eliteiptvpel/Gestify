@@ -916,7 +916,7 @@
     </button>
     <div class="contact-picker" id="contactPicker" hidden>
       <div class="cp-cap">Simulação — no app abre a agenda do celular</div>
-      <button type="button" class="cp-item" data-name="Lucas Ferreira" data-phone="11955554444"><span class="cp-av">LF</span><span><strong>Lucas Ferreira</strong><small>(11) 95555-4444</small></span></button>
+      <button type="button" class="cp-item" data-name="Lucas Ferreira" data-phone="5553984747919"><span class="cp-av">LF</span><span><strong>Lucas Ferreira</strong><small>+55 (53) 98474-7919</small></span></button>
       <button type="button" class="cp-item" data-name="Patrícia Nunes" data-phone="21944443333"><span class="cp-av">PN</span><span><strong>Patrícia Nunes</strong><small>(21) 94444-3333</small></span></button>
       <button type="button" class="cp-item" data-name="Diego Rocha" data-phone="31933332222"><span class="cp-av">DR</span><span><strong>Diego Rocha</strong><small>(31) 93333-2222</small></span></button>
     </div>
@@ -1151,7 +1151,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.0</div>
+  <div class="set-version">Gestify · versão 1.0.1</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1706,16 +1706,49 @@
 
   function formatPhone(v){
     const d = digitsOf(v);
-    if(d.length === 11) return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
-    if(d.length === 10) return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
-    if(d.length > 6) return "("+d.slice(0,2)+") "+d.slice(2,Math.min(7,d.length))+"-"+d.slice(Math.min(7,d.length));
-    if(d.length > 2) return "("+d.slice(0,2)+") "+d.slice(2);
-    if(d.length > 0) return "("+d;
+    const internacional = d.length >= 12 && d.startsWith("55");
+    const nacional = internacional ? d.slice(2) : d;
+    const prefixo = internacional ? "+55 " : "";
+    if(nacional.length === 11) return prefixo+"("+nacional.slice(0,2)+") "+nacional.slice(2,7)+"-"+nacional.slice(7);
+    if(nacional.length === 10) return prefixo+"("+nacional.slice(0,2)+") "+nacional.slice(2,6)+"-"+nacional.slice(6);
+    if(nacional.length > 7) return prefixo+"("+nacional.slice(0,2)+") "+nacional.slice(2,7)+"-"+nacional.slice(7);
+    if(nacional.length > 2) return prefixo+"("+nacional.slice(0,2)+") "+nacional.slice(2);
+    if(nacional.length > 0) return prefixo+"("+nacional;
     return "";
   }
+  function normalizarTelefone(v){
+    let d = digitsOf(v);
+    if(d.length === 14 && d.startsWith("0")) d = d.slice(1);
+    if(d.startsWith("0") && (d.length === 11 || d.length === 12)) d = d.slice(1);
+    if(d.length >= 12 && d.startsWith("55")) return d;
+    if(d.length === 10 || d.length === 11) return "55" + d;
+    return d;
+  }
   function maskPhoneInput(){
-    const d = digitsOf(whatsInput.value).slice(0,11);
-    whatsInput.value = formatPhone(d);
+    const el = whatsInput;
+    const raw = el.value;
+    const cursor = el.selectionStart == null ? raw.length : el.selectionStart;
+    const antes = digitsOf(raw.slice(0, cursor)).length;
+    const d = digitsOf(raw).slice(0,13);
+    const formatted = formatPhone(d);
+    el.value = formatted;
+    let pos = formatted.length;
+    if(antes === 0){
+      pos = formatted.startsWith("+55 ") ? 4 : 0;
+    }else{
+      let cont = 0;
+      for(let i = 0; i < formatted.length; i++){
+        if(/\d/.test(formatted[i])){
+          cont++;
+          if(cont === antes){
+            pos = i + 1;
+            while(pos < formatted.length && !/\d/.test(formatted[pos])) pos++;
+            break;
+          }
+        }
+      }
+    }
+    el.setSelectionRange(pos, pos);
   }
   function initialsOf(name){
     const parts = String(name||"").trim().split(/\s+/).filter(Boolean);
@@ -1953,9 +1986,9 @@
     const st = statusOf(c);
     const stLabel = st === "vencido" ? "Vencido" : "Ativo";
     const [c1,c2] = paletteOf(c.nome);
-    const wa = digitsOf(c.whatsapp);
+    const wa = normalizarTelefone(c.whatsapp);
     const firstName = c.nome.trim().split(/\s+/)[0];
-    const waLink = "https://wa.me/55"+wa+"?text="+encodeURIComponent(waMessageFor(c));
+    const waLink = "https://wa.me/"+wa+"?text="+encodeURIComponent(waMessageFor(c));
     const planTag = (Number(c.periodoMeses)||1) > 1
       ? ' <span class="plan-tag" title="Plano '+planLabel(c.periodoMeses)+'">'+(Number(c.periodoMeses)||1)+'m</span>'
       : "";
@@ -2089,7 +2122,7 @@
     bulkSub.textContent = (st === "vencido" ? "Em atraso" : "Ativo") + " · vence " + formatDate(c.vencimento);
     const msg = waMessageFor(c);
     bulkMessage.textContent = msg;
-    bulkOpenWa.href = "https://wa.me/55"+digitsOf(c.whatsapp)+"?text="+encodeURIComponent(msg);
+    bulkOpenWa.href = "https://wa.me/"+normalizarTelefone(c.whatsapp)+"?text="+encodeURIComponent(msg);
     bulkNext.textContent = idx === n-1 ? "Concluir" : "Próximo cliente";
     bulkSheet.scrollTop = 0;
   }
@@ -2215,7 +2248,7 @@
     $("#sheetTitle").textContent = client ? "Editar cliente" : "Novo cliente";
     if(client){
       nomeInput.value = client.nome;
-      whatsInput.value = formatPhone(client.whatsapp);
+      whatsInput.value = formatPhone(normalizarTelefone(client.whatsapp));
       valorInput.value = moneyValue(client.valor);
       vencInput.value = client.vencimento;
       obsInput.value = client.obs || "";
@@ -2266,12 +2299,16 @@
     e.preventDefault();
     clearErrors();
     const nome = nomeInput.value.trim().replace(/\s+/g," ");
-    const wa = digitsOf(whatsInput.value);
+    const waDigitos = digitsOf(whatsInput.value);
+    const waNacional = (waDigitos.length >= 12 && waDigitos.startsWith("55"))
+      ? waDigitos.slice(2)
+      : waDigitos;
+    const whatsapp = normalizarTelefone(waDigitos);
     const cents = parseCents(valorInput.value);
     const venc = vencInput.value;
 
     if(nome.length < 2){ showError("Informe o nome do cliente.", nomeInput); return; }
-    if(wa.length < 10){ showError("Informe um WhatsApp válido com DDD.", whatsInput); return; }
+    if(waNacional.length < 10 || waNacional.length > 11){ showError("Informe um WhatsApp válido com DDD.", whatsInput); return; }
     if(cents <= 0){ showError("Informe o valor da mensalidade.", valorInput); return; }
     if(!venc){ showError("Escolha a data de vencimento.", vencInput); return; }
 
@@ -2291,7 +2328,7 @@
     if(state.editingId){
       const c = state.clients.find(x => x.id === state.editingId);
       if(c){
-        c.nome = nome; c.whatsapp = wa; c.valor = cents;
+        c.nome = nome; c.whatsapp = whatsapp; c.valor = cents;
         c.vencimento = venc; c.obs = obsInput.value.trim();
         c.periodoMeses = 1;
         c.painel = painel;
@@ -2304,7 +2341,7 @@
       toast("Cliente atualizado");
     }else{
       state.clients.push({
-        id: uid(), nome, whatsapp: wa, valor: cents, vencimento: venc,
+        id: uid(), nome, whatsapp, valor: cents, vencimento: venc,
         periodoMeses: 1,
         painel,
         pontos,
@@ -2359,9 +2396,9 @@
     const diff = daysUntil(c.vencimento);
     const manual = c.statusMode !== "auto";
     const [c1,c2] = paletteOf(c.nome);
-    const wa = digitsOf(c.whatsapp);
+    const wa = normalizarTelefone(c.whatsapp);
     const firstName = c.nome.trim().split(/\s+/)[0];
-    const waLink = "https://wa.me/55"+wa+"?text="+encodeURIComponent(waMessageFor(c));
+    const waLink = "https://wa.me/"+wa+"?text="+encodeURIComponent(waMessageFor(c));
 
     let rel, relClass;
     if(manual){ rel = "status manual"; relClass = st === "vencido" ? "late" : "ok"; }
@@ -3048,7 +3085,7 @@
     const item = e.target.closest(".cp-item");
     if(!item) return;
     nomeInput.value = item.dataset.name;
-    whatsInput.value = formatPhone(item.dataset.phone);
+    whatsInput.value = formatPhone(normalizarTelefone(item.dataset.phone));
     contactPicker.hidden = true;
     clearErrors();
     toast("Contato importado");
@@ -3197,7 +3234,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.0";
+      const atual = "1.0.1";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",

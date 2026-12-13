@@ -32,17 +32,33 @@ fun somenteDigitos(texto: String): String = texto.filter { it.isDigit() }
 
 fun formatarTelefone(valor: String): String {
     val d = somenteDigitos(valor)
-    return when {
-        d.length == 11 -> "(${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}"
-        d.length == 10 -> "(${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}"
-        d.length > 7 -> "(${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}"
-        d.length > 2 -> "(${d.substring(0, 2)}) ${d.substring(2)}"
-        d.isNotEmpty() -> "($d"
+    val internacional = d.length >= 12 && d.startsWith("55")
+    val nacional = if (internacional) d.substring(2) else d
+    val prefixo = if (internacional) "+55 " else ""
+    val corpo = when {
+        nacional.length == 11 -> "(${nacional.substring(0, 2)}) ${nacional.substring(2, 7)}-${nacional.substring(7)}"
+        nacional.length == 10 -> "(${nacional.substring(0, 2)}) ${nacional.substring(2, 6)}-${nacional.substring(6)}"
+        nacional.length > 7 -> "(${nacional.substring(0, 2)}) ${nacional.substring(2, 7)}-${nacional.substring(7)}"
+        nacional.length > 2 -> "(${nacional.substring(0, 2)}) ${nacional.substring(2)}"
+        nacional.isNotEmpty() -> "($nacional"
         else -> ""
+    }
+    return prefixo + corpo
+}
+
+fun normalizarTelefone(valor: String): String {
+    var d = somenteDigitos(valor)
+    if (d.length == 14 && d.startsWith("0")) d = d.drop(1)
+    if (d.startsWith("0") && (d.length == 11 || d.length == 12)) d = d.drop(1)
+    return when {
+        d.length >= 12 && d.startsWith("55") -> d
+        d.length == 10 || d.length == 11 -> "55$d"
+        else -> d
     }
 }
 
-fun mascararTelefone(entrada: String): String = formatarTelefone(somenteDigitos(entrada).take(11))
+fun mascararTelefone(entrada: String): String =
+    formatarTelefone(somenteDigitos(entrada).take(13))
 
 fun iniciaisDe(nome: String): String {
     val partes = nome.trim().split(Regex("\\s+")).filter { it.isNotBlank() }

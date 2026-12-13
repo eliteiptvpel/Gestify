@@ -68,6 +68,7 @@ import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.formatarValorEntrada
 import com.gestor.clientes.util.lerContatoDaAgenda
 import com.gestor.clientes.util.mascararTelefone
+import com.gestor.clientes.util.normalizarTelefone
 import com.gestor.clientes.util.parseCentavos
 import com.gestor.clientes.util.somenteDigitos
 import com.gestor.clientes.util.formatarData
@@ -89,7 +90,7 @@ fun FormularioCliente(
     val contexto = LocalContext.current
     var nome by remember(cliente?.id) { mutableStateOf(cliente?.nome ?: "") }
     var whats by remember(cliente?.id) {
-        val inicial = cliente?.let { formatarTelefone(it.whatsapp) } ?: ""
+        val inicial = cliente?.let { formatarTelefone(normalizarTelefone(it.whatsapp)) } ?: ""
         mutableStateOf(TextFieldValue(inicial, selection = TextRange(inicial.length)))
     }
     var valor by remember(cliente?.id) {
@@ -131,7 +132,7 @@ fun FormularioCliente(
             resultado.data?.data?.let { uri ->
                 lerContatoDaAgenda(contexto, uri)?.let { (nomeContato, telefone) ->
                     if (nomeContato.isNotBlank()) nome = nomeContato
-                    val telefoneFormatado = formatarTelefone(telefone)
+                    val telefoneFormatado = formatarTelefone(normalizarTelefone(telefone))
                     whats = TextFieldValue(
                         telefoneFormatado,
                         selection = TextRange(telefoneFormatado.length)
@@ -156,13 +157,15 @@ fun FormularioCliente(
         erro = null
         val nomeLimpo = nome.trim().replace(Regex("\\s+"), " ")
         val digitos = somenteDigitos(whats.text)
+        val nacional = if (digitos.length >= 12 && digitos.startsWith("55"))
+            digitos.substring(2) else digitos
         val cents = parseCentavos(valor.text)
 
         if (nomeLimpo.length < 2) {
             erro = "Informe o nome do cliente."
             return
         }
-        if (digitos.length < 10) {
+        if (nacional.length !in 10..11) {
             erro = "Informe um WhatsApp válido com DDD."
             return
         }
@@ -188,7 +191,7 @@ fun FormularioCliente(
             Cliente(
                 id = cliente?.id ?: 0L,
                 nome = nomeLimpo,
-                whatsapp = digitos,
+                whatsapp = normalizarTelefone(digitos),
                 vencimento = vencimento,
                 valorCentavos = cents,
                 periodoMeses = 1,
@@ -283,9 +286,7 @@ fun FormularioCliente(
             rotulo = "Número do WhatsApp",
             valor = whats,
             onValor = { novo ->
-                val digitos = somenteDigitos(novo.text).take(11)
-                val formatado = formatarTelefone(digitos)
-                whats = TextFieldValue(formatado, selection = TextRange(formatado.length))
+                whats = formatarTelefoneComCursor(novo)
             },
             placeholder = "(11) 98765-4321",
             keyboardType = KeyboardType.Phone,
@@ -609,6 +610,37 @@ fun FormularioCliente(
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
+}
+
+private fun formatarTelefoneComCursor(
+    valor: TextFieldValue,
+    maxDigitos: Int = 13
+): TextFieldValue {
+    val texto = valor.text
+    val cursor = valor.selection.end.coerceIn(0, texto.length)
+    val digitosAntes = somenteDigitos(texto.substring(0, cursor)).length
+    val digitos = somenteDigitos(texto).take(maxDigitos)
+    val formatado = formatarTelefone(digitos)
+    if (digitosAntes == 0) {
+        val inicio = if (formatado.startsWith("+55 ")) 4 else 0
+        return TextFieldValue(formatado, selection = TextRange(inicio))
+    }
+    var cont = 0
+    var pos = formatado.length
+    for (i in formatado.indices) {
+        if (formatado[i].isDigit()) {
+            cont++
+            if (cont == digitosAntes) {
+                pos = i + 1
+                while (pos < formatado.length && !formatado[pos].isDigit()) pos++
+                break
+            }
+        }
+    }
+    return TextFieldValue(
+        formatado,
+        selection = TextRange(pos.coerceIn(0, formatado.length))
+    )
 }
 
 @Composable
