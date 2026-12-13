@@ -99,21 +99,24 @@
   /* ---------- STATS / FINANCE ---------- */
   main{flex:1;padding-bottom:118px}
   .stats{
-    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
     margin:14px 16px 0;position:relative;z-index:2;
   }
   .stat{
-    background:var(--surface);border-radius:16px;padding:13px 14px 12px;
+    background:var(--surface);border-radius:16px;padding:11px 10px 10px;
     border:1px solid var(--line);box-shadow:var(--shadow);
     display:flex;flex-direction:column;gap:2px;
   }
-  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .stat-label{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
-  .stat-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+  .stat.today-action{cursor:pointer;transition:border-color .15s,background .15s}
+  .stat.today-action.is-active{border-color:var(--green-deep);background:var(--green-soft)}
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .stat-label{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;color:var(--muted)}
+  .stat-icon{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto}
   .stat-icon.ok{background:var(--green-soft);color:var(--green-dark)}
   .stat-icon.late{background:var(--pill-late-bg);color:var(--late-text)}
-  .stat-num{font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
-  .stat-sub{font-size:10.5px;color:var(--muted-2);font-weight:600}
+  .stat-icon.today{background:var(--surface-3);color:var(--amber-text)}
+  .stat-num{font-size:24px;font-weight:800;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat-sub{font-size:9.5px;color:var(--muted-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .finance{
     display:flex;align-items:center;gap:11px;margin:10px 16px 0;
@@ -326,6 +329,23 @@
   }
   html[data-theme="dark"] .toast{background:#E9F0F8;color:#0A111D}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- IN-APP DIALOG ---------- */
+  .modal-overlay{position:fixed;inset:0;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
+  .modal-overlay.show{opacity:1;pointer-events:auto}
+  .modal-card{
+    position:fixed;z-index:81;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);
+    width:min(360px,calc(100% - 32px));background:var(--surface);border:1px solid var(--line);
+    border-radius:18px;padding:18px;box-shadow:var(--shadow-strong);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  }
+  .modal-card.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .modal-card h3{margin:0 0 6px;font-size:15px;font-weight:800;color:var(--ink)}
+  .modal-card p{margin:0 0 12px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+  .modal-card .field{margin-bottom:4px}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .modal-actions .btn-primary,.modal-actions .btn-outline{width:auto;height:40px;padding:0 14px;font-size:11.5px;border-radius:11px}
+  .modal-actions .btn-primary.danger{background:var(--red);box-shadow:0 10px 24px -12px rgba(220,38,38,.55)}
 
   body.lock{overflow:hidden}
 
@@ -735,6 +755,16 @@
         <strong class="stat-num" id="statAtivos">0</strong>
         <span class="stat-sub">em dia</span>
       </article>
+      <article class="stat today-action" id="statHojeCard" role="button" tabindex="0" aria-pressed="false" aria-label="Mostrar somente os vencimentos de hoje">
+        <div class="stat-top">
+          <span class="stat-label">Hoje</span>
+          <span class="stat-icon today" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+          </span>
+        </div>
+        <strong class="stat-num" id="statHoje">0</strong>
+        <span class="stat-sub">vencem hoje</span>
+      </article>
       <article class="stat">
         <div class="stat-top">
           <span class="stat-label">Vencidos</span>
@@ -776,6 +806,7 @@
     <div class="chips" role="tablist" aria-label="Filtrar clientes">
       <button class="chip is-active" data-filter="todos" role="tab" aria-selected="true">Todos <span id="cTodos">0</span></button>
       <button class="chip" data-filter="ativo" role="tab" aria-selected="false">Ativos <span id="cAtivos">0</span></button>
+      <button class="chip" data-filter="hoje" role="tab" aria-selected="false">Hoje <span id="cHoje">0</span></button>
       <button class="chip" data-filter="vencido" role="tab" aria-selected="false">Vencidos <span id="cVencidos">0</span></button>
     </div>
 
@@ -1130,7 +1161,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.10</div>
+  <div class="set-version">Gestify · versão 0.0.11</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1469,6 +1500,21 @@
   </div>
 </section>
 
+<div class="modal-overlay" id="appDialogOverlay"></div>
+<div class="modal-card" id="appDialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-hidden="true">
+  <h3 id="appDialogTitle">Título</h3>
+  <p id="appDialogMessage"></p>
+  <div class="field" id="appDialogInputWrap" hidden>
+    <label for="appDialogInput" id="appDialogInputLabel">Valor</label>
+    <input id="appDialogInput" autocomplete="off">
+    <div class="hint" id="appDialogHint"></div>
+  </div>
+  <div class="modal-actions">
+    <button type="button" class="btn-outline" id="appDialogCancel">Cancelar</button>
+    <button type="button" class="btn-primary" id="appDialogConfirm">Confirmar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1559,6 +1605,18 @@
   const bulkSend = $("#bulkSend");
   const bulkDelete = $("#bulkDelete");
   const bulkCount = $("#bulkCount");
+  const appDialogOverlay = $("#appDialogOverlay");
+  const appDialog = $("#appDialog");
+  const appDialogTitle = $("#appDialogTitle");
+  const appDialogMessage = $("#appDialogMessage");
+  const appDialogInputWrap = $("#appDialogInputWrap");
+  const appDialogInputLabel = $("#appDialogInputLabel");
+  const appDialogInput = $("#appDialogInput");
+  const appDialogHint = $("#appDialogHint");
+  const appDialogCancel = $("#appDialogCancel");
+  const appDialogConfirm = $("#appDialogConfirm");
+  let dialogConfirmHandler = null;
+  let dialogCancelHandler = null;
 
   const palette = [
     ["#0E9F6E","#047857"], ["#3B82F6","#1D4ED8"], ["#8B5CF6","#6D28D9"],
@@ -1869,7 +1927,10 @@
     const late = all.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
 
     $("#statAtivos").textContent = ativos;
+    $("#statHoje").textContent = qtdHoje;
     $("#statVencidos").textContent = vencidos;
+    $("#statHojeCard").classList.toggle("is-active", state.filter === "hoje");
+    $("#statHojeCard").setAttribute("aria-pressed", state.filter === "hoje" ? "true" : "false");
     $("#finTotal").textContent = fmtBRL(totalHoje);
     $("#finHojeSub").textContent = qtdHoje === 0
       ? "Nenhum vencimento hoje"
@@ -1877,6 +1938,7 @@
     $("#finLate").textContent = fmtBRL(late);
     $("#cTodos").textContent = all.length;
     $("#cAtivos").textContent = ativos;
+    $("#cHoje").textContent = qtdHoje;
     $("#cVencidos").textContent = vencidos;
 
     document.querySelectorAll(".chip").forEach(chip => {
@@ -1895,7 +1957,8 @@
     const digitosQuery = digitsOf(q);
     let shown = all.filter(c => {
       const st = statusOf(c);
-      if(state.filter !== "todos" && state.filter !== st) return false;
+      if(state.filter === "hoje" && c.vencimento !== todayISO()) return false;
+      if(state.filter !== "todos" && state.filter !== "hoje" && state.filter !== st) return false;
       if(!q) return true;
       return c.nome.toLowerCase().includes(q) ||
         (digitosQuery.length > 0 && digitsOf(c.whatsapp).includes(digitosQuery));
@@ -2941,8 +3004,58 @@
     hint.style.color = "var(--ok-text)";
   }
 
+  function abrirDialogo(opcoes){
+    const o = opcoes || {};
+    appDialogTitle.textContent = o.title || "Aviso";
+    appDialogMessage.textContent = o.message || "";
+    appDialogMessage.hidden = !o.message;
+    appDialogInputWrap.hidden = !o.input;
+    appDialogInputLabel.textContent = o.inputLabel || "Valor";
+    appDialogInput.value = o.inputValue != null ? String(o.inputValue) : "";
+    appDialogInput.inputMode = o.inputMode || "text";
+    appDialogHint.textContent = o.hint || "";
+    appDialogHint.style.color = "";
+    appDialogConfirm.textContent = o.confirmLabel || "Confirmar";
+    appDialogConfirm.classList.toggle("danger", !!o.danger);
+    appDialogCancel.hidden = !!o.hideCancel;
+    appDialogCancel.textContent = o.cancelLabel || "Cancelar";
+    dialogConfirmHandler = o.onConfirm || null;
+    dialogCancelHandler = o.onCancel || null;
+    appDialogOverlay.classList.add("show");
+    appDialog.classList.add("open");
+    appDialog.setAttribute("aria-hidden","false");
+    updateLock();
+    if(o.input) setTimeout(() => { appDialogInput.focus({preventScroll:true}); appDialogInput.select(); }, 220);
+  }
+
+  function fecharDialogo(){
+    appDialogOverlay.classList.remove("show");
+    appDialog.classList.remove("open");
+    appDialog.setAttribute("aria-hidden","true");
+    dialogConfirmHandler = null;
+    dialogCancelHandler = null;
+    updateLock();
+  }
+
+  appDialogCancel.addEventListener("click", () => {
+    const cb = dialogCancelHandler;
+    fecharDialogo();
+    if(cb) cb();
+  });
+  appDialogConfirm.addEventListener("click", () => {
+    const cb = dialogConfirmHandler;
+    if(!cb){ fecharDialogo(); return; }
+    const manter = cb(appDialogInput.value);
+    if(manter !== false) fecharDialogo();
+  });
+  appDialogOverlay.addEventListener("click", () => {
+    const cb = dialogCancelHandler;
+    fecharDialogo();
+    if(cb) cb();
+  });
+
   function updateLock(){
-    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open");
+    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open") || appDialog.classList.contains("open");
     document.body.classList.toggle("lock", any);
   }
 
@@ -3007,6 +3120,19 @@
       state.filter = chip.dataset.filter;
       render();
     });
+  });
+
+  const statHojeCard = $("#statHojeCard");
+  function toggleHojeFilter(){
+    state.filter = state.filter === "hoje" ? "todos" : "hoje";
+    render();
+  }
+  statHojeCard.addEventListener("click", toggleHojeFilter);
+  statHojeCard.addEventListener("keydown", (e) => {
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      toggleHojeFilter();
+    }
   });
 
   const sortBtn = $("#sortBtn");
@@ -3091,15 +3217,22 @@
     const ids = Array.from(state.selected);
     if(ids.length === 0) return;
     const msg = ids.length === 1
-      ? "Excluir 1 cliente selecionado? O cadastro e o histórico serão removidos."
-      : "Excluir " + ids.length + " clientes selecionados? Os cadastros e históricos serão removidos.";
-    if(!confirm(msg)) return;
-    state.clients = state.clients.filter(c => !state.selected.has(c.id));
-    state.consumos = state.consumos.filter(c => !state.selected.has(c.clienteId));
-    save();
-    saveConsumos();
-    exitSelection();
-    toast("Clientes excluídos");
+      ? "1 cliente e todo o seu histórico serão removidos. Esta ação não pode ser desfeita."
+      : ids.length + " clientes e todo o histórico deles serão removidos. Esta ação não pode ser desfeita.";
+    abrirDialogo({
+      title: "Excluir selecionados?",
+      message: msg,
+      confirmLabel: "Excluir",
+      danger: true,
+      onConfirm: () => {
+        state.clients = state.clients.filter(c => !state.selected.has(c.id));
+        state.consumos = state.consumos.filter(c => !state.selected.has(c.clienteId));
+        save();
+        saveConsumos();
+        exitSelection();
+        toast("Clientes excluídos");
+      }
+    });
   });
   $("#bulkStart").addEventListener("click", startBulk);
   bulkNext.addEventListener("click", bulkNextClient);
@@ -3117,15 +3250,32 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "0.0.10";
+      const atual = "0.0.11";
       if(compararVersoes(remota, atual) > 0){
-        const abrir = confirm("Nova versão disponível: " + remota + ". Você está na " + atual + ". Deseja abrir a página de atualização?");
-        if(abrir) window.open(data.html_url || "https://github.com/eliteiptvpel/Gestify/releases/latest", "_blank", "noopener");
+        abrirDialogo({
+          title: "Nova versão disponível",
+          message: "A versão " + remota + " está disponível. Você está na " + atual + ".",
+          confirmLabel: "Abrir atualização",
+          cancelLabel: "Agora não",
+          onConfirm: () => {
+            window.open(data.html_url || "https://github.com/eliteiptvpel/Gestify/releases/latest", "_blank", "noopener");
+          }
+        });
       }else{
-        alert("Você já está na versão mais recente (" + atual + ").");
+        abrirDialogo({
+          title: "Tudo atualizado",
+          message: "Você já está na versão mais recente (" + atual + ").",
+          confirmLabel: "OK",
+          hideCancel: true
+        });
       }
     }catch(e){
-      alert("Não foi possível verificar agora. Confira sua conexão com a internet.");
+      abrirDialogo({
+        title: "Não foi possível verificar",
+        message: "Confira sua conexão com a internet e tente novamente.",
+        confirmLabel: "OK",
+        hideCancel: true
+      });
     }
   });
   $("#finReport").addEventListener("click", openReportPage);
@@ -3147,17 +3297,28 @@
     if(!btn) return;
     const painel = btn.dataset.editPainel;
     const atual = saldoPainel(painel).saldo;
-    const entrada = prompt("Novo saldo de créditos do painel " + painel + ":", String(atual));
-    if(entrada === null) return;
-    const limpo = String(entrada).replace(/[^\d-]/g, "");
-    const novo = Number(limpo);
-    if(!limpo || !Number.isFinite(novo)){
-      toast("Informe um número válido");
-      return;
-    }
-    const delta = ajustarSaldoPainel(painel, novo);
-    renderReportPage();
-    toast(delta === 0 ? "Saldo mantido" : "Saldo de " + painel + " atualizado");
+    abrirDialogo({
+      title: "Editar créditos",
+      message: "Painel " + painel + " · saldo atual " + atual + " créditos.",
+      input: true,
+      inputLabel: "Novo saldo (créditos)",
+      inputValue: atual,
+      inputMode: "text",
+      hint: "Use sinal negativo se necessário. O ajuste fica registrado no histórico.",
+      confirmLabel: "Salvar",
+      onConfirm: (valor) => {
+        const limpo = String(valor).replace(/[^\d-]/g, "");
+        const novo = Number(limpo);
+        if(!limpo || !Number.isFinite(novo)){
+          appDialogHint.textContent = "Informe um número válido.";
+          appDialogHint.style.color = "var(--late-text)";
+          return false;
+        }
+        const delta = ajustarSaldoPainel(painel, novo);
+        renderReportPage();
+        toast(delta === 0 ? "Saldo mantido" : "Saldo de " + painel + " atualizado");
+      }
+    });
   });
   $("#rpCompAPrev").addEventListener("click", () => shiftComp("A", -1));
   $("#rpCompANext").addEventListener("click", () => shiftComp("A", 1));
@@ -3212,7 +3373,8 @@
 
   document.addEventListener("keydown", (e) => {
     if(e.key !== "Escape") return;
-    if(costSheet.classList.contains("open")) fecharCusto();
+    if(appDialog.classList.contains("open")) fecharDialogo();
+    else if(costSheet.classList.contains("open")) fecharCusto();
     else if(reportPage.classList.contains("open")) closeReportPage();
     else if(bulkSheet.classList.contains("open")) closeBulk();
     else if(paySheet.classList.contains("open")) closePay();

@@ -194,7 +194,10 @@ fun TelaPrincipal(
             Spacer(Modifier.height(14.dp))
             StatsRow(
                     ativos = ativos,
-                    vencidos = vencidos
+                    hoje = vencendoHoje.size,
+                    vencidos = vencidos,
+                    filtroHoje = filtro == "hoje",
+                    onHoje = { filtro = if (filtro == "hoje") "todos" else "hoje" }
                 )
                 Spacer(Modifier.height(12.dp))
                 CartaoFinanceiro(
@@ -220,6 +223,7 @@ fun TelaPrincipal(
                 ) {
                     ChipFiltro("Todos", clientes.size, filtro == "todos") { filtro = "todos" }
                     ChipFiltro("Ativos", ativos, filtro == "ativo") { filtro = "ativo" }
+                    ChipFiltro("Hoje", vencendoHoje.size, filtro == "hoje") { filtro = "hoje" }
                     ChipFiltro("Vencidos", vencidos, filtro == "vencido") { filtro = "vencido" }
                 }
 
@@ -372,7 +376,13 @@ private fun HeaderIconButton(
 }
 
 @Composable
-private fun StatsRow(ativos: Int, vencidos: Int) {
+private fun StatsRow(
+    ativos: Int,
+    hoje: Int,
+    vencidos: Int,
+    filtroHoje: Boolean,
+    onHoje: () -> Unit
+) {
     val (okTexto, okFundo) = coresStatus("ativo")
     val (lateTexto, lateFundo) = coresStatus("vencido")
     Row(
@@ -380,7 +390,7 @@ private fun StatsRow(ativos: Int, vencidos: Int) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(96.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         StatCard(
             rotulo = "Ativos",
@@ -390,6 +400,17 @@ private fun StatsRow(ativos: Int, vencidos: Int) {
             corIcone = okTexto,
             fundoIcone = okFundo,
             modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            rotulo = "Hoje",
+            numero = hoje,
+            subtitulo = "vencem hoje",
+            icone = Icons.Outlined.CalendarMonth,
+            corIcone = MaterialTheme.colorScheme.tertiary,
+            fundoIcone = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.weight(1f),
+            selecionado = filtroHoje,
+            onClick = onHoje
         )
         StatCard(
             rotulo = "Vencidos",
