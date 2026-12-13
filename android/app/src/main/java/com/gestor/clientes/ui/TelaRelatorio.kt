@@ -164,6 +164,8 @@ fun TelaRelatorio(
     var adqEdicao by remember { mutableStateOf("") }
     var consEdicao by remember { mutableStateOf("") }
     var saldoEdicao by remember { mutableStateOf("") }
+    var ajustesSaldoBase by remember { mutableStateOf(0) }
+    var saldoManual by remember { mutableStateOf(false) }
     var erroSaldoEdicao by remember { mutableStateOf<String?>(null) }
 
     fun aviso(mensagem: String) {
@@ -739,7 +741,9 @@ fun TelaRelatorio(
                         painelEdicao = item.painel
                         adqEdicao = item.adquiridos.toString()
                         consEdicao = item.consumidos.toString()
-                        saldoEdicao = ""
+                        saldoEdicao = item.saldo.toString()
+                        ajustesSaldoBase = item.ajustes
+                        saldoManual = false
                         erroSaldoEdicao = null
                     },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
@@ -1072,6 +1076,11 @@ fun TelaRelatorio(
                         onValueChange = { novo ->
                             adqEdicao = somenteDigitos(novo).take(9)
                             erroSaldoEdicao = null
+                            if (!saldoManual) {
+                                val adq = adqEdicao.toIntOrNull() ?: 0
+                                val cons = consEdicao.toIntOrNull() ?: 0
+                                saldoEdicao = (adq + ajustesSaldoBase - cons).toString()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Créditos adquiridos", fontSize = 11.sp) },
@@ -1091,6 +1100,11 @@ fun TelaRelatorio(
                         onValueChange = { novo ->
                             consEdicao = somenteDigitos(novo).take(9)
                             erroSaldoEdicao = null
+                            if (!saldoManual) {
+                                val adq = adqEdicao.toIntOrNull() ?: 0
+                                val cons = consEdicao.toIntOrNull() ?: 0
+                                saldoEdicao = (adq + ajustesSaldoBase - cons).toString()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Créditos consumidos", fontSize = 11.sp) },
@@ -1112,12 +1126,12 @@ fun TelaRelatorio(
                                 (novo.isEmpty() || novo == "-" || novo.matches(Regex("-?\\d+")))
                             ) {
                                 saldoEdicao = novo
+                                saldoManual = true
                                 erroSaldoEdicao = null
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Saldo (opcional)", fontSize = 11.sp) },
-                        placeholder = { Text("Calculado por adquiridos − consumidos", fontSize = 10.sp) },
+                        label = { Text("Saldo atual (créditos)", fontSize = 11.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         singleLine = true,
                         shape = FormaMedia,
@@ -1129,12 +1143,28 @@ fun TelaRelatorio(
                         )
                     )
                     Text(
-                        "Editar adquiridos ou consumidos recalcula o saldo. Preencha o saldo só se quiser forçar um valor final.",
+                        "O saldo é recalculado ao alterar adquiridos ou consumidos. Edite o saldo para forçar um valor final.",
                         modifier = Modifier.padding(top = 5.dp),
                         fontSize = 9.5.sp,
                         lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (saldoManual) {
+                        TextButton(
+                            onClick = {
+                                val adq = adqEdicao.toIntOrNull() ?: 0
+                                val cons = consEdicao.toIntOrNull() ?: 0
+                                saldoEdicao = (adq + ajustesSaldoBase - cons).toString()
+                                saldoManual = false
+                            }
+                        ) {
+                            Text(
+                                "Recalcular saldo",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                     if (erroSaldoEdicao != null) {
                         Text(
                             erroSaldoEdicao!!,
@@ -1152,23 +1182,27 @@ fun TelaRelatorio(
                         val adq = adqEdicao.toIntOrNull()
                         val cons = consEdicao.toIntOrNull()
                         val saldoTexto = saldoEdicao.trim()
-                        val saldo = if (saldoTexto.isEmpty()) null else saldoTexto.toIntOrNull()
                         if (adq == null || cons == null || adq < 0 || cons < 0) {
                             erroSaldoEdicao = "Informe adquiridos e consumidos válidos."
-                        } else if (saldoTexto.isNotEmpty() && saldo == null) {
-                            erroSaldoEdicao = "Informe um saldo válido."
                         } else {
-                            val d1 = repositorio.ajustarCreditosAdquiridos(painel, adq, diaDiario)
-                            val d2 = repositorio.ajustarCreditosConsumidos(painel, cons, diaDiario)
-                            val d3 = if (saldo != null) {
-                                repositorio.ajustarSaldoCreditos(painel, saldo, diaDiario)
-                            } else 0
-                            painelEdicao = null
-                            refreshKey += 1
-                            aviso(
-                                if (d1 == 0 && d2 == 0 && d3 == 0) "Créditos mantidos"
-                                else "Créditos de $painel atualizados"
-                            )
+                            val saldoFinal = if (saldoTexto.isEmpty()) {
+                                adq + ajustesSaldoBase - cons
+                            } else {
+                                saldoTexto.toIntOrNull()
+                            }
+                            if (saldoFinal == null) {
+                                erroSaldoEdicao = "Informe um saldo válido."
+                            } else {
+                                val d1 = repositorio.ajustarCreditosAdquiridos(painel, adq, diaDiario)
+                                val d2 = repositorio.ajustarCreditosConsumidos(painel, cons, diaDiario)
+                                val d3 = repositorio.ajustarSaldoCreditos(painel, saldoFinal, diaDiario)
+                                painelEdicao = null
+                                refreshKey += 1
+                                aviso(
+                                    if (d1 == 0 && d2 == 0 && d3 == 0) "Créditos mantidos"
+                                    else "Créditos de $painel atualizados"
+                                )
+                            }
                         }
                     }
                 ) {

@@ -348,6 +348,7 @@
   .modal-actions .btn-primary.danger{background:var(--red);box-shadow:0 10px 24px -12px rgba(220,38,38,.55)}
   #creditOverlay{z-index:82}
   #creditDialog{z-index:83}
+  .credit-recalc{border:0;background:transparent;color:var(--ok-text);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;padding:4px 0 0}
 
   body.lock{overflow:hidden}
 
@@ -1153,7 +1154,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.2</div>
+  <div class="set-version">Gestify · versão 1.0.3</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1520,9 +1521,10 @@
     <input id="creditCons" inputmode="numeric" autocomplete="off">
   </div>
   <div class="field">
-    <label for="creditSaldo">Saldo (opcional)</label>
-    <input id="creditSaldo" inputmode="text" autocomplete="off" placeholder="Calculado por adquiridos − consumidos">
-    <div class="hint">Preencha só se quiser forçar um saldo final. Pode usar sinal negativo.</div>
+    <label for="creditSaldo">Saldo atual (créditos)</label>
+    <input id="creditSaldo" inputmode="text" autocomplete="off">
+    <div class="hint">O saldo é recalculado ao alterar adquiridos/consumidos. Edite para forçar um valor final.</div>
+    <button type="button" class="credit-recalc" id="creditRecalc">Recalcular saldo</button>
   </div>
   <div class="modal-actions">
     <button type="button" class="btn-outline" id="creditCancel">Cancelar</button>
@@ -1636,9 +1638,12 @@
   const creditAdq = $("#creditAdq");
   const creditCons = $("#creditCons");
   const creditSaldo = $("#creditSaldo");
+  const creditRecalc = $("#creditRecalc");
   const creditCancel = $("#creditCancel");
   const creditSave = $("#creditSave");
   let creditPainelAtual = "";
+  let creditAjustesBase = 0;
+  let creditSaldoManual = false;
 
   const palette = [
     ["#0E9F6E","#047857"], ["#3B82F6","#1D4ED8"], ["#8B5CF6","#6D28D9"],
@@ -3133,13 +3138,22 @@
     if(cb) cb();
   });
 
+  function recalcularSaldoCreditos(){
+    const adq = Number(digitsOf(creditAdq.value)) || 0;
+    const cons = Number(digitsOf(creditCons.value)) || 0;
+    creditSaldo.value = String(adq + creditAjustesBase - cons);
+    creditSaldoManual = false;
+  }
+
   function abrirEdicaoCreditos(painel){
     const s = saldoPainel(painel);
     creditPainelAtual = painel;
     creditDialogMessage.textContent = "Painel " + painel + " · saldo atual " + s.saldo + " créditos.";
     creditAdq.value = String(s.adquiridos);
     creditCons.value = String(s.consumidos);
-    creditSaldo.value = "";
+    creditSaldo.value = String(s.saldo);
+    creditAjustesBase = s.ajustes;
+    creditSaldoManual = false;
     creditOverlay.classList.add("show");
     creditDialog.classList.add("open");
     creditDialog.setAttribute("aria-hidden","false");
@@ -3156,24 +3170,38 @@
 
   creditCancel.addEventListener("click", fecharEdicaoCreditos);
   creditOverlay.addEventListener("click", fecharEdicaoCreditos);
+  creditRecalc.addEventListener("click", recalcularSaldoCreditos);
+  creditAdq.addEventListener("input", () => {
+    creditAdq.value = digitsOf(creditAdq.value).slice(0, 9);
+    if(!creditSaldoManual) recalcularSaldoCreditos();
+  });
+  creditCons.addEventListener("input", () => {
+    creditCons.value = digitsOf(creditCons.value).slice(0, 9);
+    if(!creditSaldoManual) recalcularSaldoCreditos();
+  });
+  creditSaldo.addEventListener("input", () => {
+    creditSaldoManual = true;
+  });
   creditSave.addEventListener("click", () => {
     const adq = Number(digitsOf(creditAdq.value));
     const cons = Number(digitsOf(creditCons.value));
     const saldoTexto = String(creditSaldo.value).trim();
     const saldoLimpo = String(creditSaldo.value).replace(/[^\d-]/g, "");
-    const saldo = saldoTexto === "" ? null : Number(saldoLimpo);
+    const saldoFinal = saldoTexto === ""
+      ? adq + creditAjustesBase - cons
+      : Number(saldoLimpo);
     if(!Number.isFinite(adq) || adq < 0 || !Number.isFinite(cons) || cons < 0){
       toast("Informe adquiridos e consumidos válidos");
       return;
     }
-    if(saldoTexto !== "" && (!saldoLimpo || !Number.isFinite(saldo))){
+    if(!Number.isFinite(saldoFinal)){
       toast("Informe um saldo válido");
       return;
     }
     const painel = creditPainelAtual;
     const d1 = ajustarCreditosAdquiridos(painel, adq);
     const d2 = ajustarCreditosConsumidos(painel, cons);
-    const d3 = saldo !== null ? ajustarSaldoPainel(painel, saldo) : 0;
+    const d3 = ajustarSaldoPainel(painel, saldoFinal);
     fecharEdicaoCreditos();
     renderReportPage();
     toast(
@@ -3378,7 +3406,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.2";
+      const atual = "1.0.3";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
