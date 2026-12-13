@@ -1,0 +1,1264 @@
+package com.gestor.clientes.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gestor.clientes.data.Cliente
+import com.gestor.clientes.data.Custo
+import com.gestor.clientes.data.PagamentoComCliente
+import com.gestor.clientes.data.Repositorio
+import com.gestor.clientes.util.formatarData
+import com.gestor.clientes.util.formatarMoeda
+import com.gestor.clientes.util.formatarValorEntrada
+import com.gestor.clientes.util.parseCentavos
+import com.gestor.clientes.util.rotuloMesAno
+import com.gestor.clientes.util.somenteDigitos
+import com.gestor.clientes.util.statusEfetivo
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TelaRelatorio(
+    clientes: List<Cliente>,
+    repositorio: Repositorio,
+    onVoltar: () -> Unit
+) {
+    val contexto = LocalContext.current
+    val hoje = LocalDate.now()
+    var mes by rememberSaveable { mutableStateOf(hoje.monthValue) }
+    var ano by rememberSaveable { mutableStateOf(hoje.year) }
+    var refreshKey by remember { mutableStateOf(0) }
+    val pagamentos = remember(refreshKey) { repositorio.listarTodosPagamentos() }
+    val custos = remember(refreshKey) { repositorio.listarCustos() }
+
+    var aba by rememberSaveable { mutableStateOf("mensal") }
+    var anoAnual by rememberSaveable { mutableStateOf(hoje.year) }
+    var compMesA by rememberSaveable { mutableStateOf(hoje.monthValue) }
+    var compAnoA by rememberSaveable { mutableStateOf(hoje.year) }
+    var compMesB by rememberSaveable {
+        mutableStateOf(if (hoje.monthValue == 1) 12 else hoje.monthValue - 1)
+    }
+    var compAnoB by rememberSaveable {
+        mutableStateOf(if (hoje.monthValue == 1) hoje.year - 1 else hoje.year)
+    }
+
+    var mostrarCusto by remember { mutableStateOf(false) }
+    var custoParaExcluir by remember { mutableStateOf<Custo?>(null) }
+    var custoValor by remember { mutableStateOf(TextFieldValue("")) }
+    var custoData by remember { mutableStateOf(hoje) }
+    var custoDescricao by remember { mutableStateOf("") }
+    var custoErro by remember { mutableStateOf<String?>(null) }
+    var mostrarDatePicker by remember { mutableStateOf(false) }
+
+    fun aviso(mensagem: String) {
+        Toast.makeText(contexto, mensagem, Toast.LENGTH_SHORT).show()
+    }
+
+    fun abrirCusto() {
+        custoValor = TextFieldValue("")
+        custoDescricao = ""
+        custoErro = null
+        custoData = if (hoje.year == ano && hoje.monthValue == mes) hoje
+        else LocalDate.of(ano, mes, 1)
+        mostrarCusto = true
+    }
+
+    fun salvarCusto() {
+        custoErro = null
+        val cents = parseCentavos(custoValor.text)
+        if (cents <= 0L) {
+            custoErro = "Informe o valor investido."
+            return
+        }
+        repositorio.adicionarCusto(
+            Custo(
+                data = custoData,
+                valorCentavos = cents,
+                descricao = custoDescricao.trim()
+            )
+        )
+        mes = custoData.monthValue
+        ano = custoData.year
+        refreshKey += 1
+        mostrarCusto = false
+        aviso("Custo adicionado")
+    }
+
+    val aReceberMes = clientes
+        .filter { it.vencimento.year == ano && it.vencimento.monthValue == mes }
+        .sumOf { it.valorCentavos }
+    val recebimentosDoMes = pagamentos.filter {
+        it.pagamento.data.year == ano &&
+            it.pagamento.data.monthValue == mes &&
+            !it.pagamento.data.isAfter(hoje)
+    }
+    val recebidoMes = recebimentosDoMes.sumOf { it.pagamento.valorCentavos }
+    val atrasoHoje = clientes
+        .filter { statusEfetivo(it, hoje) == "vencido" }
+        .sumOf { it.valorCentavos }
+    val custosDoMes = custos
+        .filter { it.data.year == ano && it.data.monthValue == mes }
+        .sortedByDescending { it.data }
+    val custoMes = custosDoMes.sumOf { it.valorCentavos }
+    val liquidoAtual = recebidoMes - custoMes
+    val liquidoPossivel = recebidoMes + aReceberMes + atrasoHoje - custoMes
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 16.dp, top = 13.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onVoltar) {
+                Icon(
+                    Icons.Outlined.ArrowBack,
+                    contentDescription = "Voltar",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                "Relatório",
+                modifier = Modifier.weight(1f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+            Segmentado(
+                opcoes = listOf(
+                    "mensal" to "Mensal",
+                    "anual" to "Anual",
+                    "comparar" to "Comparar"
+                ),
+                selecionado = aba,
+                onSelecionar = { aba = it }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp)
+        ) {
+            when (aba) {
+                "mensal" -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        if (mes == 1) { mes = 12; ano -= 1 } else mes -= 1
+                    }
+                ) {
+                    Icon(
+                        Icons.Outlined.ChevronLeft,
+                        contentDescription = "Mês anterior",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    rotuloMesAno(mes, ano),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(
+                    onClick = {
+                        if (mes == 12) { mes = 1; ano += 1 } else mes += 1
+                    }
+                ) {
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = "Próximo mês",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaGrande,
+                color = VerdeProfundo
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.75f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            "TOTAL A RECEBER NO MÊS",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.5.sp,
+                            color = Color.White.copy(alpha = 0.72f)
+                        )
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        formatarMoeda(aReceberMes),
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.8).sp,
+                        color = Color.White
+                    )
+                    Text(
+                        "Vencimentos do mês selecionado",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.65f)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ResumoValor(
+                    rotulo = "Recebido até hoje",
+                    valor = recebidoMes,
+                    sufixo = "no mês",
+                    cor = corSucesso(),
+                    modifier = Modifier.weight(1f)
+                )
+                ResumoValor(
+                    rotulo = "Em atraso",
+                    valor = atrasoHoje,
+                    sufixo = "hoje",
+                    cor = corAtraso(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaGrande,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shadowElevation = 1.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(35.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.TrendingUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "CUSTO DE RECARGAS",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.4.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            formatarMoeda(custoMes),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "Investido no mês",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { abrirCusto() },
+                        modifier = Modifier.height(34.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 10.dp, vertical = 0.dp
+                        )
+                    ) {
+                        Icon(
+                            Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Adicionar", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Resultado do mês",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ResultadoValor(
+                    rotulo = "Líquido atual",
+                    valor = liquidoAtual,
+                    descricao = "Recebido − custos",
+                    modifier = Modifier.weight(1f)
+                )
+                ResultadoValor(
+                    rotulo = "Possível líquido do mês",
+                    valor = liquidoPossivel,
+                    descricao = "Recebido + a receber + atrasos − custos",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Custos de recargas",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${custosDoMes.size} ${if (custosDoMes.size == 1) "lançamento" else "lançamentos"}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+
+            if (custosDoMes.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FormaMedia,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Text(
+                        "Nenhum custo lançado neste mês.",
+                        modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FormaMedia,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        custosDoMes.forEach { custo ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        custo.descricao.ifBlank { "Custo de recarga" },
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        formatarData(custo.data),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    formatarMoeda(custo.valorCentavos),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                IconButton(
+                                    onClick = { custoParaExcluir = custo },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Delete,
+                                        contentDescription = "Excluir custo",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Recebimentos do mês",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${recebimentosDoMes.size} ${if (recebimentosDoMes.size == 1) "pagamento" else "pagamentos"}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+
+            if (recebimentosDoMes.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FormaMedia,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Text(
+                        "Nenhum pagamento em ${rotuloMesAno(mes, ano).lowercase()}.",
+                        modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FormaMedia,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        recebimentosDoMes.forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Avatar(item.cliente.nome, tamanho = 32.dp, fonte = 10.5.sp)
+                                Spacer(Modifier.width(9.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        item.cliente.nome,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        formatarData(item.pagamento.data) +
+                                            if (item.pagamento.descontoCentavos > 0)
+                                                " · desconto ${formatarMoeda(item.pagamento.descontoCentavos)}"
+                                            else "",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    formatarMoeda(item.pagamento.valorCentavos),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "O líquido atual usa o recebido no mês menos os custos. O possível líquido considera também os vencimentos do mês e os atrasos, sem garantia de recebimento.",
+                fontSize = 9.5.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+                }
+                "anual" -> ConteudoAnual(
+                    ano = anoAnual,
+                    onAnoAnterior = { anoAnual -= 1 },
+                    onProximoAno = { anoAnual += 1 },
+                    clientes = clientes,
+                    pagamentos = pagamentos,
+                    custos = custos,
+                    hoje = hoje
+                )
+                else -> ConteudoComparacao(
+                    mesA = compMesA,
+                    anoA = compAnoA,
+                    mesB = compMesB,
+                    anoB = compAnoB,
+                    onAnteriorA = {
+                        if (compMesA == 1) { compMesA = 12; compAnoA -= 1 } else compMesA -= 1
+                    },
+                    onProximoA = {
+                        if (compMesA == 12) { compMesA = 1; compAnoA += 1 } else compMesA += 1
+                    },
+                    onAnteriorB = {
+                        if (compMesB == 1) { compMesB = 12; compAnoB -= 1 } else compMesB -= 1
+                    },
+                    onProximoB = {
+                        if (compMesB == 12) { compMesB = 1; compAnoB += 1 } else compMesB += 1
+                    },
+                    clientes = clientes,
+                    pagamentos = pagamentos,
+                    custos = custos,
+                    hoje = hoje
+                )
+            }
+        }
+    }
+
+    if (mostrarCusto) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { mostrarCusto = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            dragHandle = { BottomSheetDefaults.DragHandle() }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+            ) {
+                CabecalhoFolha("Adicionar custo", { mostrarCusto = false })
+                Text(
+                    "Valor investido em recargas neste mês.",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Valor investido")
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = custoValor,
+                    onValueChange = { novo ->
+                        val digitos = somenteDigitos(novo.text).take(9)
+                        val formatado = formatarValorEntrada(digitos)
+                        custoValor = TextFieldValue(
+                            formatado,
+                            selection = TextRange(formatado.length)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("0,00", fontSize = 13.sp) },
+                    leadingIcon = {
+                        Text(
+                            "R$",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    singleLine = true,
+                    shape = FormaMedia,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Verde,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Data")
+                Spacer(Modifier.height(6.dp))
+                CampoData(data = custoData, onClick = { mostrarDatePicker = true })
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Descrição (opcional)")
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = custoDescricao,
+                    onValueChange = { custoDescricao = it.take(60) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Ex.: recarga de créditos", fontSize = 13.sp) },
+                    singleLine = true,
+                    shape = FormaMedia,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Verde,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+
+                if (custoErro != null) {
+                    Spacer(Modifier.height(10.dp))
+                    ErroTexto(custoErro!!)
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = { salvarCusto() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Salvar custo", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+
+    if (mostrarDatePicker) {
+        val estado = rememberDatePickerState(
+            initialSelectedDateMillis = custoData
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { mostrarDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    estado.selectedDateMillis?.let { millis ->
+                        custoData = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                    }
+                    mostrarDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            },
+            colors = DatePickerDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            DatePicker(state = estado)
+        }
+    }
+
+    custoParaExcluir?.let { custo ->
+        AlertDialog(
+            onDismissRequest = { custoParaExcluir = null },
+            title = { Text("Excluir custo?") },
+            text = {
+                Text(
+                    "${formatarMoeda(custo.valorCentavos)} de ${formatarData(custo.data)} serão removidos do relatório."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    repositorio.excluirCusto(custo.id)
+                    custoParaExcluir = null
+                    refreshKey += 1
+                    aviso("Custo excluído")
+                }) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { custoParaExcluir = null }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+}
+
+@Composable
+private fun ConteudoAnual(
+    ano: Int,
+    onAnoAnterior: () -> Unit,
+    onProximoAno: () -> Unit,
+    clientes: List<Cliente>,
+    pagamentos: List<PagamentoComCliente>,
+    custos: List<Custo>,
+    hoje: LocalDate
+) {
+    val recebidoAno = pagamentos
+        .filter { it.pagamento.data.year == ano && !it.pagamento.data.isAfter(hoje) }
+        .sumOf { it.pagamento.valorCentavos }
+    val aReceberAno = clientes
+        .filter { it.vencimento.year == ano }
+        .sumOf { it.valorCentavos }
+    val custosAno = custos
+        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
+        .sumOf { it.valorCentavos }
+    val atrasoAno = if (ano == hoje.year) {
+        clientes.filter { statusEfetivo(it, hoje) == "vencido" }
+            .sumOf { it.valorCentavos }
+    } else 0L
+    val liquidoAno = recebidoAno - custosAno
+    val possivelAno = recebidoAno + aReceberAno + atrasoAno - custosAno
+
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onAnoAnterior) {
+                Icon(
+                    Icons.Outlined.ChevronLeft,
+                    contentDescription = "Ano anterior",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                ano.toString(),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            IconButton(onClick = onProximoAno) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = "Próximo ano",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaGrande,
+            color = VerdeProfundo
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Text(
+                    "POSSÍVEL LÍQUIDO NO ANO",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp,
+                    color = Color.White.copy(alpha = 0.72f)
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    formatarMoeda(possivelAno),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.8).sp,
+                    color = if (possivelAno >= 0) Color.White else Color(0xFFFCA5A5)
+                )
+                Text(
+                    "Recebido + vencimentos do ano + atrasos − custos",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.65f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        ResultadoValor(
+            rotulo = "Líquido até hoje",
+            valor = liquidoAno,
+            descricao = "Recebido até hoje − custos",
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaMedia,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                LinhaResumo("Recebido até hoje", recebidoAno)
+                Divisor()
+                LinhaResumo("A receber no ano", aReceberAno)
+                Divisor()
+                LinhaResumo("Custos até hoje", custosAno)
+                if (ano == hoje.year) {
+                    Divisor()
+                    LinhaResumo("Em atraso hoje", atrasoAno)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "O possível no ano considera o recebido até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.",
+            fontSize = 9.5.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ConteudoComparacao(
+    mesA: Int,
+    anoA: Int,
+    mesB: Int,
+    anoB: Int,
+    onAnteriorA: () -> Unit,
+    onProximoA: () -> Unit,
+    onAnteriorB: () -> Unit,
+    onProximoB: () -> Unit,
+    clientes: List<Cliente>,
+    pagamentos: List<PagamentoComCliente>,
+    custos: List<Custo>,
+    hoje: LocalDate
+) {
+    fun totais(m: Int, a: Int): TotaisMes {
+        val aReceber = clientes
+            .filter { it.vencimento.year == a && it.vencimento.monthValue == m }
+            .sumOf { it.valorCentavos }
+        val recebido = pagamentos
+            .filter {
+                it.pagamento.data.year == a &&
+                    it.pagamento.data.monthValue == m &&
+                    !it.pagamento.data.isAfter(hoje)
+            }
+            .sumOf { it.pagamento.valorCentavos }
+        val custosMes = custos
+            .filter { it.data.year == a && it.data.monthValue == m }
+            .sumOf { it.valorCentavos }
+        return TotaisMes(
+            aReceber = aReceber,
+            recebido = recebido,
+            custos = custosMes,
+            liquido = recebido - custosMes,
+            possivel = recebido + aReceber - custosMes
+        )
+    }
+
+    val a = totais(mesA, anoA)
+    val b = totais(mesB, anoB)
+    val diferenca = a.liquido - b.liquido
+
+    Column {
+        Text(
+            "Comparar meses",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SeletorMesComparacao(
+                rotulo = "Mês A",
+                mes = mesA,
+                ano = anoA,
+                onAnterior = onAnteriorA,
+                onProximo = onProximoA,
+                modifier = Modifier.weight(1f)
+            )
+            SeletorMesComparacao(
+                rotulo = "Mês B",
+                mes = mesB,
+                ano = anoB,
+                onAnterior = onAnteriorB,
+                onProximo = onProximoB,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaGrande,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shadowElevation = 1.dp
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text("", modifier = Modifier.weight(1.15f))
+                    Text(
+                        "%02d/%d".format(mesA, anoA),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.End,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "%02d/%d".format(mesB, anoB),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.End,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Divisor()
+                LinhaComparacao("A receber", a.aReceber, b.aReceber)
+                LinhaComparacao("Recebido", a.recebido, b.recebido)
+                LinhaComparacao("Custos", a.custos, b.custos)
+                LinhaComparacao("Líquido", a.liquido, b.liquido)
+                LinhaComparacao("Possível", a.possivel, b.possivel)
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Diferença de líquido (A − B): ${formatarMoeda(diferenca)}",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (diferenca >= 0) corSucesso() else corAtraso()
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "O possível de cada mês é recebido + a receber − custos; não inclui atrasos.",
+            fontSize = 9.5.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SeletorMesComparacao(
+    rotulo: String,
+    mes: Int,
+    ano: Int,
+    onAnterior: () -> Unit,
+    onProximo: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = FormaMedia,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp)) {
+            Text(
+                rotulo,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onAnterior,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.ChevronLeft,
+                        contentDescription = "Mês anterior",
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    "%02d/%d".format(mes, ano),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(
+                    onClick = onProximo,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = "Próximo mês",
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinhaResumo(rotulo: String, valor: Long) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            rotulo,
+            modifier = Modifier.weight(1f),
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            formatarMoeda(valor),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun LinhaComparacao(rotulo: String, valorA: Long, valorB: Long) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            rotulo,
+            modifier = Modifier.weight(1.15f),
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            formatarMoeda(valorA),
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            formatarMoeda(valorB),
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun Divisor() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outline)
+    )
+}
+
+private data class TotaisMes(
+    val aReceber: Long,
+    val recebido: Long,
+    val custos: Long,
+    val liquido: Long,
+    val possivel: Long
+)
+
+@Composable
+private fun ResumoValor(
+    rotulo: String,
+    valor: Long,
+    sufixo: String,
+    cor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = FormaGrande,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp)) {
+            Text(
+                rotulo.uppercase(),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.4.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                formatarMoeda(valor),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = cor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                sufixo,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultadoValor(
+    rotulo: String,
+    valor: Long,
+    descricao: String,
+    modifier: Modifier = Modifier
+) {
+    val cor = if (valor >= 0) corSucesso() else corAtraso()
+    Surface(
+        modifier = modifier,
+        shape = FormaGrande,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp)) {
+            Text(
+                rotulo.uppercase(),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.4.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                formatarMoeda(valor),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = cor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                descricao,
+                fontSize = 9.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

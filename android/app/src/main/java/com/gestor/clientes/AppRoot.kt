@@ -35,23 +35,23 @@ import com.gestor.clientes.notifications.permissaoNotificacaoConcedida
 import com.gestor.clientes.ui.FolhaAjustes
 import com.gestor.clientes.ui.FolhaEnvioMassa
 import com.gestor.clientes.ui.FolhaPagamento
-import com.gestor.clientes.ui.FolhaRelatorio
 import com.gestor.clientes.ui.FormularioCliente
 import com.gestor.clientes.ui.GestorTheme
 import com.gestor.clientes.ui.TelaDetalhe
 import com.gestor.clientes.ui.TelaPrincipal
+import com.gestor.clientes.ui.TelaRelatorio
 import com.gestor.clientes.util.abrirWhatsApp
 import com.gestor.clientes.util.mensagemWhatsApp
 
 private sealed interface Tela {
     data object Principal : Tela
     data class Detalhe(val id: Long) : Tela
+    data object Relatorio : Tela
 }
 
 private sealed interface Folha {
     data class Formulario(val cliente: Cliente?) : Folha
     data class Pagamento(val cliente: Cliente) : Folha
-    data object Relatorio : Folha
     data object Ajustes : Folha
     data object EnvioMassa : Folha
 }
@@ -120,10 +120,11 @@ fun AppRoot() {
         }
     }
 
-    BackHandler(enabled = folha != null || tela is Tela.Detalhe || modoSelecao) {
+    BackHandler(enabled = folha != null || tela is Tela.Detalhe || tela is Tela.Relatorio || modoSelecao) {
         when {
             folha != null -> folha = null
             tela is Tela.Detalhe -> tela = Tela.Principal
+            tela is Tela.Relatorio -> tela = Tela.Principal
             modoSelecao -> {
                 modoSelecao = false
                 selecionados = emptySet()
@@ -148,7 +149,7 @@ fun AppRoot() {
                             prefs.tema = tema
                         },
                         onAjustes = { folha = Folha.Ajustes },
-                        onRelatorio = { folha = Folha.Relatorio },
+                        onRelatorio = { tela = Tela.Relatorio },
                         onNovoCliente = { folha = Folha.Formulario(null) },
                         onAbrirCliente = { id -> tela = Tela.Detalhe(id) },
                         onWhatsApp = { cliente ->
@@ -203,6 +204,14 @@ fun AppRoot() {
                         LaunchedEffect(atual.id) { tela = Tela.Principal }
                     }
                 }
+
+                is Tela.Relatorio -> {
+                    TelaRelatorio(
+                        clientes = clientes,
+                        repositorio = repositorio,
+                        onVoltar = { tela = Tela.Principal }
+                    )
+                }
             }
         }
 
@@ -250,12 +259,6 @@ fun AppRoot() {
                         onFechar = { folha = null }
                     )
 
-                    Folha.Relatorio -> FolhaRelatorio(
-                        clientes = clientes,
-                        repositorio = repositorio,
-                        onFechar = { folha = null }
-                    )
-
                     Folha.Ajustes -> FolhaAjustes(
                         prefs = prefs,
                         tema = tema,
@@ -278,7 +281,10 @@ fun AppRoot() {
                                 aviso("Lembretes desativados")
                             }
                         },
-                        onAbrirRelatorio = { folha = Folha.Relatorio },
+                        onAbrirRelatorio = {
+                            folha = null
+                            tela = Tela.Relatorio
+                        },
                         onFechar = { folha = null }
                     )
 

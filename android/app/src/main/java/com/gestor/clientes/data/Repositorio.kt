@@ -71,6 +71,35 @@ class Repositorio(context: Context) {
         return lista
     }
 
+    fun listarCustos(): List<Custo> {
+        val lista = mutableListOf<Custo>()
+        db.query("custos", null, null, null, null, null, "data DESC, id DESC").use { c ->
+            while (c.moveToNext()) {
+                lista.add(
+                    Custo(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        data = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("data"))),
+                        valorCentavos = c.getLong(c.getColumnIndexOrThrow("valor")),
+                        descricao = c.getString(c.getColumnIndexOrThrow("descricao")) ?: ""
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
+    fun adicionarCusto(custo: Custo): Long {
+        return db.insert("custos", null, ContentValues().apply {
+            put("data", custo.data.toString())
+            put("valor", custo.valorCentavos)
+            put("descricao", custo.descricao)
+        })
+    }
+
+    fun excluirCusto(id: Long) {
+        db.delete("custos", "id = ?", arrayOf(id.toString()))
+    }
+
     fun registrarPagamento(
         clienteId: Long,
         dataPagamento: LocalDate,

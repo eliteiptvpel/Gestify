@@ -28,3 +28,10 @@ data class PagamentoComCliente(
     val pagamento: Pagamento,
     val cliente: Cliente
 )
+
+data class Custo(
+    val id: Long = 0L,
+    val data: LocalDate,
+    val valorCentavos: Long,
+    val descricao: String = ""
+)

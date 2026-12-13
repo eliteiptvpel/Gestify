@@ -488,6 +488,101 @@
   .rep-item b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
   .rep-empty{text-align:center;padding:26px 10px;color:var(--muted-2);font-size:11.5px;font-weight:600}
 
+  .report-page{
+    position:fixed;z-index:35;top:0;bottom:0;left:50%;width:100%;max-width:460px;
+    background:var(--bg);display:flex;flex-direction:column;
+    transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform .28s cubic-bezier(.32,.72,0,1),opacity .22s,visibility .28s;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .report-page.open{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
+  .report-head{display:flex;align-items:center;gap:9px;padding:13px 14px 9px;background:var(--bg)}
+  .report-head h2{flex:1;margin:0;font-size:14px;font-weight:800;letter-spacing:-.1px}
+  .report-tabs{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-3);
+    border-radius:12px;padding:4px;margin:0 16px 10px;
+  }
+  .report-tab{
+    border:0;background:transparent;color:var(--muted);border-radius:9px;padding:8px 6px;
+    font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .report-tab.is-active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+  .report-scroll{flex:1;overflow-y:auto;padding:0 16px 30px}
+
+  .report-hero{
+    background:linear-gradient(135deg,#064E3B,#047857);color:#fff;border-radius:18px;
+    padding:16px 18px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow);
+  }
+  .report-hero span{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;font-weight:800;color:rgba(255,255,255,.72)}
+  .report-hero strong{font-size:28px;font-weight:800;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+  .report-hero small{font-size:10px;font-weight:500;color:rgba(255,255,255,.65)}
+
+  .report-net{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .report-net.one{grid-template-columns:1fr}
+  .net-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 13px;box-shadow:var(--shadow)}
+  .net-box span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
+  .net-box strong{display:block;font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+  .net-box strong.ok{color:var(--ok-text)}
+  .net-box strong.late{color:var(--late-text)}
+  .net-box small{display:block;font-size:9px;line-height:1.35;color:var(--muted-2);font-weight:600;margin-top:2px}
+
+  .report-cost{
+    display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;padding:12px 13px;box-shadow:var(--shadow);margin-top:8px;
+  }
+  .report-cost-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .report-cost-main span{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
+  .report-cost-main strong{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+  .report-cost-main small{font-size:9.5px;color:var(--muted-2);font-weight:600}
+  .btn-small{
+    height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--ink);font:inherit;font-size:10.5px;font-weight:800;
+    display:inline-flex;align-items:center;gap:4px;cursor:pointer;flex:0 0 auto;
+  }
+  .btn-small:hover{border-color:#34B58A;color:var(--ok-text)}
+
+  .report-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px}
+  .report-section-head h3{font-size:13px;font-weight:800;margin:0;letter-spacing:.1px}
+  .report-section-head span{font-size:10px;color:var(--muted-2);font-weight:600}
+
+  .cost-rows{display:flex;flex-direction:column;gap:6px}
+  .cost-row{
+    display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);
+    border-radius:12px;padding:9px 10px;
+  }
+  .cost-row .cost-ico{width:30px;height:30px;border-radius:9px;background:var(--green-soft);color:var(--ok-text);display:grid;place-items:center;flex:0 0 auto}
+  .cost-row .cost-main{flex:1;min-width:0}
+  .cost-row .cost-main strong{display:block;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cost-row .cost-main span{display:block;font-size:9.5px;color:var(--muted-2);font-weight:600;margin-top:1px}
+  .cost-row b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cost-row .cost-del{width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--muted-2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .cost-row .cost-del:hover{background:var(--danger-soft);color:var(--late-text)}
+
+  .annual-rows{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 13px;margin-top:10px}
+  .annual-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .annual-row:first-child{border-top:0}
+  .annual-row span{font-size:11px;color:var(--muted);font-weight:600}
+  .annual-row strong{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .compare-selectors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .compare-sel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px}
+  .compare-sel>span{display:block;text-align:center;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800;margin-bottom:2px}
+  .rep-month.compact{margin-bottom:0;gap:2px}
+  .rep-month.compact strong{font-size:12px}
+  .rep-month.compact .rep-nav{width:26px;height:26px;border:0;background:transparent}
+
+  .compare-table{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-top:10px}
+  .compare-row{display:flex;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+  .compare-row:first-child{border-top:0}
+  .compare-row span:first-child{flex:1.15;font-size:10.5px;color:var(--muted);font-weight:600}
+  .compare-row strong{flex:1;text-align:right;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .compare-row.head strong{font-size:9.5px;color:var(--muted-2)}
+  .compare-diff{font-size:11px;font-weight:800;margin:10px 0 0}
+  .compare-diff.ok{color:var(--ok-text)}
+  .compare-diff.late{color:var(--late-text)}
+
+  .report-note{font-size:9.5px;line-height:1.5;color:var(--muted-2);font-weight:600;margin:12px 0 0}
+
   .set-link{
     display:flex;align-items:center;gap:10px;padding:11px 0;border:0;border-top:1px solid var(--line);
     background:transparent;font:inherit;text-align:left;color:var(--ink);cursor:pointer;width:100%;
@@ -990,36 +1085,199 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.3</div>
+  <div class="set-version">Gestify · versão 0.0.4</div>
 </section>
 
 <!-- RELATÓRIO -->
-<div class="overlay" id="reportOverlay"></div>
-<section class="sheet" id="reportSheet" role="dialog" aria-modal="true" aria-labelledby="reportTitle" aria-hidden="true">
+<aside class="report-page" id="reportPage" aria-hidden="true" aria-label="Relatório">
+  <div class="report-head">
+    <button class="icon-btn" id="reportBack" aria-label="Voltar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2>Relatório</h2>
+  </div>
+
+  <div class="report-tabs" role="tablist" aria-label="Seções do relatório">
+    <button class="report-tab is-active" data-report-tab="mensal" role="tab" aria-selected="true">Mensal</button>
+    <button class="report-tab" data-report-tab="anual" role="tab" aria-selected="false">Anual</button>
+    <button class="report-tab" data-report-tab="comparar" role="tab" aria-selected="false">Comparar</button>
+  </div>
+
+  <div class="report-scroll" id="reportScroll">
+    <section id="reportMensal">
+      <div class="rep-month">
+        <button class="rep-nav" id="rpPrev" aria-label="Mês anterior">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <strong id="rpMonthLabel">Dezembro de 2026</strong>
+        <button class="rep-nav" id="rpNext" aria-label="Próximo mês">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="report-hero">
+        <span>Total a receber no mês</span>
+        <strong id="rpTotalReceber">R$ 0,00</strong>
+        <small>Vencimentos do mês</small>
+      </div>
+
+      <div class="rep-summary">
+        <div class="rep-box"><span>Recebido até hoje</span><strong id="rpRecebido">R$ 0,00</strong><small>no mês</small></div>
+        <div class="rep-box late"><span>Em atraso</span><strong id="rpAtraso">R$ 0,00</strong><small>hoje</small></div>
+      </div>
+
+      <div class="report-cost">
+        <div class="report-cost-main">
+          <span>Custo de recargas</span>
+          <strong id="rpCusto">R$ 0,00</strong>
+          <small>investido no mês</small>
+        </div>
+        <button class="btn-small" id="rpAddCusto">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Adicionar
+        </button>
+      </div>
+
+      <div class="report-net">
+        <div class="net-box">
+          <span>Líquido atual</span>
+          <strong id="rpLiquidoAtual">R$ 0,00</strong>
+          <small>recebido − custos</small>
+        </div>
+        <div class="net-box">
+          <span>Possível líquido do mês</span>
+          <strong id="rpLiquidoPossivel">R$ 0,00</strong>
+          <small>recebido + a receber + atrasos − custos</small>
+        </div>
+      </div>
+
+      <div class="report-section-head"><h3>Custos de recargas</h3><span id="rpCustosCount">0 lançamentos</span></div>
+      <div class="cost-rows" id="rpCustosList"></div>
+
+      <div class="report-section-head"><h3>Recebimentos do mês</h3><span id="rpRecebidosCount">0 pagamentos</span></div>
+      <div class="rep-list" id="rpRecebidosList"></div>
+
+      <p class="report-note">O líquido atual usa o recebido no mês menos os custos. O possível considera também os vencimentos do mês e os atrasos, sem garantia de recebimento.</p>
+    </section>
+
+    <section id="reportAnual" hidden>
+      <div class="rep-month">
+        <button class="rep-nav" id="rpAnoPrev" aria-label="Ano anterior">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <strong id="rpAnoLabel">2026</strong>
+        <button class="rep-nav" id="rpAnoNext" aria-label="Próximo ano">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="report-hero">
+        <span>Possível líquido no ano</span>
+        <strong id="rpAnoPossivel">R$ 0,00</strong>
+        <small>recebido + vencimentos + atrasos − custos</small>
+      </div>
+
+      <div class="report-net one">
+        <div class="net-box">
+          <span>Líquido até hoje</span>
+          <strong id="rpAnoLiquido">R$ 0,00</strong>
+          <small>recebido até hoje − custos</small>
+        </div>
+      </div>
+
+      <div class="annual-rows">
+        <div class="annual-row"><span>Recebido até hoje</span><strong id="rpAnoRecebido">R$ 0,00</strong></div>
+        <div class="annual-row"><span>A receber no ano</span><strong id="rpAnoReceber">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custos até hoje</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Em atraso hoje</span><strong id="rpAnoAtraso">R$ 0,00</strong></div>
+      </div>
+
+      <p class="report-note">O possível no ano considera o recebido até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.</p>
+    </section>
+
+    <section id="reportComparar" hidden>
+      <div class="report-section-head"><h3>Comparar meses</h3></div>
+
+      <div class="compare-selectors">
+        <div class="compare-sel">
+          <span>Mês A</span>
+          <div class="rep-month compact">
+            <button class="rep-nav" id="rpCompAPrev" aria-label="Mês anterior de A">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <strong id="rpCompALabel">12/2026</strong>
+            <button class="rep-nav" id="rpCompANext" aria-label="Próximo mês de A">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="compare-sel">
+          <span>Mês B</span>
+          <div class="rep-month compact">
+            <button class="rep-nav" id="rpCompBPrev" aria-label="Mês anterior de B">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <strong id="rpCompBLabel">11/2026</strong>
+            <button class="rep-nav" id="rpCompBNext" aria-label="Próximo mês de B">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="compare-table">
+        <div class="compare-row head"><span></span><strong id="rpCompAHead">12/2026</strong><strong id="rpCompBHead">11/2026</strong></div>
+        <div class="compare-row"><span>A receber</span><strong id="rpCompAReceberA">R$ 0,00</strong><strong id="rpCompAReceberB">R$ 0,00</strong></div>
+        <div class="compare-row"><span>Recebido</span><strong id="rpCompRecebidoA">R$ 0,00</strong><strong id="rpCompRecebidoB">R$ 0,00</strong></div>
+        <div class="compare-row"><span>Custos</span><strong id="rpCompCustoA">R$ 0,00</strong><strong id="rpCompCustoB">R$ 0,00</strong></div>
+        <div class="compare-row"><span>Líquido</span><strong id="rpCompLiquidoA">R$ 0,00</strong><strong id="rpCompLiquidoB">R$ 0,00</strong></div>
+        <div class="compare-row"><span>Possível</span><strong id="rpCompPossivelA">R$ 0,00</strong><strong id="rpCompPossivelB">R$ 0,00</strong></div>
+      </div>
+
+      <p class="compare-diff" id="rpCompDiff"></p>
+      <p class="report-note">O possível de cada mês é recebido + a receber − custos; não inclui atrasos.</p>
+    </section>
+  </div>
+</aside>
+
+<!-- CUSTO -->
+<div class="overlay" id="costOverlay"></div>
+<section class="sheet" id="costSheet" role="dialog" aria-modal="true" aria-labelledby="costTitle" aria-hidden="true">
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
-    <h2 id="reportTitle">Relatório de recebimentos</h2>
-    <button class="icon-btn" id="fecharReport" aria-label="Fechar">
+    <h2 id="costTitle">Adicionar custo</h2>
+    <button class="icon-btn" id="fecharCusto" aria-label="Fechar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
 
-  <div class="rep-month">
-    <button class="rep-nav" id="repPrev" aria-label="Mês anterior">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <strong id="repMonthLabel">Dezembro de 2026</strong>
-    <button class="rep-nav" id="repNext" aria-label="Próximo mês">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-    </button>
+  <div class="field">
+    <label for="costValor">Valor investido</label>
+    <div class="input-wrap">
+      <span class="money-prefix">R$</span>
+      <input id="costValor" inputmode="numeric" placeholder="0,00" autocomplete="off">
+    </div>
   </div>
 
-  <div class="rep-summary">
-    <div class="rep-box"><span>Recebido no mês</span><strong id="repTotal">R$ 0,00</strong><small id="repCount">0 pagamentos</small></div>
-    <div class="rep-box late"><span>Em atraso hoje</span><strong id="repLate">R$ 0,00</strong><small>saldo atual</small></div>
+  <div class="field">
+    <label for="costData">Data</label>
+    <div class="input-wrap">
+      <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+      <input id="costData" type="date">
+    </div>
   </div>
 
-  <div class="rep-list" id="repList"></div>
+  <div class="field">
+    <label for="costDesc">Descrição (opcional)</label>
+    <input id="costDesc" maxlength="60" placeholder="Ex.: recarga de créditos" autocomplete="off">
+  </div>
+
+  <div class="form-error" id="costError" role="alert"></div>
+
+  <button class="btn-primary" id="costSalvar">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Salvar custo
+  </button>
 </section>
 
 <!-- ENVIO EM MASSA -->
@@ -1069,6 +1327,7 @@
 (function(){
   "use strict";
   const KEY = "gc_clients_proto_v5";
+  const CUSTOS_KEY = "gc_costs_proto_v1";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1119,9 +1378,14 @@
   const remToggle = $("#remToggle");
   const tplLembrete = $("#tplLembrete");
   const tplAtraso = $("#tplAtraso");
-  const reportOverlay = $("#reportOverlay");
-  const reportSheet = $("#reportSheet");
-  const reportList = $("#repList");
+  const reportPage = $("#reportPage");
+  const reportScroll = $("#reportScroll");
+  const costOverlay = $("#costOverlay");
+  const costSheet = $("#costSheet");
+  const costValor = $("#costValor");
+  const costData = $("#costData");
+  const costDesc = $("#costDesc");
+  const costError = $("#costError");
   const bulkBar = $("#bulkBar");
   const bulkOverlay = $("#bulkOverlay");
   const bulkSheet = $("#bulkSheet");
@@ -1145,7 +1409,7 @@
     ["#F97316","#C2410C"], ["#10B981","#059669"]
   ];
 
-  const state = { clients: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+  const state = { clients: [], costs: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportAno: new Date().getFullYear(), reportTab: "mensal", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
 
   const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
@@ -1299,6 +1563,39 @@
   }
   function save(){
     try{ localStorage.setItem(KEY, JSON.stringify(state.clients)); }catch(e){}
+  }
+
+  function seedCustos(){
+    return [
+      { id: uid("cost"), data: dateFromOffset(-2), valor: 12000, descricao: "Recarga de créditos" },
+      { id: uid("cost"), data: dateFromOffset(-10), valor: 8000, descricao: "Créditos do painel" },
+      { id: uid("cost"), data: dateFromOffset(-35), valor: 5000, descricao: "Recarga do mês passado" }
+    ];
+  }
+  function loadCustos(){
+    try{
+      const raw = localStorage.getItem(CUSTOS_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)) {
+          return parsed.map(c => ({
+            id: c.id || uid("cost"),
+            data: c.data,
+            valor: Number(c.valor) || 0,
+            descricao: c.descricao || ""
+          })).filter(c => c.data);
+        }
+      }
+    }catch(e){}
+    return seedCustos();
+  }
+  function saveCustos(){
+    try{ localStorage.setItem(CUSTOS_KEY, JSON.stringify(state.costs)); }catch(e){}
+  }
+  function todosPagamentos(){
+    const out = [];
+    state.clients.forEach(c => (c.pagamentos || []).forEach(p => out.push({ c, p })));
+    return out;
   }
 
   function render(){
@@ -1910,62 +2207,268 @@
     const s = d.toLocaleDateString("pt-BR", { month:"long", year:"numeric" });
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
-  function openReport(){
+  function atrasoHoje(){
+    return state.clients
+      .filter(c => statusOf(c) === "vencido")
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+  }
+
+  function recebimentosDoMes(y, m){
+    const prefixo = y + "-" + pad(m+1);
+    return todosPagamentos()
+      .filter(r => String(r.p.data).slice(0,7) === prefixo && r.p.data <= todayISO())
+      .sort((a,b) => b.p.data.localeCompare(a.p.data) || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
+  }
+
+  function custosDoMes(y, m){
+    const prefixo = y + "-" + pad(m+1);
+    return state.costs
+      .filter(c => String(c.data).slice(0,7) === prefixo)
+      .sort((a,b) => String(b.data).localeCompare(String(a.data)));
+  }
+
+  function totaisMes(y, m){
+    const prefixo = y + "-" + pad(m+1);
+    const aReceber = state.clients
+      .filter(c => String(c.vencimento).slice(0,7) === prefixo)
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const recebido = recebimentosDoMes(y, m)
+      .reduce((s,r) => s + (Number(r.p.valor)||0), 0);
+    const custos = custosDoMes(y, m)
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    return {
+      aReceber,
+      recebido,
+      custos,
+      liquido: recebido - custos,
+      possivel: recebido + aReceber - custos
+    };
+  }
+
+  function updateReportTabs(){
+    document.querySelectorAll(".report-tab").forEach(b => {
+      const ativo = b.dataset.reportTab === state.reportTab;
+      b.classList.toggle("is-active", ativo);
+      b.setAttribute("aria-selected", ativo ? "true" : "false");
+    });
+    $("#reportMensal").hidden = state.reportTab !== "mensal";
+    $("#reportAnual").hidden = state.reportTab !== "anual";
+    $("#reportComparar").hidden = state.reportTab !== "comparar";
+  }
+
+  function setReportTab(tab){
+    state.reportTab = tab;
+    renderReportPage();
+    setTimeout(() => { reportScroll.scrollTop = 0; }, 30);
+  }
+
+  function renderReportPage(){
+    const y = state.reportY, m = state.reportM;
+    const aReceber = state.clients
+      .filter(c => String(c.vencimento).slice(0,7) === y+"-"+pad(m+1))
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const recebidos = recebimentosDoMes(y, m);
+    const recebido = recebidos.reduce((s,r) => s + (Number(r.p.valor)||0), 0);
+    const atraso = atrasoHoje();
+    const custos = custosDoMes(y, m);
+    const custo = custos.reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const liquido = recebido - custo;
+    const possivel = recebido + aReceber + atraso - custo;
+
+    $("#rpMonthLabel").textContent = monthLabel(y, m);
+    $("#rpTotalReceber").textContent = fmtBRL(aReceber);
+    $("#rpRecebido").textContent = fmtBRL(recebido);
+    $("#rpAtraso").textContent = fmtBRL(atraso);
+    $("#rpCusto").textContent = fmtBRL(custo);
+
+    const elLiquido = $("#rpLiquidoAtual");
+    const elPossivel = $("#rpLiquidoPossivel");
+    elLiquido.textContent = fmtBRL(liquido);
+    elLiquido.className = liquido >= 0 ? "ok" : "late";
+    elPossivel.textContent = fmtBRL(possivel);
+    elPossivel.className = possivel >= 0 ? "ok" : "late";
+
+    $("#rpCustosCount").textContent = custos.length + (custos.length === 1 ? " lançamento" : " lançamentos");
+    $("#rpCustosList").innerHTML = custos.length
+      ? custos.map(c =>
+          '<div class="cost-row">'
+            + '<span class="cost-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M17 7h4v4"/></svg></span>'
+            + '<div class="cost-main"><strong>'+escapeHTML(c.descricao || "Custo de recarga")+'</strong><span>'+formatDate(c.data)+'</span></div>'
+            + '<b>'+fmtBRL(c.valor)+'</b>'
+            + '<button class="cost-del" data-cost-id="'+escapeHTML(c.id)+'" aria-label="Excluir custo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+          + '</div>'
+        ).join("")
+      : '<div class="rep-empty">Nenhum custo lançado neste mês.</div>';
+
+    $("#rpRecebidosCount").textContent = recebidos.length + (recebidos.length === 1 ? " pagamento" : " pagamentos");
+    $("#rpRecebidosList").innerHTML = recebidos.length
+      ? recebidos.map(r => {
+          const [c1,c2] = paletteOf(r.c.nome);
+          const disc = Number(r.p.desconto) || 0;
+          return '<div class="rep-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(r.c.nome))+'</div><div class="rep-main"><strong>'+escapeHTML(r.c.nome)+'</strong><span>'+formatDate(r.p.data)+(disc > 0 ? ' · desconto '+fmtBRL(disc) : '')+'</span></div><b>'+fmtBRL(r.p.valor)+'</b></div>';
+        }).join("")
+      : '<div class="rep-empty">Nenhum pagamento em '+monthLabel(y,m).toLowerCase()+'.</div>';
+
+    // Anual
+    const ano = state.reportAno;
+    const recebidoAno = todosPagamentos()
+      .filter(r => String(r.p.data).slice(0,4) === String(ano) && r.p.data <= todayISO())
+      .reduce((s,r) => s + (Number(r.p.valor)||0), 0);
+    const aReceberAno = state.clients
+      .filter(c => String(c.vencimento).slice(0,4) === String(ano))
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const custoAno = state.costs
+      .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
+      .reduce((s,c) => s + (Number(c.valor)||0), 0);
+    const atrasoAno = ano === new Date().getFullYear() ? atraso : 0;
+    const liquidoAno = recebidoAno - custoAno;
+    const possivelAno = recebidoAno + aReceberAno + atrasoAno - custoAno;
+    $("#rpAnoLabel").textContent = String(ano);
+    const elAnoPossivel = $("#rpAnoPossivel");
+    elAnoPossivel.textContent = fmtBRL(possivelAno);
+    elAnoPossivel.style.color = possivelAno >= 0 ? "#fff" : "#FCA5A5";
+    const elAnoLiquido = $("#rpAnoLiquido");
+    elAnoLiquido.textContent = fmtBRL(liquidoAno);
+    elAnoLiquido.className = liquidoAno >= 0 ? "ok" : "late";
+    $("#rpAnoRecebido").textContent = fmtBRL(recebidoAno);
+    $("#rpAnoReceber").textContent = fmtBRL(aReceberAno);
+    $("#rpAnoCusto").textContent = fmtBRL(custoAno);
+    $("#rpAnoAtraso").textContent = fmtBRL(atrasoAno);
+
+    // Comparação
+    const a = totaisMes(state.compAnoA, state.compMesA);
+    const b = totaisMes(state.compAnoB, state.compMesB);
+    const labelA = pad(state.compMesA+1) + "/" + state.compAnoA;
+    const labelB = pad(state.compMesB+1) + "/" + state.compAnoB;
+    $("#rpCompALabel").textContent = labelA;
+    $("#rpCompBLabel").textContent = labelB;
+    $("#rpCompAHead").textContent = labelA;
+    $("#rpCompBHead").textContent = labelB;
+    $("#rpCompAReceberA").textContent = fmtBRL(a.aReceber);
+    $("#rpCompAReceberB").textContent = fmtBRL(b.aReceber);
+    $("#rpCompRecebidoA").textContent = fmtBRL(a.recebido);
+    $("#rpCompRecebidoB").textContent = fmtBRL(b.recebido);
+    $("#rpCompCustoA").textContent = fmtBRL(a.custos);
+    $("#rpCompCustoB").textContent = fmtBRL(b.custos);
+    $("#rpCompLiquidoA").textContent = fmtBRL(a.liquido);
+    $("#rpCompLiquidoB").textContent = fmtBRL(b.liquido);
+    $("#rpCompPossivelA").textContent = fmtBRL(a.possivel);
+    $("#rpCompPossivelB").textContent = fmtBRL(b.possivel);
+    const diff = a.liquido - b.liquido;
+    const elDiff = $("#rpCompDiff");
+    elDiff.textContent = "Diferença de líquido (A − B): " + fmtBRL(diff);
+    elDiff.className = "compare-diff " + (diff >= 0 ? "ok" : "late");
+
+    updateReportTabs();
+  }
+
+  function openReportPage(){
     if(settingsSheet.classList.contains("open")) closeSettings();
     const now = new Date();
     state.reportY = now.getFullYear();
     state.reportM = now.getMonth();
-    renderReport();
-    reportOverlay.classList.add("show");
-    reportSheet.classList.add("open");
-    reportSheet.setAttribute("aria-hidden","false");
+    state.reportAno = now.getFullYear();
+    state.compMesA = now.getMonth();
+    state.compAnoA = now.getFullYear();
+    state.compMesB = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    state.compAnoB = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    state.reportTab = "mensal";
+    renderReportPage();
+    reportPage.classList.add("open");
+    reportPage.setAttribute("aria-hidden","false");
+    updateLock();
+    setTimeout(() => { reportScroll.scrollTop = 0; }, 50);
+  }
+
+  function closeReportPage(){
+    fecharCusto();
+    reportPage.classList.remove("open");
+    reportPage.setAttribute("aria-hidden","true");
     updateLock();
   }
-  function closeReport(){
-    reportOverlay.classList.remove("show");
-    reportSheet.classList.remove("open");
-    reportSheet.setAttribute("aria-hidden","true");
-    updateLock();
-  }
-  function shiftReport(delta){
+
+  function shiftReportMonth(delta){
     let m = state.reportM + delta;
     let y = state.reportY;
     if(m < 0){ m = 11; y--; }
     if(m > 11){ m = 0; y++; }
     state.reportM = m;
     state.reportY = y;
-    renderReport();
+    renderReportPage();
   }
-  function renderReport(){
-    const y = state.reportY, m = state.reportM;
-    $("#repMonthLabel").textContent = monthLabel(y, m);
 
-    const rows = [];
-    state.clients.forEach(c => {
-      (c.pagamentos || []).forEach(p => {
-        const parts = String(p.data).split("-").map(Number);
-        if(parts[0] === y && parts[1] === m+1) rows.push({ c, p });
-      });
+  function shiftReportAno(delta){
+    state.reportAno += delta;
+    renderReportPage();
+  }
+
+  function shiftComp(which, delta){
+    let m = which === "A" ? state.compMesA : state.compMesB;
+    let y = which === "A" ? state.compAnoA : state.compAnoB;
+    m += delta;
+    if(m < 0){ m = 11; y--; }
+    if(m > 11){ m = 0; y++; }
+    if(which === "A"){ state.compMesA = m; state.compAnoA = y; }
+    else { state.compMesB = m; state.compAnoB = y; }
+    renderReportPage();
+  }
+
+  function abrirCusto(){
+    const now = new Date();
+    const mesmoMes = state.reportY === now.getFullYear() && state.reportM === now.getMonth();
+    costValor.value = "";
+    costDesc.value = "";
+    costValor.classList.remove("invalid");
+    costError.classList.remove("show");
+    costData.value = mesmoMes
+      ? todayISO()
+      : state.reportY + "-" + pad(state.reportM+1) + "-01";
+    costOverlay.classList.add("show");
+    costSheet.classList.add("open");
+    costSheet.setAttribute("aria-hidden","false");
+    updateLock();
+    setTimeout(() => costValor.focus({preventScroll:true}), 300);
+  }
+
+  function fecharCusto(){
+    costOverlay.classList.remove("show");
+    costSheet.classList.remove("open");
+    costSheet.setAttribute("aria-hidden","true");
+    updateLock();
+  }
+
+  function salvarCusto(){
+    costError.classList.remove("show");
+    costValor.classList.remove("invalid");
+    const cents = parseCents(costValor.value);
+    if(cents <= 0){
+      costError.textContent = "Informe o valor investido.";
+      costError.classList.add("show");
+      costValor.classList.add("invalid");
+      return;
+    }
+    if(!costData.value){
+      costError.textContent = "Informe a data.";
+      costError.classList.add("show");
+      return;
+    }
+    state.costs.push({
+      id: uid("cost"),
+      data: costData.value,
+      valor: cents,
+      descricao: costDesc.value.trim()
     });
-    rows.sort((a,b) => b.p.data.localeCompare(a.p.data) || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
-
-    const total = rows.reduce((s,r) => s + (Number(r.p.valor)||0), 0);
-    $("#repTotal").textContent = fmtBRL(total);
-    $("#repCount").textContent = rows.length + (rows.length === 1 ? " pagamento" : " pagamentos");
-    const late = state.clients.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
-    $("#repLate").textContent = fmtBRL(late);
-
-    reportList.innerHTML = rows.length
-      ? rows.map(r => {
-          const [c1,c2] = paletteOf(r.c.nome);
-          const disc = Number(r.p.desconto) || 0;
-          return '<div class="rep-item"><div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(r.c.nome))+'</div><div class="rep-main"><strong>'+escapeHTML(r.c.nome)+'</strong><span>'+formatDate(r.p.data)+(disc > 0 ? ' · desconto '+fmtBRL(disc) : '')+'</span></div><b>'+fmtBRL(r.p.valor)+'</b></div>';
-        }).join("")
-      : '<div class="rep-empty">Nenhum pagamento em '+monthLabel(y,m).toLowerCase()+'.</div>';
+    saveCustos();
+    const p = costData.value.split("-").map(Number);
+    state.reportY = p[0];
+    state.reportM = p[1] - 1;
+    fecharCusto();
+    renderReportPage();
+    toast("Custo adicionado");
   }
 
   function updateLock(){
-    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || reportSheet.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open");
+    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open");
     document.body.classList.toggle("lock", any);
   }
 
@@ -1983,11 +2486,9 @@
   $("#fecharSheet").addEventListener("click", closeSheet);
   $("#fecharPay").addEventListener("click", closePay);
   $("#fecharSettings").addEventListener("click", closeSettings);
-  $("#fecharReport").addEventListener("click", closeReport);
   overlay.addEventListener("click", closeSheet);
   payOverlay.addEventListener("click", closePay);
   settingsOverlay.addEventListener("click", closeSettings);
-  reportOverlay.addEventListener("click", closeReport);
 
   form.addEventListener("submit", submitForm);
   btnExcluir.addEventListener("click", handleDelete);
@@ -2117,10 +2618,37 @@
 
   $("#themeBtn").addEventListener("click", () => setTheme(resolvedTheme() === "dark" ? "light" : "dark"));
   $("#settingsBtn").addEventListener("click", openSettings);
-  $("#finReport").addEventListener("click", openReport);
-  $("#openReport").addEventListener("click", openReport);
-  $("#repPrev").addEventListener("click", () => shiftReport(-1));
-  $("#repNext").addEventListener("click", () => shiftReport(1));
+  $("#finReport").addEventListener("click", openReportPage);
+  $("#openReport").addEventListener("click", openReportPage);
+  $("#reportBack").addEventListener("click", closeReportPage);
+  document.querySelectorAll(".report-tab").forEach(b => {
+    b.addEventListener("click", () => setReportTab(b.dataset.reportTab));
+  });
+  $("#rpPrev").addEventListener("click", () => shiftReportMonth(-1));
+  $("#rpNext").addEventListener("click", () => shiftReportMonth(1));
+  $("#rpAnoPrev").addEventListener("click", () => shiftReportAno(-1));
+  $("#rpAnoNext").addEventListener("click", () => shiftReportAno(1));
+  $("#rpCompAPrev").addEventListener("click", () => shiftComp("A", -1));
+  $("#rpCompANext").addEventListener("click", () => shiftComp("A", 1));
+  $("#rpCompBPrev").addEventListener("click", () => shiftComp("B", -1));
+  $("#rpCompBNext").addEventListener("click", () => shiftComp("B", 1));
+  $("#rpAddCusto").addEventListener("click", abrirCusto);
+  $("#fecharCusto").addEventListener("click", fecharCusto);
+  costOverlay.addEventListener("click", fecharCusto);
+  $("#costSalvar").addEventListener("click", salvarCusto);
+  costValor.addEventListener("input", () => {
+    maskMoney(costValor);
+    costValor.classList.remove("invalid");
+  });
+  costValor.addEventListener("focus", () => setTimeout(() => costValor.select(), 0));
+  $("#rpCustosList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cost-id]");
+    if(!btn) return;
+    state.costs = state.costs.filter(c => c.id !== btn.dataset.costId);
+    saveCustos();
+    renderReportPage();
+    toast("Custo excluído");
+  });
   document.querySelectorAll("#themeSeg button").forEach(b => {
     b.addEventListener("click", () => setTheme(b.dataset.theme));
   });
@@ -2136,8 +2664,9 @@
 
   document.addEventListener("keydown", (e) => {
     if(e.key !== "Escape") return;
-    if(bulkSheet.classList.contains("open")) closeBulk();
-    else if(reportSheet.classList.contains("open")) closeReport();
+    if(costSheet.classList.contains("open")) fecharCusto();
+    else if(reportPage.classList.contains("open")) closeReportPage();
+    else if(bulkSheet.classList.contains("open")) closeBulk();
     else if(paySheet.classList.contains("open")) closePay();
     else if(sheet.classList.contains("open")) closeSheet();
     else if(settingsSheet.classList.contains("open")) closeSettings();
@@ -2147,7 +2676,9 @@
 
   /* ---------- INIT ---------- */
   state.clients = load();
+  state.costs = loadCustos();
   save();
+  saveCustos();
   applyTheme();
   applyReminders();
   render();
