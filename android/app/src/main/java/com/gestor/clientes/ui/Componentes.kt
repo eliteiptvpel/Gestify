@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -117,23 +118,53 @@ fun SeloPlano(meses: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SeloPainel(painel: String, modifier: Modifier = Modifier) {
+fun SeloPainel(
+    painel: String,
+    modifier: Modifier = Modifier,
+    comLink: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
     if (painel.isBlank()) return
+    val cor = if (comLink) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
-        modifier = modifier.widthIn(max = 82.dp),
+        modifier = modifier
+            .widthIn(max = if (comLink) 96.dp else 82.dp)
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick)
+                else Modifier
+            ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(5.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Text(
-            text = painel,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-            fontSize = 8.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        border = BorderStroke(
+            1.dp,
+            if (comLink) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outline
         )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = painel,
+                modifier = Modifier.weight(1f, fill = false),
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = cor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (comLink) {
+                Icon(
+                    Icons.Outlined.OpenInNew,
+                    contentDescription = null,
+                    tint = cor,
+                    modifier = Modifier.size(9.dp)
+                )
+            }
+        }
     }
 }
 

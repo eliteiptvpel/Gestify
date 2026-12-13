@@ -84,6 +84,7 @@ import com.gestor.clientes.data.SaldoCredito
 import com.gestor.clientes.util.formatarData
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarValorEntrada
+import com.gestor.clientes.util.normalizarUrl
 import com.gestor.clientes.util.parseCentavos
 import com.gestor.clientes.util.rotuloMesAno
 import com.gestor.clientes.util.somenteDigitos
@@ -122,10 +123,15 @@ fun TelaRelatorio(
     val custosCreditoPorPainel = remember(custosCreditos) {
         custosCreditos.entries.associate { it.key.trim().lowercase() to it.value }
     }
+    val paineis = remember(refreshKey) { repositorio.listarPaineis() }
+    val urlsPaineis = remember(paineis) {
+        paineis
+            .filter { it.url.isNotBlank() }
+            .associate { it.nome.trim().lowercase() to it.url }
+    }
     val saldosCreditos = remember(refreshKey) { repositorio.listarSaldosCreditos() }
-    val paineisCreditos = remember(saldosCreditos) {
-        val extras = saldosCreditos
-            .map { it.painel }
+    val paineisCreditos = remember(saldosCreditos, paineis) {
+        val extras = (saldosCreditos.map { it.painel } + paineis.map { it.nome })
             .filter { it.isNotBlank() && PAINEIS_CUSTO.none { p -> p.equals(it, ignoreCase = true) } }
             .distinct()
             .sorted()
@@ -139,9 +145,8 @@ fun TelaRelatorio(
             )
         }
     }
-    val opcoesPainelCusto = remember(saldosCreditos) {
-        val extras = saldosCreditos
-            .map { it.painel }
+    val opcoesPainelCusto = remember(saldosCreditos, paineis) {
+        val extras = (saldosCreditos.map { it.painel } + paineis.map { it.nome })
             .filter { it.isNotBlank() && PAINEIS_CUSTO.none { p -> p.equals(it, ignoreCase = true) } }
             .distinct()
             .sorted()
@@ -179,6 +184,11 @@ fun TelaRelatorio(
     var ganhoErro by remember { mutableStateOf<String?>(null) }
     var ganhoParaExcluir by remember { mutableStateOf<GanhoExtra?>(null) }
     var painelEdicao by remember { mutableStateOf<String?>(null) }
+    var urlEdicao by remember { mutableStateOf("") }
+    var mostrarAdicionarPainel by remember { mutableStateOf(false) }
+    var novoPainelNome by remember { mutableStateOf("") }
+    var novoPainelUrl by remember { mutableStateOf("") }
+    var erroNovoPainel by remember { mutableStateOf<String?>(null) }
     var consumoEdicao by remember { mutableStateOf<ConsumoCredito?>(null) }
     var consumoCreditosEdicao by remember { mutableStateOf("") }
     var erroConsumoEdicao by remember { mutableStateOf<String?>(null) }
@@ -879,6 +889,7 @@ fun TelaRelatorio(
                         adqEdicao = item.adquiridos.toString()
                         consEdicao = item.consumidos.toString()
                         saldoEdicao = item.saldo.toString()
+                        urlEdicao = urlsPaineis[item.painel.trim().lowercase()] ?: ""
                         val custo = custosCreditoPorPainel[item.painel.trim().lowercase()] ?: 0L
                         val custoTexto = formatarValorEntrada(custo.toString())
                         custoCreditoEdicao = TextFieldValue(
@@ -888,6 +899,12 @@ fun TelaRelatorio(
                         ajustesSaldoBase = item.ajustes
                         saldoManual = false
                         erroSaldoEdicao = null
+                    },
+                    onAdicionarPainel = {
+                        novoPainelNome = ""
+                        novoPainelUrl = ""
+                        erroNovoPainel = null
+                        mostrarAdicionarPainel = true
                     },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
                     onExcluirCusto = { custoParaExcluir = it },
@@ -1335,6 +1352,33 @@ fun TelaRelatorio(
                         lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = urlEdicao,
+                        onValueChange = { novo ->
+                            urlEdicao = novo.take(500)
+                            erroSaldoEdicao = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Endereço do painel (URL)", fontSize = 11.sp) },
+                        placeholder = { Text("https://site-do-painel.com", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Text(
+                        "Esse endereço abre o site do painel ao tocar no nome do painel na tela inicial.",
+                        modifier = Modifier.padding(top = 5.dp),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(
                         "O saldo é recalculado ao alterar adquiridos ou consumidos. Edite o saldo para forçar um valor final.",
                         modifier = Modifier.padding(top = 5.dp),
@@ -1388,17 +1432,25 @@ fun TelaRelatorio(
                             } else {
                                 val custoAnterior =
                                     custosCreditoPorPainel[painel.trim().lowercase()] ?: 0L
+                                val urlAnterior =
+                                    urlsPaineis[painel.trim().lowercase()] ?: ""
                                 val custoCredito = parseCentavos(custoCreditoEdicao.text)
-                                repositorio.salvarCustoCredito(painel, custoCredito)
+                                val urlFinal = normalizarUrl(urlEdicao)
+                                repositorio.salvarPainel(painel, custoCredito, urlFinal)
                                 val d1 = repositorio.ajustarCreditosAdquiridos(painel, adq, diaDiario)
                                 val d2 = repositorio.ajustarCreditosConsumidos(painel, cons, diaDiario)
                                 val d3 = repositorio.ajustarSaldoCreditos(painel, saldoFinal, diaDiario)
                                 painelEdicao = null
                                 refreshKey += 1
                                 aviso(
-                                    if (d1 == 0 && d2 == 0 && d3 == 0 && custoAnterior == custoCredito)
-                                        "Créditos mantidos"
-                                    else "Créditos de $painel atualizados"
+                                    if (d1 == 0 && d2 == 0 && d3 == 0 &&
+                                        custoAnterior == custoCredito &&
+                                        urlAnterior == urlFinal
+                                    ) {
+                                        "Painel mantido"
+                                    } else {
+                                        "Painel $painel atualizado"
+                                    }
                                 )
                             }
                         }
@@ -1409,6 +1461,107 @@ fun TelaRelatorio(
             },
             dismissButton = {
                 TextButton(onClick = { painelEdicao = null }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
+    if (mostrarAdicionarPainel) {
+        AlertDialog(
+            onDismissRequest = { mostrarAdicionarPainel = false },
+            title = { Text("Adicionar painel") },
+            text = {
+                Column {
+                    Text(
+                        "Crie um painel para controlar os créditos e abrir o site dele pela tela inicial.",
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = novoPainelNome,
+                        onValueChange = { novo ->
+                            novoPainelNome = novo.take(60)
+                            erroNovoPainel = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nome do painel", fontSize = 11.sp) },
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = novoPainelUrl,
+                        onValueChange = {
+                            novoPainelUrl = it.take(500)
+                            erroNovoPainel = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Endereço do painel (URL)", fontSize = 11.sp) },
+                        placeholder = { Text("https://site-do-painel.com", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Text(
+                        "O endereço abre o site ao tocar no nome do painel na tela inicial.",
+                        modifier = Modifier.padding(top = 5.dp),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (erroNovoPainel != null) {
+                        Text(
+                            erroNovoPainel!!,
+                            modifier = Modifier.padding(top = 5.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val nome = novoPainelNome.trim()
+                        when {
+                            nome.isEmpty() -> erroNovoPainel = "Informe o nome do painel."
+                            paineisCreditos.any { it.painel.equals(nome, ignoreCase = true) } ->
+                                erroNovoPainel = "Este painel já existe."
+                            else -> {
+                                repositorio.salvarPainel(
+                                    nome,
+                                    0L,
+                                    normalizarUrl(novoPainelUrl)
+                                )
+                                mostrarAdicionarPainel = false
+                                refreshKey += 1
+                                aviso("Painel $nome adicionado")
+                            }
+                        }
+                    }
+                ) {
+                    Text("Adicionar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarAdicionarPainel = false }) {
                     Text("Cancelar")
                 }
             },
@@ -1624,6 +1777,7 @@ private fun ConteudoDiario(
     ganhos: List<GanhoExtra>,
     paineisCreditos: List<SaldoCredito>,
     onEditarPainel: (SaldoCredito) -> Unit,
+    onAdicionarPainel: () -> Unit,
     onAdicionarCusto: () -> Unit,
     onExcluirCusto: (Custo) -> Unit,
     onEditarConsumo: (ConsumoCredito) -> Unit,
@@ -1808,9 +1962,21 @@ private fun ConteudoDiario(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Spacer(Modifier.width(2.dp))
+                    IconButton(
+                        onClick = onAdicionarPainel,
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Add,
+                            contentDescription = "Adicionar painel",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
                 Text(
-                    "Toque no lápis para ajustar o saldo atual do painel.",
+                    "Toque no lápis para ajustar saldo, custo e endereço. Use + para adicionar painel.",
                     modifier = Modifier.padding(top = 2.dp),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium,

@@ -1,5 +1,6 @@
 package com.gestor.clientes.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gestor.clientes.R
 import com.gestor.clientes.data.Cliente
+import com.gestor.clientes.util.abrirUrlNoNavegador
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.infoVencimento
@@ -85,6 +88,7 @@ import java.time.LocalDate
 @Composable
 fun TelaPrincipal(
     clientes: List<Cliente>,
+    urlsPaineis: Map<String, String>,
     modoSelecao: Boolean,
     selecionados: Set<Long>,
     tema: String,
@@ -102,6 +106,23 @@ fun TelaPrincipal(
     onExcluirSelecionados: () -> Unit
 ) {
     val hoje = LocalDate.now()
+    val contexto = LocalContext.current
+    fun abrirSitePainel(painel: String) {
+        val url = urlsPaineis[painel.trim().lowercase()].orEmpty()
+        if (url.isBlank()) {
+            Toast.makeText(
+                contexto,
+                "Endereço do painel não configurado. Edite em Relatório → Créditos por painel.",
+                Toast.LENGTH_LONG
+            ).show()
+        } else if (!abrirUrlNoNavegador(contexto, url)) {
+            Toast.makeText(
+                contexto,
+                "Não foi possível abrir o endereço do painel.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
     var busca by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf("todos") }
     var ordem by rememberSaveable { mutableStateOf("vencimento") }
@@ -265,7 +286,9 @@ fun TelaPrincipal(
                             hoje = hoje,
                             modoSelecao = modoSelecao,
                             selecionado = cliente.id in selecionados,
+                            urlPainel = urlsPaineis[cliente.painel.trim().lowercase()].orEmpty(),
                             onAbrir = { onAbrirCliente(cliente.id) },
+                            onAbrirPainel = { abrirSitePainel(cliente.painel) },
                             onSelecionar = { onAlternarSelecionado(cliente.id) },
                             onWhatsApp = { onWhatsApp(cliente) },
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -735,7 +758,9 @@ private fun CartaoCliente(
     hoje: LocalDate,
     modoSelecao: Boolean,
     selecionado: Boolean,
+    urlPainel: String,
     onAbrir: () -> Unit,
+    onAbrirPainel: () -> Unit,
     onSelecionar: () -> Unit,
     onWhatsApp: () -> Unit,
     modifier: Modifier = Modifier
@@ -805,7 +830,11 @@ private fun CartaoCliente(
                     )
                     if (cliente.painel.isNotBlank()) {
                         Spacer(Modifier.width(6.dp))
-                        SeloPainel(cliente.painel)
+                        SeloPainel(
+                            painel = cliente.painel,
+                            comLink = !modoSelecao && urlPainel.isNotBlank(),
+                            onClick = if (modoSelecao) null else onAbrirPainel
+                        )
                     }
                     Spacer(Modifier.width(8.dp))
                     SeloStatus(status)

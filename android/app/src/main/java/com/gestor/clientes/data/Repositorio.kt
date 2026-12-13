@@ -280,7 +280,34 @@ class Repositorio(context: Context) {
         return mapa
     }
 
-    fun salvarCustoCredito(painel: String, custoCentavos: Long) {
+    fun listarPaineis(): List<Painel> {
+        val lista = mutableListOf<Painel>()
+        db.query(
+            "custos_creditos", arrayOf("painel", "custo_centavos", "url"),
+            null, null, null, null, "painel COLLATE NOCASE"
+        ).use { c ->
+            while (c.moveToNext()) {
+                val nome = c.getString(0)?.trim().orEmpty()
+                if (nome.isNotEmpty()) {
+                    lista.add(
+                        Painel(
+                            nome = nome,
+                            custoCentavos = c.getLong(1),
+                            url = c.getString(2)?.trim().orEmpty()
+                        )
+                    )
+                }
+            }
+        }
+        return lista
+    }
+
+    fun listarUrlsPaineis(): Map<String, String> =
+        listarPaineis()
+            .filter { it.url.isNotBlank() }
+            .associate { it.nome.trim().lowercase() to it.url }
+
+    fun salvarPainel(painel: String, custoCentavos: Long, url: String) {
         val nome = painel.trim()
         if (nome.isEmpty()) return
         db.insertWithOnConflict(
@@ -289,9 +316,17 @@ class Repositorio(context: Context) {
             ContentValues().apply {
                 put("painel", nome)
                 put("custo_centavos", custoCentavos.coerceAtLeast(0L))
+                put("url", url.trim())
             },
             SQLiteDatabase.CONFLICT_REPLACE
         )
+    }
+
+    fun salvarCustoCredito(painel: String, custoCentavos: Long) {
+        val nome = painel.trim()
+        if (nome.isEmpty()) return
+        val url = listarUrlsPaineis()[nome.lowercase()] ?: ""
+        salvarPainel(nome, custoCentavos, url)
     }
 
     fun ajustarSaldoCreditos(painel: String, novoSaldo: Int, data: LocalDate): Int {

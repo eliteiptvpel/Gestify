@@ -86,7 +86,8 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             """
             CREATE TABLE custos_creditos (
                 painel TEXT PRIMARY KEY,
-                custo_centavos INTEGER NOT NULL DEFAULT 0
+                custo_centavos INTEGER NOT NULL DEFAULT 0,
+                url TEXT NOT NULL DEFAULT ''
             )
             """.trimIndent()
         )
@@ -187,6 +188,12 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             )
             db.execSQL("CREATE INDEX idx_ganhos_data ON ganhos_extras(data)")
         }
+        if (oldVersion < 12) {
+            // Endereço (URL) de cada painel, sem apagar dados.
+            db.execSQL(
+                "ALTER TABLE custos_creditos ADD COLUMN url TEXT NOT NULL DEFAULT ''"
+            )
+        }
         if (oldVersion < 9) {
             // Limpeza única da migração para a 1.0.0 (versão 9 do banco).
             // A partir da 1.0.0, atualizações NUNCA devem apagar dados:
@@ -205,6 +212,6 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 11
+        private const val VERSAO = 12
     }
 }

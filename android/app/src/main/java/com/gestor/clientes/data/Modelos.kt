@@ -55,6 +55,12 @@ data class SaldoCredito(
     val saldo: Int get() = adquiridos + ajustes - consumidos
 }
 
+data class Painel(
+    val nome: String,
+    val custoCentavos: Long = 0L,
+    val url: String = ""
+)
+
 data class ConsumoCredito(
     val id: Long = 0L,
     val clienteId: Long,

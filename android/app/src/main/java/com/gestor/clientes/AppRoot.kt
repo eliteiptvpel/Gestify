@@ -85,6 +85,7 @@ fun AppRoot() {
     var tema by remember { mutableStateOf(prefs.tema) }
     var clientes by remember { mutableStateOf(repositorio.listarClientes()) }
     var saldosCreditos by remember { mutableStateOf(repositorio.listarSaldosCreditos()) }
+    var urlsPaineis by remember { mutableStateOf(repositorio.listarUrlsPaineis()) }
     var refreshKey by remember { mutableStateOf(0) }
     var tela by remember { mutableStateOf<Tela>(Tela.Principal) }
     var folha by remember { mutableStateOf<Folha?>(null) }
@@ -109,6 +110,7 @@ fun AppRoot() {
     fun atualizarClientes() {
         clientes = repositorio.listarClientes()
         saldosCreditos = repositorio.listarSaldosCreditos()
+        urlsPaineis = repositorio.listarUrlsPaineis()
         refreshKey += 1
     }
 
@@ -231,6 +233,7 @@ fun AppRoot() {
                 is Tela.Principal -> {
                     TelaPrincipal(
                         clientes = clientes,
+                        urlsPaineis = urlsPaineis,
                         modoSelecao = modoSelecao,
                         selecionados = selecionados,
                         tema = tema,
@@ -310,6 +313,7 @@ fun AppRoot() {
                         repositorio = repositorio,
                         onVoltar = {
                             saldosCreditos = repositorio.listarSaldosCreditos()
+                            urlsPaineis = repositorio.listarUrlsPaineis()
                             tela = Tela.Principal
                         }
                     )
