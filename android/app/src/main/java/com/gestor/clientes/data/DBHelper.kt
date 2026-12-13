@@ -48,7 +48,9 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 data TEXT NOT NULL,
                 valor INTEGER NOT NULL,
-                descricao TEXT NOT NULL DEFAULT ''
+                descricao TEXT NOT NULL DEFAULT '',
+                painel TEXT NOT NULL DEFAULT '',
+                creditos INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -75,10 +77,16 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             )
             db.execSQL("CREATE INDEX idx_custos_data ON custos(data)")
         }
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE custos ADD COLUMN painel TEXT NOT NULL DEFAULT ''")
+        }
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE custos ADD COLUMN creditos INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 4
+        private const val VERSAO = 6
     }
 }

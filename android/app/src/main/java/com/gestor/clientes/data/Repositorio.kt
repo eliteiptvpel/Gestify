@@ -80,7 +80,9 @@ class Repositorio(context: Context) {
                         id = c.getLong(c.getColumnIndexOrThrow("id")),
                         data = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("data"))),
                         valorCentavos = c.getLong(c.getColumnIndexOrThrow("valor")),
-                        descricao = c.getString(c.getColumnIndexOrThrow("descricao")) ?: ""
+                        descricao = c.getString(c.getColumnIndexOrThrow("descricao")) ?: "",
+                        painel = c.getString(c.getColumnIndexOrThrow("painel")) ?: "",
+                        creditos = c.getInt(c.getColumnIndexOrThrow("creditos"))
                     )
                 )
             }
@@ -93,6 +95,8 @@ class Repositorio(context: Context) {
             put("data", custo.data.toString())
             put("valor", custo.valorCentavos)
             put("descricao", custo.descricao)
+            put("painel", custo.painel)
+            put("creditos", custo.creditos)
         })
     }
 

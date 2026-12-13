@@ -33,5 +33,7 @@ data class Custo(
     val id: Long = 0L,
     val data: LocalDate,
     val valorCentavos: Long,
-    val descricao: String = ""
+    val descricao: String = "",
+    val painel: String = "",
+    val creditos: Int = 0
 )

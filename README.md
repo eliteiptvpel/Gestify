@@ -18,7 +18,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual e possível líquido do mês
 - **Relatório anual** com possível no ano e líquido até a data atual
 - **Comparação entre dois meses** com os principais valores
-- **Custos de recargas** lançáveis por mês (adicionar e excluir)
+- **Custos de recargas** lançáveis por mês, com **painel** (Spark, Supercine, Fast, Upplay ou personalizado) e **quantidade de créditos adquiridos**
 - Mensagens de WhatsApp personalizadas e editáveis
 - **Envio em massa**: selecione clientes manualmente e abra uma conversa por vez com a mensagem pronta
 - Importação de contato da agenda do celular
@@ -29,7 +29,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.0.0.4.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.0.0.5.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

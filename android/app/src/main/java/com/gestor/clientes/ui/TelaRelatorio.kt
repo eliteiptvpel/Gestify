@@ -3,6 +3,8 @@ package com.gestor.clientes.ui
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
@@ -82,6 +86,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+private val PAINEIS_CUSTO = listOf("Spark", "Supercine", "Fast", "Upplay")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TelaRelatorio(
@@ -113,6 +119,9 @@ fun TelaRelatorio(
     var custoValor by remember { mutableStateOf(TextFieldValue("")) }
     var custoData by remember { mutableStateOf(hoje) }
     var custoDescricao by remember { mutableStateOf("") }
+    var custoCreditos by remember { mutableStateOf("") }
+    var custoPainelOpcao by remember { mutableStateOf("") }
+    var custoPainelCustom by remember { mutableStateOf("") }
     var custoErro by remember { mutableStateOf<String?>(null) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
 
@@ -123,6 +132,9 @@ fun TelaRelatorio(
     fun abrirCusto() {
         custoValor = TextFieldValue("")
         custoDescricao = ""
+        custoCreditos = ""
+        custoPainelOpcao = ""
+        custoPainelCustom = ""
         custoErro = null
         custoData = if (hoje.year == ano && hoje.monthValue == mes) hoje
         else LocalDate.of(ano, mes, 1)
@@ -136,11 +148,20 @@ fun TelaRelatorio(
             custoErro = "Informe o valor investido."
             return
         }
+        val painelFinal = if (custoPainelOpcao == "Personalizado")
+            custoPainelCustom.trim() else custoPainelOpcao
+        if (custoPainelOpcao == "Personalizado" && painelFinal.isBlank()) {
+            custoErro = "Informe o nome do painel."
+            return
+        }
+        val creditos = custoCreditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
         repositorio.adicionarCusto(
             Custo(
                 data = custoData,
                 valorCentavos = cents,
-                descricao = custoDescricao.trim()
+                descricao = custoDescricao.trim(),
+                painel = painelFinal,
+                creditos = creditos
             )
         )
         mes = custoData.monthValue
@@ -166,6 +187,7 @@ fun TelaRelatorio(
         .filter { it.data.year == ano && it.data.monthValue == mes }
         .sortedByDescending { it.data }
     val custoMes = custosDoMes.sumOf { it.valorCentavos }
+    val creditosMes = custosDoMes.sumOf { it.creditos }
     val liquidoAtual = recebidoMes - custoMes
     val liquidoPossivel = recebidoMes + aReceberMes + atrasoHoje - custoMes
 
@@ -361,6 +383,14 @@ fun TelaRelatorio(
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (creditosMes > 0) {
+                            Text(
+                                "$creditosMes créditos adquiridos",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     OutlinedButton(
                         onClick = { abrirCusto() },
@@ -454,6 +484,11 @@ fun TelaRelatorio(
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         custosDoMes.forEach { custo ->
+                            val detalhe = buildList {
+                                add(formatarData(custo.data))
+                                if (custo.painel.isNotBlank()) add(custo.painel)
+                                if (custo.creditos > 0) add("${custo.creditos} créditos")
+                            }.joinToString(" · ")
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -470,7 +505,7 @@ fun TelaRelatorio(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        formatarData(custo.data),
+                                        detalhe,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -686,6 +721,39 @@ fun TelaRelatorio(
                 )
 
                 Spacer(Modifier.height(14.dp))
+                TituloCampo("Créditos adquiridos")
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = custoCreditos,
+                    onValueChange = { custoCreditos = somenteDigitos(it).take(9) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("0", fontSize = 13.sp) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.Star,
+                            contentDescription = null,
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    singleLine = true,
+                    shape = FormaMedia,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Verde,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+                Text(
+                    "Quantidade personalizada de créditos.",
+                    modifier = Modifier.padding(top = 5.dp),
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(Modifier.height(14.dp))
                 TituloCampo("Data")
                 Spacer(Modifier.height(6.dp))
                 CampoData(data = custoData, onClick = { mostrarDatePicker = true })
@@ -707,6 +775,61 @@ fun TelaRelatorio(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
                 )
+
+                Spacer(Modifier.height(14.dp))
+                TituloCampo("Painel")
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    (PAINEIS_CUSTO + "Personalizado").forEach { opcao ->
+                        val ativo = custoPainelOpcao == opcao
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    custoPainelOpcao = if (ativo) "" else opcao
+                                },
+                            shape = CircleShape,
+                            color = if (ativo) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (ativo) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline
+                            )
+                        ) {
+                            Text(
+                                opcao,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (ativo) Color.White
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                if (custoPainelOpcao == "Personalizado") {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = custoPainelCustom,
+                        onValueChange = { custoPainelCustom = it.take(30) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nome do painel", fontSize = 11.sp) },
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                }
 
                 if (custoErro != null) {
                     Spacer(Modifier.height(10.dp))
