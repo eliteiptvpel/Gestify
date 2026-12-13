@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -27,19 +29,31 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
-const val CANAL_LEMBRETES = "lembretes"
+const val CANAL_LEMBRETES = "vencimentos_diarios_v2"
+private const val CANAL_ANTIGO = "lembretes"
 
 fun criarCanalLembretes(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val gerenciador = context.getSystemService(NotificationManager::class.java)
+        gerenciador?.deleteNotificationChannel(CANAL_ANTIGO)
+
+        val som = Uri.parse(
+            "android.resource://${context.packageName}/${R.raw.notificacao_vencimento}"
+        )
+        val atributos = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         val canal = NotificationChannel(
             CANAL_LEMBRETES,
-            "Notificações de vencimentos",
+            "Vencimentos diários",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Avisa a quantidade de vencimentos do dia"
+            description = "Avisa às 9h, 12h e 19h30 a quantidade de vencimentos do dia"
+            setSound(som, atributos)
+            enableVibration(true)
         }
-        context.getSystemService(NotificationManager::class.java)
-            ?.createNotificationChannel(canal)
+        gerenciador?.createNotificationChannel(canal)
     }
 }
 
