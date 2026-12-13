@@ -89,6 +89,11 @@ fun AppRoot() {
         Toast.makeText(contexto, mensagem, Toast.LENGTH_SHORT).show()
     }
 
+    fun abrirFormulario(cliente: Cliente?) {
+        saldosCreditos = repositorio.listarSaldosCreditos()
+        folha = Folha.Formulario(cliente)
+    }
+
     val launcherNotificacao = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedida ->
@@ -126,7 +131,10 @@ fun AppRoot() {
         when {
             folha != null -> folha = null
             tela is Tela.Detalhe -> tela = Tela.Principal
-            tela is Tela.Relatorio -> tela = Tela.Principal
+            tela is Tela.Relatorio -> {
+                saldosCreditos = repositorio.listarSaldosCreditos()
+                tela = Tela.Principal
+            }
             modoSelecao -> {
                 modoSelecao = false
                 selecionados = emptySet()
@@ -152,7 +160,7 @@ fun AppRoot() {
                         },
                         onAjustes = { folha = Folha.Ajustes },
                         onRelatorio = { tela = Tela.Relatorio },
-                        onNovoCliente = { folha = Folha.Formulario(null) },
+                        onNovoCliente = { abrirFormulario(null) },
                         onAbrirCliente = { id -> tela = Tela.Detalhe(id) },
                         onWhatsApp = { cliente ->
                             abrirWhatsApp(
@@ -192,7 +200,7 @@ fun AppRoot() {
                             repositorio = repositorio,
                             refreshKey = refreshKey,
                             onVoltar = { tela = Tela.Principal },
-                            onEditar = { folha = Folha.Formulario(cliente) },
+                            onEditar = { abrirFormulario(cliente) },
                             onPagar = { folha = Folha.Pagamento(cliente) },
                             onWhatsApp = {
                                 abrirWhatsApp(
@@ -211,7 +219,10 @@ fun AppRoot() {
                     TelaRelatorio(
                         clientes = clientes,
                         repositorio = repositorio,
-                        onVoltar = { tela = Tela.Principal }
+                        onVoltar = {
+                            saldosCreditos = repositorio.listarSaldosCreditos()
+                            tela = Tela.Principal
+                        }
                     )
                 }
             }
