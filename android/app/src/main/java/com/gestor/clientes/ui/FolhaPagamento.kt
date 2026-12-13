@@ -73,6 +73,11 @@ fun FolhaPagamento(
     val plano = cliente.valorCentavos
     val mesesNumero = meses.toIntOrNull()?.coerceIn(1, 36) ?: 1
     val textoPrazo = if (mesesNumero == 1) "1 mês" else "$mesesNumero meses"
+    val creditosTotais = cliente.creditos * mesesNumero
+    val creditoTexto = if (cliente.painel.isNotBlank() && cliente.creditos > 0)
+        " Também consome $creditosTotais créditos do painel ${cliente.painel} " +
+            "(${cliente.creditos} × $mesesNumero)."
+    else ""
 
     fun confirmar() {
         erro = null
@@ -224,7 +229,7 @@ fun FolhaPagamento(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    "O vencimento avança $textoPrazo e o status volta para automático. O valor recebido entra nos relatórios do mês.",
+                    "O vencimento avança $textoPrazo e o status volta para automático. O valor recebido entra nos relatórios do mês.$creditoTexto",
                     fontSize = 10.5.sp,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

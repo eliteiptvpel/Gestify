@@ -230,7 +230,7 @@ fun TelaDetalhe(
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.End) {
-                        TituloCampo("Créditos")
+                        TituloCampo("Créditos/mês")
                         Spacer(Modifier.height(2.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

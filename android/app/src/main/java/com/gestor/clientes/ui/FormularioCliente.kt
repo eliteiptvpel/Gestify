@@ -370,7 +370,7 @@ fun FormularioCliente(
         }
 
         Spacer(Modifier.height(14.dp))
-        TituloCampo("Custo de crédito (por renovação)")
+        TituloCampo("Custo de crédito (por mês)")
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = creditos,
@@ -391,7 +391,7 @@ fun FormularioCliente(
             colors = coresCampo()
         )
         Text(
-            "Créditos consumidos do painel a cada renovação.",
+            "Créditos consumidos do painel por mês renovado.",
             modifier = Modifier.padding(top = 5.dp),
             fontSize = 10.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -61,5 +61,6 @@ data class AjusteCredito(
     val painel: String,
     val creditos: Int,
     val data: LocalDate,
-    val descricao: String = ""
+    val descricao: String = "",
+    val tipo: String = "saldo"
 )

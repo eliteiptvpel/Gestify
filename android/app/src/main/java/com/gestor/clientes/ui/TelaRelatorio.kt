@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.ConsumoCredito
+import com.gestor.clientes.data.AjusteCredito
 import com.gestor.clientes.data.Custo
 import com.gestor.clientes.data.PagamentoComCliente
 import com.gestor.clientes.data.Repositorio
@@ -107,6 +108,7 @@ fun TelaRelatorio(
     val pagamentos = remember(refreshKey) { repositorio.listarTodosPagamentos() }
     val custos = remember(refreshKey) { repositorio.listarCustos() }
     val consumos = remember(refreshKey) { repositorio.listarConsumos() }
+    val ajustes = remember(refreshKey) { repositorio.listarAjustes() }
     val saldosCreditos = remember(refreshKey) { repositorio.listarSaldosCreditos() }
     val paineisCreditos = remember(saldosCreditos) {
         val extras = saldosCreditos
@@ -159,6 +161,8 @@ fun TelaRelatorio(
     var custoErro by remember { mutableStateOf<String?>(null) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var painelEdicao by remember { mutableStateOf<String?>(null) }
+    var adqEdicao by remember { mutableStateOf("") }
+    var consEdicao by remember { mutableStateOf("") }
     var saldoEdicao by remember { mutableStateOf("") }
     var erroSaldoEdicao by remember { mutableStateOf<String?>(null) }
 
@@ -224,10 +228,18 @@ fun TelaRelatorio(
         .filter { it.data.year == ano && it.data.monthValue == mes }
         .sortedByDescending { it.data }
     val custoMes = custosDoMes.sumOf { it.valorCentavos }
-    val creditosMes = custosDoMes.sumOf { it.creditos }
+    val creditosMes = custosDoMes.sumOf { it.creditos } +
+        ajustes.filter {
+            it.tipo == "adquiridos" &&
+                it.data.year == ano && it.data.monthValue == mes
+        }.sumOf { it.creditos }
     val creditosConsumidosMes = consumos
         .filter { it.data.year == ano && it.data.monthValue == mes }
-        .sumOf { it.creditos }
+        .sumOf { it.creditos } +
+        ajustes.filter {
+            it.tipo == "consumidos" &&
+                it.data.year == ano && it.data.monthValue == mes
+        }.sumOf { it.creditos }
     val liquidoAtual = recebidoMes - custoMes
     val liquidoPossivel = recebidoMes + aReceberMes + atrasoHoje - custoMes
 
@@ -723,9 +735,11 @@ fun TelaRelatorio(
                     pagamentos = pagamentos,
                     custos = custos,
                     paineisCreditos = paineisCreditos,
-                    onEditarPainel = { painel, saldo ->
-                        painelEdicao = painel
-                        saldoEdicao = saldo.toString()
+                    onEditarPainel = { item ->
+                        painelEdicao = item.painel
+                        adqEdicao = item.adquiridos.toString()
+                        consEdicao = item.consumidos.toString()
+                        saldoEdicao = ""
                         erroSaldoEdicao = null
                     },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
@@ -739,6 +753,7 @@ fun TelaRelatorio(
                     pagamentos = pagamentos,
                     custos = custos,
                     consumos = consumos,
+                    ajustes = ajustes,
                     hoje = hoje
                 )
                 else -> ConteudoComparacao(
@@ -1053,6 +1068,44 @@ fun TelaRelatorio(
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
+                        value = adqEdicao,
+                        onValueChange = { novo ->
+                            adqEdicao = somenteDigitos(novo).take(9)
+                            erroSaldoEdicao = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Créditos adquiridos", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = consEdicao,
+                        onValueChange = { novo ->
+                            consEdicao = somenteDigitos(novo).take(9)
+                            erroSaldoEdicao = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Créditos consumidos", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
                         value = saldoEdicao,
                         onValueChange = { novo ->
                             if (novo.length <= 10 &&
@@ -1063,7 +1116,8 @@ fun TelaRelatorio(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Novo saldo (créditos)", fontSize = 11.sp) },
+                        label = { Text("Saldo (opcional)", fontSize = 11.sp) },
+                        placeholder = { Text("Calculado por adquiridos − consumidos", fontSize = 10.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         singleLine = true,
                         shape = FormaMedia,
@@ -1075,9 +1129,10 @@ fun TelaRelatorio(
                         )
                     )
                     Text(
-                        "Use sinal negativo se necessário. O ajuste fica registrado no histórico.",
+                        "Editar adquiridos ou consumidos recalcula o saldo. Preencha o saldo só se quiser forçar um valor final.",
                         modifier = Modifier.padding(top = 5.dp),
                         fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (erroSaldoEdicao != null) {
@@ -1094,16 +1149,25 @@ fun TelaRelatorio(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val novo = saldoEdicao.toIntOrNull()
-                        if (novo == null) {
-                            erroSaldoEdicao = "Informe um número válido."
+                        val adq = adqEdicao.toIntOrNull()
+                        val cons = consEdicao.toIntOrNull()
+                        val saldoTexto = saldoEdicao.trim()
+                        val saldo = if (saldoTexto.isEmpty()) null else saldoTexto.toIntOrNull()
+                        if (adq == null || cons == null || adq < 0 || cons < 0) {
+                            erroSaldoEdicao = "Informe adquiridos e consumidos válidos."
+                        } else if (saldoTexto.isNotEmpty() && saldo == null) {
+                            erroSaldoEdicao = "Informe um saldo válido."
                         } else {
-                            val delta = repositorio.ajustarSaldoCreditos(painel, novo, diaDiario)
+                            val d1 = repositorio.ajustarCreditosAdquiridos(painel, adq, diaDiario)
+                            val d2 = repositorio.ajustarCreditosConsumidos(painel, cons, diaDiario)
+                            val d3 = if (saldo != null) {
+                                repositorio.ajustarSaldoCreditos(painel, saldo, diaDiario)
+                            } else 0
                             painelEdicao = null
                             refreshKey += 1
                             aviso(
-                                if (delta == 0) "Saldo mantido"
-                                else "Saldo de $painel atualizado"
+                                if (d1 == 0 && d2 == 0 && d3 == 0) "Créditos mantidos"
+                                else "Créditos de $painel atualizados"
                             )
                         }
                     }
@@ -1131,7 +1195,7 @@ private fun ConteudoDiario(
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
     paineisCreditos: List<SaldoCredito>,
-    onEditarPainel: (String, Int) -> Unit,
+    onEditarPainel: (SaldoCredito) -> Unit,
     onAdicionarCusto: () -> Unit,
     onExcluirCusto: (Custo) -> Unit
 ) {
@@ -1345,7 +1409,7 @@ private fun ConteudoDiario(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         IconButton(
-                            onClick = { onEditarPainel(item.painel, item.saldo) },
+                            onClick = { onEditarPainel(item) },
                             modifier = Modifier.size(30.dp)
                         ) {
                             Icon(
@@ -1573,6 +1637,7 @@ private fun ConteudoAnual(
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
     consumos: List<ConsumoCredito>,
+    ajustes: List<AjusteCredito>,
     hoje: LocalDate
 ) {
     val recebidoAno = pagamentos
@@ -1592,10 +1657,18 @@ private fun ConteudoAnual(
     val possivelAno = recebidoAno + aReceberAno + atrasoAno - custosAno
     val creditosAdquiridosAno = custos
         .filter { it.data.year == ano && !it.data.isAfter(hoje) }
-        .sumOf { it.creditos }
+        .sumOf { it.creditos } +
+        ajustes.filter {
+            it.tipo == "adquiridos" &&
+                it.data.year == ano && !it.data.isAfter(hoje)
+        }.sumOf { it.creditos }
     val creditosConsumidosAno = consumos
         .filter { it.data.year == ano && !it.data.isAfter(hoje) }
-        .sumOf { it.creditos }
+        .sumOf { it.creditos } +
+        ajustes.filter {
+            it.tipo == "consumidos" &&
+                it.data.year == ano && !it.data.isAfter(hoje)
+        }.sumOf { it.creditos }
 
     Column {
         Row(

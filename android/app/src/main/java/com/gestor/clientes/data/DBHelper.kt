@@ -76,7 +76,8 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
                 painel TEXT NOT NULL DEFAULT '',
                 creditos INTEGER NOT NULL DEFAULT 0,
                 data TEXT NOT NULL,
-                descricao TEXT NOT NULL DEFAULT ''
+                descricao TEXT NOT NULL DEFAULT '',
+                tipo TEXT NOT NULL DEFAULT 'saldo'
             )
             """.trimIndent()
         )
@@ -139,6 +140,12 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             )
             db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
         }
+        if (oldVersion < 10) {
+            // Migração 1.0.2: permite editar adquiridos/consumidos sem apagar dados.
+            db.execSQL(
+                "ALTER TABLE ajustes_creditos ADD COLUMN tipo TEXT NOT NULL DEFAULT 'saldo'"
+            )
+        }
         if (oldVersion < 9) {
             // Limpeza única da migração para a 1.0.0 (versão 9 do banco).
             // A partir da 1.0.0, atualizações NUNCA devem apagar dados:
@@ -157,6 +164,6 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 9
+        private const val VERSAO = 10
     }
 }

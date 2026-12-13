@@ -146,13 +146,21 @@ class Repositorio(context: Context) {
         }
         val ajustes = mutableMapOf<String, Int>()
         db.query(
-            "ajustes_creditos", arrayOf("painel", "creditos"),
+            "ajustes_creditos", arrayOf("painel", "creditos", "tipo"),
             "painel <> ''", null, "painel", null, null
         ).use { c ->
             while (c.moveToNext()) {
                 val painel = c.getString(0)?.trim().orEmpty()
+                val creditos = c.getInt(1)
+                val tipo = c.getString(2) ?: "saldo"
                 if (painel.isNotEmpty()) {
-                    ajustes[painel] = (ajustes[painel] ?: 0) + c.getInt(1)
+                    when (tipo) {
+                        "adquiridos" -> adquiridos[painel] =
+                            (adquiridos[painel] ?: 0) + creditos
+                        "consumidos" -> consumidos[painel] =
+                            (consumidos[painel] ?: 0) + creditos
+                        else -> ajustes[painel] = (ajustes[painel] ?: 0) + creditos
+                    }
                 }
             }
         }
@@ -190,19 +198,71 @@ class Repositorio(context: Context) {
         return lista
     }
 
+    fun listarAjustes(): List<AjusteCredito> {
+        val lista = mutableListOf<AjusteCredito>()
+        db.query(
+            "ajustes_creditos", null, null, null, null, null, "data DESC, id DESC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                lista.add(
+                    AjusteCredito(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        painel = c.getString(c.getColumnIndexOrThrow("painel")) ?: "",
+                        creditos = c.getInt(c.getColumnIndexOrThrow("creditos")),
+                        data = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("data"))),
+                        descricao = c.getString(c.getColumnIndexOrThrow("descricao")) ?: "",
+                        tipo = c.getString(c.getColumnIndexOrThrow("tipo")) ?: "saldo"
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
     fun ajustarSaldoCreditos(painel: String, novoSaldo: Int, data: LocalDate): Int {
         val atual = listarSaldosCreditos()
             .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.saldo ?: 0
         val delta = novoSaldo - atual
         if (delta != 0) {
-            db.insert("ajustes_creditos", null, ContentValues().apply {
-                put("painel", painel)
-                put("creditos", delta)
-                put("data", data.toString())
-                put("descricao", "Ajuste manual")
-            })
+            inserirAjuste(painel, delta, data, "saldo", "Ajuste de saldo")
         }
         return delta
+    }
+
+    fun ajustarCreditosAdquiridos(painel: String, novoTotal: Int, data: LocalDate): Int {
+        val atual = listarSaldosCreditos()
+            .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.adquiridos ?: 0
+        val delta = novoTotal - atual
+        if (delta != 0) {
+            inserirAjuste(painel, delta, data, "adquiridos", "Ajuste de créditos adquiridos")
+        }
+        return delta
+    }
+
+    fun ajustarCreditosConsumidos(painel: String, novoTotal: Int, data: LocalDate): Int {
+        val atual = listarSaldosCreditos()
+            .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.consumidos ?: 0
+        val delta = novoTotal - atual
+        if (delta != 0) {
+            inserirAjuste(painel, delta, data, "consumidos", "Ajuste de créditos consumidos")
+        }
+        return delta
+    }
+
+    private fun inserirAjuste(
+        painel: String,
+        creditos: Int,
+        data: LocalDate,
+        tipo: String,
+        descricao: String
+    ) {
+        db.insert("ajustes_creditos", null, ContentValues().apply {
+            put("painel", painel)
+            put("creditos", creditos)
+            put("data", data.toString())
+            put("descricao", descricao)
+            put("tipo", tipo)
+        })
     }
 
     fun registrarPagamento(
@@ -236,10 +296,11 @@ class Repositorio(context: Context) {
             })
 
             if (painel.isNotEmpty() && creditosCliente > 0) {
+                val meses = mesesRenovacao.coerceIn(1, 36)
                 banco.insert("consumos_creditos", null, ContentValues().apply {
                     put("cliente_id", clienteId)
                     put("painel", painel)
-                    put("creditos", creditosCliente)
+                    put("creditos", creditosCliente * meses)
                     put("data", dataPagamento.toString())
                 })
             }

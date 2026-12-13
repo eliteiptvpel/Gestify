@@ -346,6 +346,8 @@
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   .modal-actions .btn-primary,.modal-actions .btn-outline{width:auto;height:40px;padding:0 14px;font-size:11.5px;border-radius:11px}
   .modal-actions .btn-primary.danger{background:var(--red);box-shadow:0 10px 24px -12px rgba(220,38,38,.55)}
+  #creditOverlay{z-index:82}
+  #creditDialog{z-index:83}
 
   body.lock{overflow:hidden}
 
@@ -961,12 +963,12 @@
     </div>
 
     <div class="field">
-      <label for="creditos">Custo de crédito (por renovação)</label>
+      <label for="creditos">Custo de crédito (por mês)</label>
       <div class="input-wrap">
         <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5"/><path d="M14 7h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-5"/><path d="M6 10h5M6 14h5"/></svg>
         <input id="creditos" inputmode="numeric" maxlength="9" placeholder="0" autocomplete="off">
       </div>
-      <div class="hint">Créditos consumidos do painel a cada renovação.</div>
+      <div class="hint">Créditos consumidos do painel por mês renovado.</div>
       <div class="hint" id="clientCreditHint">Selecione um painel para ver o saldo de créditos.</div>
     </div>
 
@@ -1151,7 +1153,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.1</div>
+  <div class="set-version">Gestify · versão 1.0.2</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1505,6 +1507,29 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="creditOverlay"></div>
+<div class="modal-card" id="creditDialog" role="dialog" aria-modal="true" aria-labelledby="creditDialogTitle" aria-hidden="true">
+  <h3 id="creditDialogTitle">Editar créditos</h3>
+  <p id="creditDialogMessage"></p>
+  <div class="field">
+    <label for="creditAdq">Créditos adquiridos</label>
+    <input id="creditAdq" inputmode="numeric" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="creditCons">Créditos consumidos</label>
+    <input id="creditCons" inputmode="numeric" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="creditSaldo">Saldo (opcional)</label>
+    <input id="creditSaldo" inputmode="text" autocomplete="off" placeholder="Calculado por adquiridos − consumidos">
+    <div class="hint">Preencha só se quiser forçar um saldo final. Pode usar sinal negativo.</div>
+  </div>
+  <div class="modal-actions">
+    <button type="button" class="btn-outline" id="creditCancel">Cancelar</button>
+    <button type="button" class="btn-primary" id="creditSave">Salvar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1605,6 +1630,15 @@
   const appDialogConfirm = $("#appDialogConfirm");
   let dialogConfirmHandler = null;
   let dialogCancelHandler = null;
+  const creditOverlay = $("#creditOverlay");
+  const creditDialog = $("#creditDialog");
+  const creditDialogMessage = $("#creditDialogMessage");
+  const creditAdq = $("#creditAdq");
+  const creditCons = $("#creditCons");
+  const creditSaldo = $("#creditSaldo");
+  const creditCancel = $("#creditCancel");
+  const creditSave = $("#creditSave");
+  let creditPainelAtual = "";
 
   const palette = [
     ["#0E9F6E","#047857"], ["#3B82F6","#1D4ED8"], ["#8B5CF6","#6D28D9"],
@@ -1857,6 +1891,7 @@
             id: a.id || uid("aj"),
             painel: a.painel || "",
             creditos: Number(a.creditos) || 0,
+            tipo: a.tipo || "saldo",
             data: a.data || todayISO()
           })).filter(a => a.painel && a.creditos !== 0);
         }
@@ -1877,7 +1912,12 @@
     };
     state.costs.forEach(c => add(c.painel, "adquiridos", Number(c.creditos) || 0));
     state.consumos.forEach(c => add(c.painel, "consumidos", Number(c.creditos) || 0));
-    state.ajustes.forEach(a => add(a.painel, "ajustes", Number(a.creditos) || 0));
+    state.ajustes.forEach(a => {
+      const tipo = a.tipo || "saldo";
+      if(tipo === "adquiridos") add(a.painel, "adquiridos", Number(a.creditos) || 0);
+      else if(tipo === "consumidos") add(a.painel, "consumidos", Number(a.creditos) || 0);
+      else add(a.painel, "ajustes", Number(a.creditos) || 0);
+    });
     const lista = Array.from(mapa.values());
     lista.forEach(item => { item.saldo = item.adquiridos + item.ajustes - item.consumidos; });
     return lista.sort((a,b) => a.painel.localeCompare(b.painel, "pt-BR"));
@@ -1901,6 +1941,35 @@
       id: uid("aj"),
       painel,
       creditos: delta,
+      tipo: "saldo",
+      data: todayISO()
+    });
+    saveAjustes();
+    return delta;
+  }
+  function ajustarCreditosAdquiridos(painel, novoTotal){
+    const atual = saldoPainel(painel).adquiridos;
+    const delta = novoTotal - atual;
+    if(delta === 0) return 0;
+    state.ajustes.push({
+      id: uid("aj"),
+      painel,
+      creditos: delta,
+      tipo: "adquiridos",
+      data: todayISO()
+    });
+    saveAjustes();
+    return delta;
+  }
+  function ajustarCreditosConsumidos(painel, novoTotal){
+    const atual = saldoPainel(painel).consumidos;
+    const delta = novoTotal - atual;
+    if(delta === 0) return 0;
+    state.ajustes.push({
+      id: uid("aj"),
+      painel,
+      creditos: delta,
+      tipo: "consumidos",
       data: todayISO()
     });
     saveAjustes();
@@ -2424,7 +2493,7 @@
         + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>por renovação</small></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Situação</span><small>'+(manual ? "Definido manualmente" : "Automático pela data")+'</small></div><span class="pill '+st+'">'+stLabel+'</span></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Painel</span><strong style="font-size:12.5px;margin-top:2px">'+(c.painel ? escapeHTML(c.painel) : "Não informado")+'</strong></div><div class="dbox-l" style="text-align:right"><span>Pontos</span><strong style="font-size:12.5px;margin-top:2px">★ '+Number(c.pontos || 0)+'</strong></div></div>'
-        + '<div class="dbox wide"><div class="dbox-l"><span>Crédito por renovação</span><strong style="font-size:12.5px;margin-top:2px">'+Number(c.creditos || 0)+'</strong></div><div class="dbox-l" style="text-align:right"><span>Saldo do painel</span><strong style="font-size:12.5px;margin-top:2px;'+(c.painel && saldoPainel(c.painel).saldo < 0 ? "color:var(--late-text)" : "")+'">'+(c.painel ? saldoPainel(c.painel).saldo : 0)+'</strong></div></div>'
+        + '<div class="dbox wide"><div class="dbox-l"><span>Crédito por mês</span><strong style="font-size:12.5px;margin-top:2px">'+Number(c.creditos || 0)+'</strong></div><div class="dbox-l" style="text-align:right"><span>Saldo do painel</span><strong style="font-size:12.5px;margin-top:2px;'+(c.painel && saldoPainel(c.painel).saldo < 0 ? "color:var(--late-text)" : "")+'">'+(c.painel ? saldoPainel(c.painel).saldo : 0)+'</strong></div></div>'
       + '</div>'
       + '<section class="block"><div class="block-head"><h3>Observações</h3></div>'
         + (c.obs ? '<p class="obs">'+escapeHTML(c.obs)+'</p>' : '<p class="obs obs-empty">Nenhuma observação.</p>')
@@ -2439,6 +2508,19 @@
   function updatePayMesesHint(){
     const n = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
     payMesesHint.textContent = "O vencimento avança " + n + (n === 1 ? " mês." : " meses.");
+  }
+
+  function atualizarPayNote(){
+    const c = state.clients.find(x => x.id === state.payId);
+    if(!c) return;
+    const meses = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
+    const total = (Number(c.creditos) || 0) * meses;
+    const credTxt = (c.painel && Number(c.creditos) > 0)
+      ? " Também consome " + total + " créditos do painel " + c.painel +
+        " (" + c.creditos + " × " + meses + ")."
+      : "";
+    payNoteText.textContent = "O vencimento avança " + (meses === 1 ? "1 mês" : meses + " meses") +
+      " e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
   }
 
   function openPay(){
@@ -2459,11 +2541,8 @@
     payValor.value = moneyValue(Number(c.valor) || 0);
     payMeses.value = "1";
     updatePayMesesHint();
+    atualizarPayNote();
     payData.value = todayISO();
-    const credTxt = (c.painel && Number(c.creditos) > 0)
-      ? " Também consome " + c.creditos + " créditos do painel " + c.painel + "."
-      : "";
-    payNoteText.textContent = "O vencimento avança conforme os meses informados e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
     payPlanValue.textContent = fmtBRL(c.valor);
     payOverlay.classList.add("show");
     paySheet.classList.add("open");
@@ -2514,7 +2593,7 @@
     c.pagamentos.push({ id: uid("p"), data: pdate, valor, desconto: 0 });
     const creditoCliente = Number(c.creditos) || 0;
     if(c.painel && creditoCliente > 0){
-      state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente, data: pdate });
+      state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente * meses, data: pdate });
       saveConsumos();
     }
     c.vencimento = addMonthsToDate(c.vencimento, meses);
@@ -2635,10 +2714,18 @@
     const atraso = atrasoHoje();
     const custos = custosDoMes(y, m);
     const custo = custos.reduce((s,c) => s + (Number(c.valor)||0), 0);
-    const creditosMes = custos.reduce((s,c) => s + (Number(c.creditos)||0), 0);
-    const creditosConsumidosMes = state.consumos
+    const creditosMesBase = custos.reduce((s,c) => s + (Number(c.creditos)||0), 0);
+    const ajustesAdqMes = state.ajustes
+      .filter(a => (a.tipo || "saldo") === "adquiridos" && String(a.data).slice(0,7) === y+"-"+pad(m+1))
+      .reduce((s,a) => s + (Number(a.creditos)||0), 0);
+    const creditosMes = creditosMesBase + ajustesAdqMes;
+    const creditosConsumidosMesBase = state.consumos
       .filter(c => String(c.data).slice(0,7) === y+"-"+pad(m+1))
       .reduce((s,c) => s + (Number(c.creditos)||0), 0);
+    const ajustesConsMes = state.ajustes
+      .filter(a => (a.tipo || "saldo") === "consumidos" && String(a.data).slice(0,7) === y+"-"+pad(m+1))
+      .reduce((s,a) => s + (Number(a.creditos)||0), 0);
+    const creditosConsumidosMes = creditosConsumidosMesBase + ajustesConsMes;
     const listaSaldos = saldosPorPainel();
     const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
     const extrasCreditos = listaSaldos
@@ -2765,10 +2852,16 @@
     const possivelAno = recebidoAno + aReceberAno + atrasoAno - custoAno;
     const creditosAdqAno = state.costs
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
-      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0) +
+      state.ajustes
+        .filter(a => (a.tipo || "saldo") === "adquiridos" && String(a.data).slice(0,4) === String(ano) && a.data <= todayISO())
+        .reduce((s,a) => s + (Number(a.creditos)||0), 0);
     const creditosConsAno = state.consumos
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
-      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0) +
+      state.ajustes
+        .filter(a => (a.tipo || "saldo") === "consumidos" && String(a.data).slice(0,4) === String(ano) && a.data <= todayISO())
+        .reduce((s,a) => s + (Number(a.creditos)||0), 0);
     $("#rpAnoLabel").textContent = String(ano);
     const elAnoPossivel = $("#rpAnoPossivel");
     elAnoPossivel.textContent = fmtBRL(possivelAno);
@@ -3040,8 +3133,58 @@
     if(cb) cb();
   });
 
+  function abrirEdicaoCreditos(painel){
+    const s = saldoPainel(painel);
+    creditPainelAtual = painel;
+    creditDialogMessage.textContent = "Painel " + painel + " · saldo atual " + s.saldo + " créditos.";
+    creditAdq.value = String(s.adquiridos);
+    creditCons.value = String(s.consumidos);
+    creditSaldo.value = "";
+    creditOverlay.classList.add("show");
+    creditDialog.classList.add("open");
+    creditDialog.setAttribute("aria-hidden","false");
+    updateLock();
+    setTimeout(() => { creditAdq.focus(); creditAdq.select(); }, 220);
+  }
+
+  function fecharEdicaoCreditos(){
+    creditOverlay.classList.remove("show");
+    creditDialog.classList.remove("open");
+    creditDialog.setAttribute("aria-hidden","true");
+    updateLock();
+  }
+
+  creditCancel.addEventListener("click", fecharEdicaoCreditos);
+  creditOverlay.addEventListener("click", fecharEdicaoCreditos);
+  creditSave.addEventListener("click", () => {
+    const adq = Number(digitsOf(creditAdq.value));
+    const cons = Number(digitsOf(creditCons.value));
+    const saldoTexto = String(creditSaldo.value).trim();
+    const saldoLimpo = String(creditSaldo.value).replace(/[^\d-]/g, "");
+    const saldo = saldoTexto === "" ? null : Number(saldoLimpo);
+    if(!Number.isFinite(adq) || adq < 0 || !Number.isFinite(cons) || cons < 0){
+      toast("Informe adquiridos e consumidos válidos");
+      return;
+    }
+    if(saldoTexto !== "" && (!saldoLimpo || !Number.isFinite(saldo))){
+      toast("Informe um saldo válido");
+      return;
+    }
+    const painel = creditPainelAtual;
+    const d1 = ajustarCreditosAdquiridos(painel, adq);
+    const d2 = ajustarCreditosConsumidos(painel, cons);
+    const d3 = saldo !== null ? ajustarSaldoPainel(painel, saldo) : 0;
+    fecharEdicaoCreditos();
+    renderReportPage();
+    toast(
+      d1 === 0 && d2 === 0 && d3 === 0
+        ? "Créditos mantidos"
+        : "Créditos de " + painel + " atualizados"
+    );
+  });
+
   function updateLock(){
-    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open") || appDialog.classList.contains("open");
+    const any = sheet.classList.contains("open") || paySheet.classList.contains("open") || settingsSheet.classList.contains("open") || costSheet.classList.contains("open") || reportPage.classList.contains("open") || bulkSheet.classList.contains("open") || detail.classList.contains("open") || appDialog.classList.contains("open") || creditDialog.classList.contains("open");
     document.body.classList.toggle("lock", any);
   }
 
@@ -3075,6 +3218,7 @@
   payMeses.addEventListener("input", () => {
     payMeses.value = digitsOf(payMeses.value).slice(0, 2);
     updatePayMesesHint();
+    atualizarPayNote();
   });
   [valorInput, payValor].forEach(el => el.addEventListener("focus", () => setTimeout(() => el.select(), 0)));
 
@@ -3234,7 +3378,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.1";
+      const atual = "1.0.2";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -3279,30 +3423,7 @@
   $("#rpCreditosPaineis").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-edit-painel]");
     if(!btn) return;
-    const painel = btn.dataset.editPainel;
-    const atual = saldoPainel(painel).saldo;
-    abrirDialogo({
-      title: "Editar créditos",
-      message: "Painel " + painel + " · saldo atual " + atual + " créditos.",
-      input: true,
-      inputLabel: "Novo saldo (créditos)",
-      inputValue: atual,
-      inputMode: "text",
-      hint: "Use sinal negativo se necessário. O ajuste fica registrado no histórico.",
-      confirmLabel: "Salvar",
-      onConfirm: (valor) => {
-        const limpo = String(valor).replace(/[^\d-]/g, "");
-        const novo = Number(limpo);
-        if(!limpo || !Number.isFinite(novo)){
-          appDialogHint.textContent = "Informe um número válido.";
-          appDialogHint.style.color = "var(--late-text)";
-          return false;
-        }
-        const delta = ajustarSaldoPainel(painel, novo);
-        renderReportPage();
-        toast(delta === 0 ? "Saldo mantido" : "Saldo de " + painel + " atualizado");
-      }
-    });
+    abrirEdicaoCreditos(btn.dataset.editPainel);
   });
   $("#rpCompAPrev").addEventListener("click", () => shiftComp("A", -1));
   $("#rpCompANext").addEventListener("click", () => shiftComp("A", 1));
@@ -3357,7 +3478,8 @@
 
   document.addEventListener("keydown", (e) => {
     if(e.key !== "Escape") return;
-    if(appDialog.classList.contains("open")) fecharDialogo();
+    if(creditDialog.classList.contains("open")) fecharEdicaoCreditos();
+    else if(appDialog.classList.contains("open")) fecharDialogo();
     else if(costSheet.classList.contains("open")) fecharCusto();
     else if(reportPage.classList.contains("open")) closeReportPage();
     else if(bulkSheet.classList.contains("open")) closeBulk();
