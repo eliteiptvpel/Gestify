@@ -123,7 +123,7 @@ class Repositorio(context: Context) {
         val adquiridos = mutableMapOf<String, Int>()
         db.query(
             "custos", arrayOf("painel", "creditos"),
-            "painel <> '' AND creditos > 0", null, "painel", null, null
+            "painel <> '' AND creditos > 0", null, null, null, null
         ).use { c ->
             while (c.moveToNext()) {
                 val painel = c.getString(0)?.trim().orEmpty()
@@ -135,7 +135,7 @@ class Repositorio(context: Context) {
         val consumidos = mutableMapOf<String, Int>()
         db.query(
             "consumos_creditos", arrayOf("painel", "creditos"),
-            "painel <> '' AND creditos > 0", null, "painel", null, null
+            "painel <> '' AND creditos > 0", null, null, null, null
         ).use { c ->
             while (c.moveToNext()) {
                 val painel = c.getString(0)?.trim().orEmpty()
@@ -147,7 +147,7 @@ class Repositorio(context: Context) {
         val ajustes = mutableMapOf<String, Int>()
         db.query(
             "ajustes_creditos", arrayOf("painel", "creditos", "tipo"),
-            "painel <> ''", null, "painel", null, null
+            "painel <> ''", null, null, null, null
         ).use { c ->
             while (c.moveToNext()) {
                 val painel = c.getString(0)?.trim().orEmpty()
