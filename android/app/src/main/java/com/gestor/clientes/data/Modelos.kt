@@ -9,6 +9,7 @@ data class Cliente(
     val vencimento: LocalDate,
     val valorCentavos: Long,
     val periodoMeses: Int = 1,
+    val painel: String = "",
     val observacoes: String = "",
     val statusModo: String = "auto",
     val criadoEm: LocalDate = LocalDate.now()

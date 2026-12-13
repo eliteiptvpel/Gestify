@@ -7,6 +7,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Funcionalidades
 
 - Cadastro de clientes com nome, WhatsApp, valor, plano, vencimento e observações
+- **Painel do cliente**: Spark, Supercine, Fast, Upplay ou personalizado
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
 - Planos **mensal, bimestral, trimestral, semestral, anual ou personalizado**
 - Painel com total a receber e valor em atraso

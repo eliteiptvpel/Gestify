@@ -412,6 +412,12 @@
     display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.2px;color:var(--muted);
     background:var(--surface-3);border-radius:5px;padding:2px 4px;margin-left:3px;vertical-align:1px;
   }
+  .panel-tag{
+    display:inline-block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:8.5px;font-weight:800;letter-spacing:.2px;color:var(--muted);
+    background:var(--surface-3);border:1px solid var(--line);border-radius:5px;
+    padding:2px 4px;margin-left:3px;vertical-align:1px;
+  }
   .fin-go{
     width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);
     color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;margin-left:1px;
@@ -442,6 +448,15 @@
   .select-wrap select:focus{border-color:#34B58A;background:var(--surface);box-shadow:0 0 0 3px rgba(14,159,110,.12)}
   .select-wrap .chev{position:absolute;right:13px;color:var(--muted-2);pointer-events:none}
   .field.subfield{margin-top:8px;margin-bottom:0}
+
+  .painel-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .painel-chips::-webkit-scrollbar{display:none}
+  .painel-chips button{
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);
+    border-radius:999px;padding:7px 11px;font:inherit;font-size:10.5px;font-weight:700;
+    white-space:nowrap;cursor:pointer;transition:.15s;
+  }
+  .painel-chips button.is-active{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
 
   .pay-amounts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
   .pay-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -795,6 +810,21 @@
     </div>
 
     <div class="field">
+      <label>Painel do cliente</label>
+      <div class="painel-chips" id="painelChips" role="group" aria-label="Painel do cliente">
+        <button type="button" data-painel="Spark">Spark</button>
+        <button type="button" data-painel="Supercine">Supercine</button>
+        <button type="button" data-painel="Fast">Fast</button>
+        <button type="button" data-painel="Upplay">Upplay</button>
+        <button type="button" data-painel="Personalizado">Personalizado</button>
+      </div>
+      <div class="field subfield" id="painelCustomWrap" hidden>
+        <label for="painelCustom">Nome do painel</label>
+        <input id="painelCustom" maxlength="30" placeholder="Ex.: outro painel">
+      </div>
+    </div>
+
+    <div class="field">
       <label for="venc">Data de vencimento</label>
       <div class="input-wrap">
         <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
@@ -947,7 +977,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.1</div>
+  <div class="set-version">Gestify · versão 0.0.2</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1025,7 +1055,7 @@
 <script>
 (function(){
   "use strict";
-  const KEY = "gc_clients_proto_v3";
+  const KEY = "gc_clients_proto_v4";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1053,6 +1083,9 @@
   const planoSelect = $("#plano");
   const planoCustomWrap = $("#planoCustomWrap");
   const planoMeses = $("#planoMeses");
+  const painelChips = $("#painelChips");
+  const painelCustomWrap = $("#painelCustomWrap");
+  const painelCustom = $("#painelCustom");
   const importBtn = $("#importBtn");
   const contactPicker = $("#contactPicker");
 
@@ -1211,17 +1244,17 @@
 
   function seed(){
     const base = [
-      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, obs:"Prefere contato pela manhã.",
+      { nome:"Ana Beatriz Souza", whats:"11987654321", off:39, valor:15000, period:1, painel:"Spark", obs:"Prefere contato pela manhã.",
         hist:[{off:-2, valor:15000, desconto:0}, {off:-33, valor:13000, desconto:2000}] },
-      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, obs:"Pagamento via Pix.", hist:[] },
-      { nome:"Fernanda Oliveira", whats:"21987654321", off:3, valor:12000, period:1, obs:"", hist:[] },
-      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, obs:"Negociar reposição do atraso.", hist:[] },
-      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, obs:"", hist:[] },
-      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, obs:"", hist:[] }
+      { nome:"Carlos Eduardo Lima", whats:"11976543210", off:20, valor:45000, period:3, painel:"Supercine", obs:"Pagamento via Pix.", hist:[] },
+      { nome:"Fernanda Oliveira", whats:"21987654321", off:3, valor:12000, period:1, painel:"Fast", obs:"", hist:[] },
+      { nome:"João Pedro Martins", whats:"11991234567", off:-7, valor:25000, period:1, painel:"Upplay", obs:"Negociar reposição do atraso.", hist:[] },
+      { nome:"Mariana Costa", whats:"31988887777", off:30, valor:18000, period:1, painel:"Spark", obs:"", hist:[] },
+      { nome:"Rafael Almeida", whats:"11983334444", off:-2, valor:9000, period:1, painel:"Fast", obs:"", hist:[] }
     ];
     return base.map((b) => ({
       id: uid(), nome: b.nome, whatsapp: b.whats, vencimento: dateFromOffset(b.off),
-      valor: b.valor, periodoMeses: b.period, obs: b.obs, statusMode: "auto",
+      valor: b.valor, periodoMeses: b.period, painel: b.painel, obs: b.obs, statusMode: "auto",
       pagamentos: b.hist.map((h) => ({ id: uid("p"), data: dateFromOffset(h.off), valor: h.valor, desconto: h.desconto || 0 })),
       criadoEm: todayISO()
     }));
@@ -1237,6 +1270,7 @@
             ...c,
             valor: Number(c.valor) || 0,
             periodoMeses: Number(c.periodoMeses) || 1,
+            painel: c.painel || "",
             obs: c.obs || "",
             statusMode: c.statusMode || "auto",
             pagamentos: Array.isArray(c.pagamentos)
@@ -1294,10 +1328,10 @@
           dueUTC(a.vencimento) - dueUTC(b.vencimento);
       }
       if(state.sort === "painel"){
-        const ordemA = statusOf(a) === "ativo" ? 0 : 1;
-        const ordemB = statusOf(b) === "ativo" ? 0 : 1;
-        return ordemA - ordemB ||
-          dueUTC(a.vencimento) - dueUTC(b.vencimento) ||
+        const pa = (a.painel || "").toLowerCase();
+        const pb = (b.painel || "").toLowerCase();
+        if((pa === "") !== (pb === "")) return pa === "" ? 1 : -1;
+        return pa.localeCompare(pb, "pt-BR") ||
           a.nome.localeCompare(b.nome, "pt-BR");
       }
       return dueUTC(a.vencimento) - dueUTC(b.vencimento) ||
@@ -1321,6 +1355,9 @@
     const waLink = "https://wa.me/55"+wa+"?text="+encodeURIComponent(waMessageFor(c));
     const planTag = (Number(c.periodoMeses)||1) > 1
       ? ' <span class="plan-tag" title="Plano '+planLabel(c.periodoMeses)+'">'+(Number(c.periodoMeses)||1)+'m</span>'
+      : "";
+    const painelTag = c.painel
+      ? ' <span class="panel-tag" title="Painel '+escapeHTML(c.painel)+'">'+escapeHTML(c.painel)+'</span>'
       : "";
     const dateText = diff === 0 ? "Vence hoje" : (diff > 0 ? "Vence em "+formatDate(c.vencimento) : "Venceu em "+formatDate(c.vencimento));
     let rel, relClass;
@@ -1346,7 +1383,7 @@
       + checkHTML
       + '<div class="avatar" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+escapeHTML(initialsOf(c.nome))+'</div>'
       + '<div class="card-main">'
-        + '<div class="name-row"><span class="name">'+escapeHTML(c.nome)+'</span><span class="pill '+st+'">'+stLabel+'</span></div>'
+        + '<div class="name-row"><span class="name">'+escapeHTML(c.nome)+'</span>'+painelTag+'<span class="pill '+st+'">'+stLabel+'</span></div>'
         + '<div class="line"><span class="wa-glyph" aria-hidden="true">'+waIcon+'</span><span class="mono">'+formatPhone(wa)+'</span><span class="amount">'+fmtBRL(c.valor)+planTag+'</span></div>'
         + '<div class="date-line">'+calendarIcon+'<span class="date-txt">'+dateText+'</span><span class="rel '+relClass+'">'+rel+'</span></div>'
       + '</div>'
@@ -1532,6 +1569,31 @@
     return Number(planoSelect.value) || 1;
   }
 
+  function setFormPainel(valor){
+    const padrao = ["Spark", "Supercine", "Fast", "Upplay"];
+    const custom = !!valor && !padrao.includes(valor);
+    painelChips.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("is-active", custom
+        ? b.dataset.painel === "Personalizado"
+        : b.dataset.painel === valor);
+    });
+    painelCustomWrap.hidden = !custom;
+    painelCustom.value = custom ? valor : "";
+  }
+
+  function selecionarPainel(valor){
+    const botoes = painelChips.querySelectorAll("button");
+    const atual = painelChips.querySelector(".is-active")?.dataset.painel || "";
+    const limpar = atual === valor;
+    botoes.forEach(b => {
+      b.classList.toggle("is-active", !limpar && b.dataset.painel === valor);
+    });
+    const custom = !limpar && valor === "Personalizado";
+    painelCustomWrap.hidden = !custom;
+    if(!custom) painelCustom.value = "";
+    if(custom) setTimeout(() => painelCustom.focus({preventScroll:true}), 50);
+  }
+
   function openSheet(client){
     state.editingId = client ? client.id : null;
     clearErrors();
@@ -1546,12 +1608,14 @@
       vencInput.value = client.vencimento;
       obsInput.value = client.obs || "";
       setPlanSelect(client.periodoMeses || 1);
+      setFormPainel(client.painel || "");
       setFormStatus(client.statusMode || "auto");
     }else{
       valorInput.value = "";
       vencInput.value = dateFromOffset(30);
       obsInput.value = "";
       setPlanSelect(1);
+      setFormPainel("");
       setFormStatus("auto");
     }
     btnExcluir.hidden = !client;
@@ -1597,12 +1661,20 @@
     if(!venc){ showError("Escolha a data de vencimento.", vencInput); return; }
     if(rawMonths < 1 || rawMonths > 36){ showError("Informe a periodicidade em meses (1 a 36).", planoSelect.value === "custom" ? planoMeses : planoSelect); return; }
 
+    const painelAtivo = painelChips.querySelector(".is-active")?.dataset.painel || "";
+    const painel = painelAtivo === "Personalizado" ? painelCustom.value.trim() : painelAtivo;
+    if(painelAtivo === "Personalizado" && !painel){
+      showError("Informe o nome do painel personalizado.", painelCustom);
+      return;
+    }
+
     if(state.editingId){
       const c = state.clients.find(x => x.id === state.editingId);
       if(c){
         c.nome = nome; c.whatsapp = wa; c.valor = cents;
         c.vencimento = venc; c.obs = obsInput.value.trim();
         c.periodoMeses = rawMonths;
+        c.painel = painel;
         c.statusMode = state.formStatusMode;
       }
       save(); render(); closeSheet();
@@ -1612,6 +1684,7 @@
       state.clients.push({
         id: uid(), nome, whatsapp: wa, valor: cents, vencimento: venc,
         periodoMeses: rawMonths,
+        painel,
         obs: obsInput.value.trim(), statusMode: state.formStatusMode,
         pagamentos: [], criadoEm: todayISO()
       });
@@ -1687,6 +1760,7 @@
         + '<div class="dbox"><span>Vencimento</span><strong>'+formatDate(c.vencimento)+'</strong><small class="rel '+relClass+'">'+rel+'</small></div>'
         + '<div class="dbox"><span>Valor do plano</span><strong>'+fmtBRL(c.valor)+'</strong><small>'+planDetailText(c.periodoMeses || 1)+'</small></div>'
         + '<div class="dbox wide"><div class="dbox-l"><span>Situação</span><small>'+(manual ? "Definido manualmente" : "Automático pela data")+'</small></div><span class="pill '+st+'">'+stLabel+'</span></div>'
+        + '<div class="dbox wide"><div class="dbox-l"><span>Painel</span><strong style="font-size:12.5px;margin-top:2px">'+(c.painel ? escapeHTML(c.painel) : "Não informado")+'</strong></div></div>'
       + '</div>'
       + '<section class="block"><div class="block-head"><h3>Observações</h3></div>'
         + (c.obs ? '<p class="obs">'+escapeHTML(c.obs)+'</p>' : '<p class="obs obs-empty">Nenhuma observação.</p>')
@@ -1922,6 +1996,10 @@
 
   statusSeg.querySelectorAll("button").forEach(b => {
     b.addEventListener("click", () => setFormStatus(b.dataset.mode));
+  });
+
+  painelChips.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => selecionarPainel(b.dataset.painel));
   });
 
   document.querySelectorAll(".chip").forEach(chip => {

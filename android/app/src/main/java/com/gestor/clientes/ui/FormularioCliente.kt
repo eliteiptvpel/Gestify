@@ -82,6 +82,8 @@ private val OPCOES_PLANO = listOf(
     -1 to "Personalizado"
 )
 
+private val PAINEIS_PADRAO = listOf("Spark", "Supercine", "Fast", "Upplay")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioCliente(
@@ -113,6 +115,19 @@ fun FormularioCliente(
                 (cliente?.periodoMeses ?: 2).toString()
             else "2"
         )
+    }
+    var painelOpcao by remember(cliente?.id) {
+        mutableStateOf(
+            when (val p = cliente?.painel ?: "") {
+                "Spark", "Supercine", "Fast", "Upplay" -> p
+                "" -> ""
+                else -> "Personalizado"
+            }
+        )
+    }
+    var painelCustom by remember(cliente?.id) {
+        val p = cliente?.painel ?: ""
+        mutableStateOf(if (p.isNotBlank() && p !in PAINEIS_PADRAO) p else "")
     }
     var statusModo by remember(cliente?.id) { mutableStateOf(cliente?.statusModo ?: "auto") }
     var observacoes by remember(cliente?.id) { mutableStateOf(cliente?.observacoes ?: "") }
@@ -172,6 +187,13 @@ fun FormularioCliente(
             return
         }
 
+        val painelFinal = if (painelOpcao == "Personalizado") painelCustom.trim()
+        else painelOpcao
+        if (painelOpcao == "Personalizado" && painelFinal.isBlank()) {
+            erro = "Informe o nome do painel personalizado."
+            return
+        }
+
         onSalvar(
             Cliente(
                 id = cliente?.id ?: 0L,
@@ -180,6 +202,7 @@ fun FormularioCliente(
                 vencimento = vencimento,
                 valorCentavos = cents,
                 periodoMeses = meses,
+                painel = painelFinal,
                 observacoes = observacoes.trim(),
                 statusModo = statusModo,
                 criadoEm = cliente?.criadoEm ?: LocalDate.now()
@@ -351,6 +374,56 @@ fun FormularioCliente(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("A cada quantos meses?", fontSize = 11.sp) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = FormaMedia,
+                colors = coresCampo()
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        TituloCampo("Painel do cliente")
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            (PAINEIS_PADRAO + "Personalizado").forEach { opcao ->
+                val ativo = painelOpcao == opcao
+                Surface(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            painelOpcao = if (ativo) "" else opcao
+                        },
+                    shape = CircleShape,
+                    color = if (ativo) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (ativo) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outline
+                    )
+                ) {
+                    Text(
+                        opcao,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (ativo) Color.White
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (painelOpcao == "Personalizado") {
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = painelCustom,
+                onValueChange = { painelCustom = it.take(30) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nome do painel", fontSize = 11.sp) },
                 singleLine = true,
                 shape = FormaMedia,
                 colors = coresCampo()

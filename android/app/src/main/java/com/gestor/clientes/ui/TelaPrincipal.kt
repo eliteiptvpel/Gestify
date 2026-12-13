@@ -116,8 +116,10 @@ fun TelaPrincipal(
         "nome" -> compareBy<Cliente> { it.nome.lowercase() }
             .thenBy { it.vencimento }
         "painel" -> compareBy<Cliente> {
-            if (statusEfetivo(it, hoje) == "ativo") 0 else 1
-        }.thenBy { it.vencimento }
+            if (it.painel.isBlank()) 1 else 0
+        }
+        .thenBy { it.painel.lowercase() }
+        .thenBy { it.nome.lowercase() }
         else -> compareBy<Cliente> { it.vencimento }
             .thenBy { it.nome.lowercase() }
     }
@@ -723,6 +725,10 @@ private fun CartaoCliente(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (cliente.painel.isNotBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        SeloPainel(cliente.painel)
+                    }
                     Spacer(Modifier.width(8.dp))
                     SeloStatus(status)
                 }
