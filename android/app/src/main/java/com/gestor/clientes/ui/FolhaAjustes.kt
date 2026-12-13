@@ -1,7 +1,5 @@
 package com.gestor.clientes.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,8 +23,6 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,74 +30,20 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.BuildConfig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-
-private data class AtualizacaoInfo(val versao: String, val url: String)
-
-private sealed interface ResultadoAtualizacao {
-    data class Disponivel(val info: AtualizacaoInfo) : ResultadoAtualizacao
-    data object Atualizado : ResultadoAtualizacao
-    data object Erro : ResultadoAtualizacao
-}
-
-private suspend fun buscarUltimaVersao(): AtualizacaoInfo? = withContext(Dispatchers.IO) {
-    var conexao: HttpURLConnection? = null
-    try {
-        conexao = (URL("https://api.github.com/repos/eliteiptvpel/Gestify/releases/latest")
-            .openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 10000
-            readTimeout = 10000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "Gestify")
-        }
-        if (conexao.responseCode !in 200..299) return@withContext null
-        val texto = conexao.inputStream.bufferedReader().use { it.readText() }
-        val json = JSONObject(texto)
-        val versao = json.optString("tag_name").removePrefix("v").trim()
-        val url = json.optString("html_url").ifBlank {
-            "https://github.com/eliteiptvpel/Gestify/releases/latest"
-        }
-        if (versao.isBlank()) null else AtualizacaoInfo(versao, url)
-    } catch (e: Exception) {
-        null
-    } finally {
-        conexao?.disconnect()
-    }
-}
-
-private fun versaoRemotaMaior(remota: String, atual: String): Boolean {
-    val a = remota.split(".").map { it.toIntOrNull() ?: 0 }
-    val b = atual.split(".").map { it.toIntOrNull() ?: 0 }
-    for (i in 0 until maxOf(a.size, b.size)) {
-        val x = a.getOrElse(i) { 0 }
-        val y = b.getOrElse(i) { 0 }
-        if (x != y) return x > y
-    }
-    return false
-}
 
 @Composable
 fun FolhaAjustes(
@@ -110,30 +52,12 @@ fun FolhaAjustes(
     onTema: (String) -> Unit,
     onLembretes: (Boolean) -> Unit,
     onAbrirRelatorio: () -> Unit,
+    onVerificarAtualizacoes: () -> Unit,
     onFechar: () -> Unit
 ) {
     var tplLembrete by remember { mutableStateOf(prefs.tplLembrete) }
     var tplAtraso by remember { mutableStateOf(prefs.tplAtraso) }
     var lembretes by remember { mutableStateOf(prefs.lembretes) }
-    val contexto = LocalContext.current
-    val escopo = rememberCoroutineScope()
-    var verificandoAtualizacao by remember { mutableStateOf(false) }
-    var resultadoAtualizacao by remember { mutableStateOf<ResultadoAtualizacao?>(null) }
-
-    fun verificarAtualizacao() {
-        if (verificandoAtualizacao) return
-        verificandoAtualizacao = true
-        escopo.launch {
-            val info = buscarUltimaVersao()
-            verificandoAtualizacao = false
-            resultadoAtualizacao = when {
-                info == null -> ResultadoAtualizacao.Erro
-                versaoRemotaMaior(info.versao, BuildConfig.VERSION_NAME) ->
-                    ResultadoAtualizacao.Disponivel(info)
-                else -> ResultadoAtualizacao.Atualizado
-            }
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -201,7 +125,7 @@ fun FolhaAjustes(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(FormaMedia)
-                .clickable(enabled = !verificandoAtualizacao) { verificarAtualizacao() },
+                .clickable { onVerificarAtualizacoes() },
             shape = FormaMedia,
             color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -233,27 +157,18 @@ fun FolhaAjustes(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        if (verificandoAtualizacao) "Consultando o GitHub..."
-                        else "Veja se há uma versão nova disponível",
+                        "Baixe e instale a versão mais recente pelo app",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (verificandoAtualizacao) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Icon(
-                        Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
 
@@ -373,71 +288,6 @@ fun FolhaAjustes(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-
-    resultadoAtualizacao?.let { resultado ->
-        when (resultado) {
-            is ResultadoAtualizacao.Disponivel -> AlertDialog(
-                onDismissRequest = { resultadoAtualizacao = null },
-                title = { Text("Nova versão disponível") },
-                text = {
-                    Text(
-                        "A versão ${resultado.info.versao} está disponível. " +
-                            "Você está na ${BuildConfig.VERSION_NAME}."
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            resultadoAtualizacao = null
-                            try {
-                                contexto.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(resultado.info.url))
-                                )
-                            } catch (_: Exception) {
-                                // Sem navegador disponível.
-                            }
-                        }
-                    ) {
-                        Text("Abrir atualização")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { resultadoAtualizacao = null }) {
-                        Text("Agora não")
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-
-            ResultadoAtualizacao.Atualizado -> AlertDialog(
-                onDismissRequest = { resultadoAtualizacao = null },
-                title = { Text("Tudo atualizado") },
-                text = {
-                    Text("Você já está na versão mais recente (${BuildConfig.VERSION_NAME}).")
-                },
-                confirmButton = {
-                    TextButton(onClick = { resultadoAtualizacao = null }) {
-                        Text("OK")
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-
-            ResultadoAtualizacao.Erro -> AlertDialog(
-                onDismissRequest = { resultadoAtualizacao = null },
-                title = { Text("Não foi possível verificar") },
-                text = {
-                    Text("Confira sua conexão com a internet e tente novamente.")
-                },
-                confirmButton = {
-                    TextButton(onClick = { resultadoAtualizacao = null }) {
-                        Text("OK")
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        }
     }
 }
 

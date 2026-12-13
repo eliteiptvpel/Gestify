@@ -8,11 +8,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,10 +28,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.Preferencias
@@ -40,8 +50,15 @@ import com.gestor.clientes.ui.GestorTheme
 import com.gestor.clientes.ui.TelaDetalhe
 import com.gestor.clientes.ui.TelaPrincipal
 import com.gestor.clientes.ui.TelaRelatorio
+import com.gestor.clientes.update.AtualizacaoInfo
+import com.gestor.clientes.update.baixarApk
+import com.gestor.clientes.update.buscarUltimaVersao
+import com.gestor.clientes.update.instalarApk
+import com.gestor.clientes.update.versaoRemotaMaior
 import com.gestor.clientes.util.abrirWhatsApp
 import com.gestor.clientes.util.mensagemWhatsApp
+import kotlinx.coroutines.launch
+import java.io.File
 
 private sealed interface Tela {
     data object Principal : Tela
@@ -72,6 +89,14 @@ fun AppRoot() {
     var folha by remember { mutableStateOf<Folha?>(null) }
     var modoSelecao by remember { mutableStateOf(false) }
     var selecionados by remember { mutableStateOf(setOf<Long>()) }
+    val escopoAtualizacao = rememberCoroutineScope()
+    var atualizacaoInfo by remember { mutableStateOf<AtualizacaoInfo?>(null) }
+    var verificandoAtualizacao by remember { mutableStateOf(false) }
+    var baixandoAtualizacao by remember { mutableStateOf(false) }
+    var progressoAtualizacao by remember { mutableStateOf(0f) }
+    var apkBaixado by remember { mutableStateOf<File?>(null) }
+    var erroAtualizacao by remember { mutableStateOf<String?>(null) }
+    var avisoAtualizado by remember { mutableStateOf(false) }
 
     val escuro = when (tema) {
         "dark" -> true
@@ -92,6 +117,52 @@ fun AppRoot() {
     fun abrirFormulario(cliente: Cliente?) {
         saldosCreditos = repositorio.listarSaldosCreditos()
         folha = Folha.Formulario(cliente)
+    }
+
+    fun verificarAtualizacoes(manual: Boolean) {
+        if (verificandoAtualizacao || baixandoAtualizacao) return
+        verificandoAtualizacao = true
+        if (manual) aviso("Verificando atualizações...")
+        escopoAtualizacao.launch {
+            val info = buscarUltimaVersao()
+            verificandoAtualizacao = false
+            when {
+                info == null -> if (manual) {
+                    erroAtualizacao = "Não foi possível verificar agora. Confira sua conexão com a internet."
+                }
+                versaoRemotaMaior(info.versao, BuildConfig.VERSION_NAME) -> {
+                    atualizacaoInfo = info
+                    apkBaixado = null
+                    erroAtualizacao = null
+                }
+                else -> if (manual) {
+                    avisoAtualizado = true
+                }
+            }
+        }
+    }
+
+    fun baixarAtualizacao() {
+        val info = atualizacaoInfo ?: return
+        if (baixandoAtualizacao) return
+        baixandoAtualizacao = true
+        progressoAtualizacao = 0f
+        erroAtualizacao = null
+        escopoAtualizacao.launch {
+            val arquivo = baixarApk(contexto, info) { progresso ->
+                progressoAtualizacao = progresso
+            }
+            baixandoAtualizacao = false
+            if (arquivo != null) {
+                apkBaixado = arquivo
+            } else {
+                erroAtualizacao = "Falha ao baixar a atualização. Verifique sua conexão e tente novamente."
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        verificarAtualizacoes(false)
     }
 
     val launcherNotificacao = rememberLauncherForActivityResult(
@@ -308,6 +379,10 @@ fun AppRoot() {
                             folha = null
                             tela = Tela.Relatorio
                         },
+                        onVerificarAtualizacoes = {
+                            folha = null
+                            verificarAtualizacoes(true)
+                        },
                         onFechar = { folha = null }
                     )
 
@@ -334,6 +409,116 @@ fun AppRoot() {
                     null -> Unit
                 }
             }
+        }
+
+        if (baixandoAtualizacao) {
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("Baixando atualização") },
+                text = {
+                    Column {
+                        Text("Versão ${atualizacaoInfo?.versao ?: ""}")
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { progressoAtualizacao },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text("${(progressoAtualizacao * 100).toInt()}%")
+                    }
+                },
+                confirmButton = {},
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (apkBaixado != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    apkBaixado = null
+                    atualizacaoInfo = null
+                },
+                title = { Text("Atualização pronta") },
+                text = {
+                    Text(
+                        "O download foi concluído. Toque em Atualizar para instalar a versão " +
+                            "${atualizacaoInfo?.versao ?: ""}."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            apkBaixado?.let { instalarApk(contexto, it) }
+                        }
+                    ) {
+                        Text("Atualizar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            apkBaixado = null
+                            atualizacaoInfo = null
+                        }
+                    ) {
+                        Text("Depois")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (erroAtualizacao != null) {
+            AlertDialog(
+                onDismissRequest = { erroAtualizacao = null },
+                title = { Text("Atualização") },
+                text = { Text(erroAtualizacao ?: "") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val tentarNovamente = atualizacaoInfo != null
+                            erroAtualizacao = null
+                            if (tentarNovamente) baixarAtualizacao()
+                        }
+                    ) {
+                        Text(if (atualizacaoInfo != null) "Tentar novamente" else "OK")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (atualizacaoInfo != null) {
+            AlertDialog(
+                onDismissRequest = { atualizacaoInfo = null },
+                title = { Text("Nova versão disponível") },
+                text = {
+                    Text(
+                        "A versão ${atualizacaoInfo!!.versao} está disponível. " +
+                            "Você está na ${BuildConfig.VERSION_NAME}. " +
+                            "Deseja baixar e instalar agora?"
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { baixarAtualizacao() }) {
+                        Text("Baixar atualização")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { atualizacaoInfo = null }) {
+                        Text("Agora não")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (avisoAtualizado) {
+            AlertDialog(
+                onDismissRequest = { avisoAtualizado = false },
+                title = { Text("Tudo atualizado") },
+                text = {
+                    Text("Você já está na versão mais recente (${BuildConfig.VERSION_NAME}).")
+                },
+                confirmButton = {
+                    TextButton(onClick = { avisoAtualizado = false }) {
+                        Text("OK")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         }
     }
 }

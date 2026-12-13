@@ -33,7 +33,8 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - **Envio em massa** e **exclusão em lote** com confirmação: selecione clientes manualmente para abrir conversas ou excluir
 - **Importação de contato da agenda** com o número completo (+55) e edição em qualquer posição do telefone
 - Lembretes locais de vencimento
-- **Verificar atualizações** nos Ajustes: consulta a versão mais recente no GitHub e avisa quando há uma nova
+- **Verificar atualizações** nos Ajustes: consulta a versão mais recente no GitHub, baixa o APK pelo próprio app e abre a instalação
+- **Busca automática de atualização ao abrir o app**: se houver versão nova, avisa, baixa e permite instalar sem abrir o navegador
 - Tema claro, escuro ou do sistema
 - Dados salvos somente no aparelho (SQLite), sem servidor; a internet é usada apenas para verificar atualizações
 
@@ -42,7 +43,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.0.6.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.0.7.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
@@ -109,7 +110,7 @@ Para compilar localmente é necessário ter a keystore em `android/app/gestor-cl
 ## Privacidade
 
 - Todos os dados ficam em um banco SQLite no próprio aparelho.
-- O app não possui backend nem envia dados de clientes. A permissão de internet é usada somente pelo botão **Verificar atualizações**, que consulta a versão pública mais recente no GitHub.
+- O app não possui backend nem envia dados de clientes. A permissão de internet é usada somente para verificar e baixar atualizações; a permissão de instalação é usada para aplicar o APK baixado.
 - O WhatsApp é aberto por um intent externo com a mensagem pronta; o envio é confirmado por você.
 - Desinstalar o app remove os dados locais.
 
