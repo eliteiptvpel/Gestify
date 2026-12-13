@@ -188,6 +188,15 @@ fun AppRoot() {
                         },
                         onEnviarMassa = {
                             if (selecionados.isNotEmpty()) folha = Folha.EnvioMassa
+                        },
+                        onExcluirSelecionados = {
+                            if (selecionados.isNotEmpty()) {
+                                repositorio.excluirClientes(selecionados.toList())
+                                atualizarClientes()
+                                modoSelecao = false
+                                selecionados = emptySet()
+                                aviso("Clientes excluídos")
+                            }
                         }
                     )
                 }

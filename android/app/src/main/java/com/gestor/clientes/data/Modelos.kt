@@ -42,7 +42,24 @@ data class Custo(
 data class SaldoCredito(
     val painel: String,
     val adquiridos: Int,
-    val consumidos: Int
+    val consumidos: Int,
+    val ajustes: Int = 0
 ) {
-    val saldo: Int get() = adquiridos - consumidos
+    val saldo: Int get() = adquiridos + ajustes - consumidos
 }
+
+data class ConsumoCredito(
+    val id: Long = 0L,
+    val clienteId: Long,
+    val painel: String,
+    val creditos: Int,
+    val data: LocalDate
+)
+
+data class AjusteCredito(
+    val id: Long = 0L,
+    val painel: String,
+    val creditos: Int,
+    val data: LocalDate,
+    val descricao: String = ""
+)

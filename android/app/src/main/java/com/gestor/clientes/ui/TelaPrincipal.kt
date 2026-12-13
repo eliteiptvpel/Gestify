@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.People
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -96,12 +98,14 @@ fun TelaPrincipal(
     onSairSelecao: () -> Unit,
     onAlternarSelecionado: (Long) -> Unit,
     onSelecionarTodos: (List<Long>) -> Unit,
-    onEnviarMassa: () -> Unit
+    onEnviarMassa: () -> Unit,
+    onExcluirSelecionados: () -> Unit
 ) {
     val hoje = LocalDate.now()
     var busca by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf("todos") }
     var ordem by rememberSaveable { mutableStateOf("vencimento") }
+    var confirmarExclusaoLote by remember { mutableStateOf(false) }
     val escuro = temaEscuro()
 
     val ativos = clientes.count { statusEfetivo(it, hoje) == "ativo" }
@@ -169,7 +173,8 @@ fun TelaPrincipal(
                     quantidade = selecionados.size,
                     todosVisiveis = todosVisiveisSelecionados,
                     onTodos = { onSelecionarTodos(filtrados.map { it.id }) },
-                    onEnviar = onEnviarMassa
+                    onEnviar = onEnviarMassa,
+                    onExcluir = { confirmarExclusaoLote = true }
                 )
             }
         }
@@ -189,10 +194,7 @@ fun TelaPrincipal(
             Spacer(Modifier.height(14.dp))
             StatsRow(
                     ativos = ativos,
-                    hoje = vencendoHoje.size,
-                    vencidos = vencidos,
-                    filtroHoje = filtro == "hoje",
-                    onHoje = { filtro = if (filtro == "hoje") "todos" else "hoje" }
+                    vencidos = vencidos
                 )
                 Spacer(Modifier.height(12.dp))
                 CartaoFinanceiro(
@@ -218,7 +220,6 @@ fun TelaPrincipal(
                 ) {
                     ChipFiltro("Todos", clientes.size, filtro == "todos") { filtro = "todos" }
                     ChipFiltro("Ativos", ativos, filtro == "ativo") { filtro = "ativo" }
-                    ChipFiltro("Hoje", vencendoHoje.size, filtro == "hoje") { filtro = "hoje" }
                     ChipFiltro("Vencidos", vencidos, filtro == "vencido") { filtro = "vencido" }
                 }
 
@@ -272,6 +273,37 @@ fun TelaPrincipal(
             Rodape()
             Spacer(Modifier.height(100.dp))
         }
+    }
+
+    if (confirmarExclusaoLote) {
+        AlertDialog(
+            onDismissRequest = { confirmarExclusaoLote = false },
+            title = { Text("Excluir selecionados?") },
+            text = {
+                Text(
+                    if (selecionados.size == 1)
+                        "1 cliente e todo o seu histórico serão removidos. Esta ação não pode ser desfeita."
+                    else
+                        "${selecionados.size} clientes e todo o histórico deles serão removidos. Esta ação não pode ser desfeita."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmarExclusaoLote = false
+                        onExcluirSelecionados()
+                    }
+                ) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarExclusaoLote = false }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 }
 
@@ -340,13 +372,7 @@ private fun HeaderIconButton(
 }
 
 @Composable
-private fun StatsRow(
-    ativos: Int,
-    hoje: Int,
-    vencidos: Int,
-    filtroHoje: Boolean,
-    onHoje: () -> Unit
-) {
+private fun StatsRow(ativos: Int, vencidos: Int) {
     val (okTexto, okFundo) = coresStatus("ativo")
     val (lateTexto, lateFundo) = coresStatus("vencido")
     Row(
@@ -354,7 +380,7 @@ private fun StatsRow(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(96.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         StatCard(
             rotulo = "Ativos",
@@ -364,17 +390,6 @@ private fun StatsRow(
             corIcone = okTexto,
             fundoIcone = okFundo,
             modifier = Modifier.weight(1f)
-        )
-        StatCard(
-            rotulo = "Hoje",
-            numero = hoje,
-            subtitulo = "vencem hoje",
-            icone = Icons.Outlined.CalendarMonth,
-            corIcone = MaterialTheme.colorScheme.tertiary,
-            fundoIcone = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.weight(1f),
-            selecionado = filtroHoje,
-            onClick = onHoje
         )
         StatCard(
             rotulo = "Vencidos",
@@ -928,7 +943,8 @@ private fun BarraSelecao(
     quantidade: Int,
     todosVisiveis: Boolean,
     onTodos: () -> Unit,
-    onEnviar: () -> Unit
+    onEnviar: () -> Unit,
+    onExcluir: () -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -964,6 +980,37 @@ private fun BarraSelecao(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
+            Spacer(Modifier.width(6.dp))
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(11.dp))
+                    .clickable(enabled = quantidade > 0, onClick = onExcluir),
+                shape = RoundedCornerShape(11.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        "Excluir",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = onEnviar,

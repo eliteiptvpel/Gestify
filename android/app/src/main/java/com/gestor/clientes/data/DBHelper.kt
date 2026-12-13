@@ -69,6 +69,18 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_consumos_painel ON consumos_creditos(painel)")
+        db.execSQL(
+            """
+            CREATE TABLE ajustes_creditos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                painel TEXT NOT NULL DEFAULT '',
+                creditos INTEGER NOT NULL DEFAULT 0,
+                data TEXT NOT NULL,
+                descricao TEXT NOT NULL DEFAULT ''
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -113,10 +125,24 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
             )
             db.execSQL("CREATE INDEX idx_consumos_painel ON consumos_creditos(painel)")
         }
+        if (oldVersion < 8) {
+            db.execSQL(
+                """
+                CREATE TABLE ajustes_creditos (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    painel TEXT NOT NULL DEFAULT '',
+                    creditos INTEGER NOT NULL DEFAULT 0,
+                    data TEXT NOT NULL,
+                    descricao TEXT NOT NULL DEFAULT ''
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX idx_ajustes_painel ON ajustes_creditos(painel)")
+        }
     }
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 7
+        private const val VERSAO = 8
     }
 }

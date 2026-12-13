@@ -99,24 +99,21 @@
   /* ---------- STATS / FINANCE ---------- */
   main{flex:1;padding-bottom:118px}
   .stats{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
     margin:14px 16px 0;position:relative;z-index:2;
   }
   .stat{
-    background:var(--surface);border-radius:16px;padding:11px 10px 10px;
+    background:var(--surface);border-radius:16px;padding:13px 14px 12px;
     border:1px solid var(--line);box-shadow:var(--shadow);
     display:flex;flex-direction:column;gap:2px;
   }
-  .stat.today-action{cursor:pointer;transition:border-color .15s,background .15s}
-  .stat.today-action.is-active{border-color:var(--green-deep);background:var(--green-soft)}
-  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .stat-label{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;color:var(--muted)}
-  .stat-icon{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto}
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .stat-label{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  .stat-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
   .stat-icon.ok{background:var(--green-soft);color:var(--green-dark)}
   .stat-icon.late{background:var(--pill-late-bg);color:var(--late-text)}
-  .stat-icon.today{background:var(--surface-3);color:var(--amber-text)}
-  .stat-num{font-size:24px;font-weight:800;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
-  .stat-sub{font-size:9.5px;color:var(--muted-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat-num{font-size:26px;font-weight:800;letter-spacing:-.8px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat-sub{font-size:10.5px;color:var(--muted-2);font-weight:600}
 
   .finance{
     display:flex;align-items:center;gap:11px;margin:10px 16px 0;
@@ -573,6 +570,8 @@
   .credit-value{display:flex;align-items:baseline;gap:3px;font-variant-numeric:tabular-nums}
   .credit-value b{font-size:15px;font-weight:800}
   .credit-value small{font-size:9px;font-weight:600;color:var(--muted-2)}
+  .credit-edit{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted-2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .credit-edit:hover{background:var(--surface-3);color:var(--ok-text)}
   .credit-note{margin:4px 0 0;font-size:9.5px;line-height:1.4;color:var(--muted-2);font-weight:600}
 
   .annual-rows{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 13px;margin-top:10px}
@@ -667,6 +666,12 @@
   .bulk-count strong{color:var(--ink);font-weight:800}
   .bulk-send{flex:0 0 auto;width:auto;height:42px;padding:0 14px;font-size:11.5px;border-radius:12px}
   .bulk-send:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .bulk-delete{
+    height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(180,35,24,.25);
+    background:var(--danger-soft);color:var(--late-text);font:inherit;font-size:10.5px;font-weight:800;
+    cursor:pointer;flex:0 0 auto;
+  }
+  .bulk-delete:disabled{opacity:.45;cursor:not-allowed}
 
   .bulk-summary{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:10px}
   .bulk-list{display:flex;flex-direction:column;margin-bottom:12px;max-height:36dvh;overflow-y:auto}
@@ -730,16 +735,6 @@
         <strong class="stat-num" id="statAtivos">0</strong>
         <span class="stat-sub">em dia</span>
       </article>
-      <article class="stat today-action" id="statHojeCard" role="button" tabindex="0" aria-pressed="false" aria-label="Mostrar somente os vencimentos de hoje">
-        <div class="stat-top">
-          <span class="stat-label">Hoje</span>
-          <span class="stat-icon today" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
-          </span>
-        </div>
-        <strong class="stat-num" id="statHoje">0</strong>
-        <span class="stat-sub">vencem hoje</span>
-      </article>
       <article class="stat">
         <div class="stat-top">
           <span class="stat-label">Vencidos</span>
@@ -781,7 +776,6 @@
     <div class="chips" role="tablist" aria-label="Filtrar clientes">
       <button class="chip is-active" data-filter="todos" role="tab" aria-selected="true">Todos <span id="cTodos">0</span></button>
       <button class="chip" data-filter="ativo" role="tab" aria-selected="false">Ativos <span id="cAtivos">0</span></button>
-      <button class="chip" data-filter="hoje" role="tab" aria-selected="false">Hoje <span id="cHoje">0</span></button>
       <button class="chip" data-filter="vencido" role="tab" aria-selected="false">Vencidos <span id="cVencidos">0</span></button>
     </div>
 
@@ -841,6 +835,7 @@
   <div class="bulk-bar" id="bulkBar">
     <button class="bulk-all" id="bulkAll">Todos</button>
     <span class="bulk-count"><strong id="bulkCount">0</strong> selecionados</span>
+    <button class="bulk-delete" id="bulkDelete" disabled>Excluir</button>
     <button class="btn-primary bulk-send" id="bulkSend" disabled>Enviar mensagens</button>
   </div>
 </div>
@@ -1087,6 +1082,17 @@
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-2)"><path d="M9 18l6-6-6-6"/></svg>
   </button>
 
+  <button type="button" class="set-link" id="checkUpdates">
+    <div class="set-ico" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+    </div>
+    <div class="set-label">
+      <strong>Verificar atualizações</strong>
+      <small>Veja se há uma versão nova disponível</small>
+    </div>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-2)"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+
   <div class="set-block">
     <div class="set-title">Tema do app</div>
     <div class="seg3" id="themeSeg" role="group" aria-label="Tema">
@@ -1124,7 +1130,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 0.0.9</div>
+  <div class="set-version">Gestify · versão 0.0.10</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1137,8 +1143,8 @@
   </div>
 
   <div class="report-tabs" role="tablist" aria-label="Seções do relatório">
-    <button class="report-tab is-active" data-report-tab="mensal" role="tab" aria-selected="true">Mensal</button>
-    <button class="report-tab" data-report-tab="diario" role="tab" aria-selected="false">Diário</button>
+    <button class="report-tab is-active" data-report-tab="diario" role="tab" aria-selected="true">Diário</button>
+    <button class="report-tab" data-report-tab="mensal" role="tab" aria-selected="false">Mensal</button>
     <button class="report-tab" data-report-tab="anual" role="tab" aria-selected="false">Anual</button>
     <button class="report-tab" data-report-tab="comparar" role="tab" aria-selected="false">Comparar</button>
   </div>
@@ -1181,11 +1187,18 @@
 
       <div class="credit-card">
         <div class="credit-head">
-          <span>Créditos por painel</span>
-          <strong id="rpCreditoTotal">0 disponíveis</strong>
+          <span>Créditos do mês</span>
+          <strong id="rpCreditosSaldoMes">0 no mês</strong>
         </div>
-        <div id="rpCreditosPaineis"></div>
-        <p class="credit-note">Recargas somam créditos ao painel; cada renovação consome o custo de crédito do cliente.</p>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Adquiridos</strong><span>recargas do mês</span></div>
+          <div class="credit-value"><b id="rpCreditosAdqMes">0</b><small>créd.</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Consumidos</strong><span>renovações do mês</span></div>
+          <div class="credit-value"><b id="rpCreditosConsMes">0</b><small>créd.</small></div>
+        </div>
+        <p class="credit-note">O saldo por painel fica no Diário, onde também pode ser ajustado.</p>
       </div>
 
       <div class="report-net">
@@ -1233,6 +1246,15 @@
         <div class="rep-box"><span>Líquido do dia</span><strong id="rpDiaLiquido">R$ 0,00</strong><small>recebido − despesas</small></div>
       </div>
 
+      <div class="credit-card">
+        <div class="credit-head">
+          <span>Créditos por painel</span>
+          <strong id="rpCreditoTotal">0 disponíveis</strong>
+        </div>
+        <div id="rpCreditosPaineis"></div>
+        <p class="credit-note">Toque no lápis para ajustar o saldo atual do painel.</p>
+      </div>
+
       <div class="report-section-head"><h3>Recebimentos do dia</h3><span id="rpDiaRecebidosCount">0 pagamentos</span></div>
       <div class="rep-list" id="rpDiaRecebidosList"></div>
 
@@ -1276,6 +1298,21 @@
         <div class="annual-row"><span>A receber no ano</span><strong id="rpAnoReceber">R$ 0,00</strong></div>
         <div class="annual-row"><span>Custos até hoje</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
         <div class="annual-row"><span>Em atraso hoje</span><strong id="rpAnoAtraso">R$ 0,00</strong></div>
+      </div>
+
+      <div class="credit-card">
+        <div class="credit-head">
+          <span>Créditos do ano</span>
+          <strong id="rpAnoCreditosSaldo">0 no ano</strong>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Adquiridos</strong><span>recargas do ano</span></div>
+          <div class="credit-value"><b id="rpAnoCreditosAdq">0</b><small>créd.</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Consumidos</strong><span>renovações do ano</span></div>
+          <div class="credit-value"><b id="rpAnoCreditosCons">0</b><small>créd.</small></div>
+        </div>
       </div>
 
       <p class="report-note">O possível no ano considera o recebido até hoje, os vencimentos cadastrados no ano e os atrasos de hoje (quando o ano é o atual), menos os custos lançados até hoje.</p>
@@ -1440,6 +1477,7 @@
   const KEY = "gc_clients_proto_v5";
   const CUSTOS_KEY = "gc_costs_proto_v1";
   const CONSUMOS_KEY = "gc_consumos_proto_v1";
+  const AJUSTES_KEY = "gc_ajustes_proto_v1";
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1519,6 +1557,7 @@
   const bulkOpenWa = $("#bulkOpenWa");
   const bulkNext = $("#bulkNext");
   const bulkSend = $("#bulkSend");
+  const bulkDelete = $("#bulkDelete");
   const bulkCount = $("#bulkCount");
 
   const palette = [
@@ -1527,7 +1566,7 @@
     ["#F97316","#C2410C"], ["#10B981","#059669"]
   ];
 
-  const state = { clients: [], costs: [], consumos: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportDia: todayISO(), reportAno: new Date().getFullYear(), reportTab: "mensal", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
+  const state = { clients: [], costs: [], consumos: [], ajustes: [], filter: "todos", search: "", sort: "vencimento", editingId: null, detailId: null, payId: null, formStatusMode: "auto", reportY: new Date().getFullYear(), reportM: new Date().getMonth(), reportDia: todayISO(), reportAno: new Date().getFullYear(), reportTab: "diario", compMesA: new Date().getMonth(), compAnoA: new Date().getFullYear(), compMesB: new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, compAnoB: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(), selecting: false, selected: new Set(), visibleIds: [], bulkIds: [], bulkIndex: 0 };
 
   const waIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   const calendarIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
@@ -1535,6 +1574,16 @@
   const moonIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
   function pad(n){ return String(n).padStart(2,"0"); }
+  function compararVersoes(a, b){
+    const pa = String(a).split(".").map(n => Number(n) || 0);
+    const pb = String(b).split(".").map(n => Number(n) || 0);
+    for(let i = 0; i < Math.max(pa.length, pb.length); i++){
+      const x = pa[i] || 0;
+      const y = pb[i] || 0;
+      if(x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
   function isoLocal(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
   function todayISO(){ return isoLocal(new Date()); }
   function dateFromOffset(days){
@@ -1745,18 +1794,39 @@
   function saveConsumos(){
     try{ localStorage.setItem(CONSUMOS_KEY, JSON.stringify(state.consumos)); }catch(e){}
   }
+  function loadAjustes(){
+    try{
+      const raw = localStorage.getItem(AJUSTES_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)){
+          return parsed.map(a => ({
+            id: a.id || uid("aj"),
+            painel: a.painel || "",
+            creditos: Number(a.creditos) || 0,
+            data: a.data || todayISO()
+          })).filter(a => a.painel && a.creditos !== 0);
+        }
+      }
+    }catch(e){}
+    return [];
+  }
+  function saveAjustes(){
+    try{ localStorage.setItem(AJUSTES_KEY, JSON.stringify(state.ajustes)); }catch(e){}
+  }
   function saldosPorPainel(){
     const mapa = new Map();
     const add = (nome, campo, qtd) => {
       const chave = String(nome || "").trim().toLowerCase();
-      if(!chave || qtd <= 0) return;
-      if(!mapa.has(chave)) mapa.set(chave, { painel: String(nome).trim(), adquiridos: 0, consumidos: 0 });
+      if(!chave || qtd === 0) return;
+      if(!mapa.has(chave)) mapa.set(chave, { painel: String(nome).trim(), adquiridos: 0, consumidos: 0, ajustes: 0 });
       mapa.get(chave)[campo] += qtd;
     };
     state.costs.forEach(c => add(c.painel, "adquiridos", Number(c.creditos) || 0));
     state.consumos.forEach(c => add(c.painel, "consumidos", Number(c.creditos) || 0));
+    state.ajustes.forEach(a => add(a.painel, "ajustes", Number(a.creditos) || 0));
     const lista = Array.from(mapa.values());
-    lista.forEach(item => { item.saldo = item.adquiridos - item.consumidos; });
+    lista.forEach(item => { item.saldo = item.adquiridos + item.ajustes - item.consumidos; });
     return lista.sort((a,b) => a.painel.localeCompare(b.painel, "pt-BR"));
   }
   function saldoPainel(nome){
@@ -1766,8 +1836,22 @@
       painel: String(nome || "").trim(),
       adquiridos: item ? item.adquiridos : 0,
       consumidos: item ? item.consumidos : 0,
+      ajustes: item ? item.ajustes : 0,
       saldo: item ? item.saldo : 0
     };
+  }
+  function ajustarSaldoPainel(painel, novoSaldo){
+    const atual = saldoPainel(painel).saldo;
+    const delta = novoSaldo - atual;
+    if(delta === 0) return 0;
+    state.ajustes.push({
+      id: uid("aj"),
+      painel,
+      creditos: delta,
+      data: todayISO()
+    });
+    saveAjustes();
+    return delta;
   }
   function todosPagamentos(){
     const out = [];
@@ -1785,10 +1869,7 @@
     const late = all.filter(c => statusOf(c) === "vencido").reduce((s,c) => s + (Number(c.valor)||0), 0);
 
     $("#statAtivos").textContent = ativos;
-    $("#statHoje").textContent = qtdHoje;
     $("#statVencidos").textContent = vencidos;
-    $("#statHojeCard").classList.toggle("is-active", state.filter === "hoje");
-    $("#statHojeCard").setAttribute("aria-pressed", state.filter === "hoje" ? "true" : "false");
     $("#finTotal").textContent = fmtBRL(totalHoje);
     $("#finHojeSub").textContent = qtdHoje === 0
       ? "Nenhum vencimento hoje"
@@ -1796,7 +1877,6 @@
     $("#finLate").textContent = fmtBRL(late);
     $("#cTodos").textContent = all.length;
     $("#cAtivos").textContent = ativos;
-    $("#cHoje").textContent = qtdHoje;
     $("#cVencidos").textContent = vencidos;
 
     document.querySelectorAll(".chip").forEach(chip => {
@@ -1815,8 +1895,7 @@
     const digitosQuery = digitsOf(q);
     let shown = all.filter(c => {
       const st = statusOf(c);
-      if(state.filter === "hoje" && c.vencimento !== todayISO()) return false;
-      if(state.filter !== "todos" && state.filter !== "hoje" && state.filter !== st) return false;
+      if(state.filter !== "todos" && state.filter !== st) return false;
       if(!q) return true;
       return c.nome.toLowerCase().includes(q) ||
         (digitosQuery.length > 0 && digitsOf(c.whatsapp).includes(digitosQuery));
@@ -1912,6 +1991,7 @@
     bulkBar.classList.toggle("show", state.selecting);
     bulkSend.disabled = n === 0;
     bulkSend.textContent = n > 0 ? "Enviar ("+n+")" : "Enviar mensagens";
+    bulkDelete.disabled = n === 0;
     bulkCount.textContent = n;
     const toggle = $("#selectToggle");
     toggle.classList.toggle("is-active", state.selecting);
@@ -2507,6 +2587,9 @@
     const custos = custosDoMes(y, m);
     const custo = custos.reduce((s,c) => s + (Number(c.valor)||0), 0);
     const creditosMes = custos.reduce((s,c) => s + (Number(c.creditos)||0), 0);
+    const creditosConsumidosMes = state.consumos
+      .filter(c => String(c.data).slice(0,7) === y+"-"+pad(m+1))
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
     const listaSaldos = saldosPorPainel();
     const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
     const extrasCreditos = listaSaldos
@@ -2519,6 +2602,7 @@
           painel: nome,
           adquiridos: item ? item.adquiridos : 0,
           consumidos: item ? item.consumidos : 0,
+          ajustes: item ? item.ajustes : 0,
           saldo: item ? item.saldo : 0
         };
       })
@@ -2532,14 +2616,20 @@
     $("#rpAtraso").textContent = fmtBRL(atraso);
     $("#rpCusto").textContent = fmtBRL(custo);
     $("#rpCreditos").textContent = creditosMes + (creditosMes === 1 ? " crédito adquirido" : " créditos adquiridos");
+    $("#rpCreditosAdqMes").textContent = creditosMes;
+    $("#rpCreditosConsMes").textContent = creditosConsumidosMes;
+    $("#rpCreditosSaldoMes").textContent = (creditosMes - creditosConsumidosMes) + " no mês";
 
     $("#rpCreditoTotal").textContent = rpCreditos.lista.reduce((s,i) => s + i.saldo, 0) + " disponíveis";
-    $("#rpCreditosPaineis").innerHTML = rpCreditos.lista.map(item =>
-      '<div class="credit-row">'
-        + '<div class="credit-main"><strong>'+escapeHTML(item.painel)+'</strong><span>'+item.adquiridos+' adquiridos · '+item.consumidos+' consumidos</span></div>'
+    $("#rpCreditosPaineis").innerHTML = rpCreditos.lista.map(item => {
+      const detalhe = item.adquiridos+' adquiridos · '+item.consumidos+' consumidos'
+        + (item.ajustes !== 0 ? ' · '+item.ajustes+' ajustes' : '');
+      return '<div class="credit-row">'
+        + '<div class="credit-main"><strong>'+escapeHTML(item.painel)+'</strong><span>'+detalhe+'</span></div>'
         + '<div class="credit-value"><b class="'+(item.saldo < 0 ? "late" : "ok")+'">'+item.saldo+'</b><small>créd.</small></div>'
-      + '</div>'
-    ).join("");
+        + '<button class="credit-edit" data-edit-painel="'+escapeHTML(item.painel)+'" aria-label="Editar saldo de '+escapeHTML(item.painel)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
+      + '</div>';
+    }).join("");
 
     const elLiquido = $("#rpLiquidoAtual");
     const elPossivel = $("#rpLiquidoPossivel");
@@ -2624,6 +2714,12 @@
     const atrasoAno = ano === new Date().getFullYear() ? atraso : 0;
     const liquidoAno = recebidoAno - custoAno;
     const possivelAno = recebidoAno + aReceberAno + atrasoAno - custoAno;
+    const creditosAdqAno = state.costs
+      .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
+    const creditosConsAno = state.consumos
+      .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
+      .reduce((s,c) => s + (Number(c.creditos)||0), 0);
     $("#rpAnoLabel").textContent = String(ano);
     const elAnoPossivel = $("#rpAnoPossivel");
     elAnoPossivel.textContent = fmtBRL(possivelAno);
@@ -2635,6 +2731,9 @@
     $("#rpAnoReceber").textContent = fmtBRL(aReceberAno);
     $("#rpAnoCusto").textContent = fmtBRL(custoAno);
     $("#rpAnoAtraso").textContent = fmtBRL(atrasoAno);
+    $("#rpAnoCreditosAdq").textContent = creditosAdqAno;
+    $("#rpAnoCreditosCons").textContent = creditosConsAno;
+    $("#rpAnoCreditosSaldo").textContent = (creditosAdqAno - creditosConsAno) + " no ano";
 
     // Comparação
     const a = totaisMes(state.compAnoA, state.compMesA);
@@ -2674,7 +2773,7 @@
     state.compAnoA = now.getFullYear();
     state.compMesB = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
     state.compAnoB = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-    state.reportTab = "mensal";
+    state.reportTab = "diario";
     renderReportPage();
     reportPage.classList.add("open");
     reportPage.setAttribute("aria-hidden","false");
@@ -2910,19 +3009,6 @@
     });
   });
 
-  const statHojeCard = $("#statHojeCard");
-  function toggleHojeFilter(){
-    state.filter = state.filter === "hoje" ? "todos" : "hoje";
-    render();
-  }
-  statHojeCard.addEventListener("click", toggleHojeFilter);
-  statHojeCard.addEventListener("keydown", (e) => {
-    if(e.key === "Enter" || e.key === " "){
-      e.preventDefault();
-      toggleHojeFilter();
-    }
-  });
-
   const sortBtn = $("#sortBtn");
   const sortMenu = $("#sortMenu");
   sortBtn.addEventListener("click", (e) => {
@@ -3001,6 +3087,20 @@
     render();
   });
   bulkSend.addEventListener("click", openBulk);
+  bulkDelete.addEventListener("click", () => {
+    const ids = Array.from(state.selected);
+    if(ids.length === 0) return;
+    const msg = ids.length === 1
+      ? "Excluir 1 cliente selecionado? O cadastro e o histórico serão removidos."
+      : "Excluir " + ids.length + " clientes selecionados? Os cadastros e históricos serão removidos.";
+    if(!confirm(msg)) return;
+    state.clients = state.clients.filter(c => !state.selected.has(c.id));
+    state.consumos = state.consumos.filter(c => !state.selected.has(c.clienteId));
+    save();
+    saveConsumos();
+    exitSelection();
+    toast("Clientes excluídos");
+  });
   $("#bulkStart").addEventListener("click", startBulk);
   bulkNext.addEventListener("click", bulkNextClient);
   $("#fecharBulk").addEventListener("click", closeBulk);
@@ -3008,6 +3108,26 @@
 
   $("#themeBtn").addEventListener("click", () => setTheme(resolvedTheme() === "dark" ? "light" : "dark"));
   $("#settingsBtn").addEventListener("click", openSettings);
+  $("#checkUpdates").addEventListener("click", async () => {
+    toast("Verificando atualizações...");
+    try{
+      const resp = await fetch("https://api.github.com/repos/eliteiptvpel/Gestify/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" }
+      });
+      if(!resp.ok) throw new Error("http " + resp.status);
+      const data = await resp.json();
+      const remota = String(data.tag_name || "").replace(/^v/, "");
+      const atual = "0.0.10";
+      if(compararVersoes(remota, atual) > 0){
+        const abrir = confirm("Nova versão disponível: " + remota + ". Você está na " + atual + ". Deseja abrir a página de atualização?");
+        if(abrir) window.open(data.html_url || "https://github.com/eliteiptvpel/Gestify/releases/latest", "_blank", "noopener");
+      }else{
+        alert("Você já está na versão mais recente (" + atual + ").");
+      }
+    }catch(e){
+      alert("Não foi possível verificar agora. Confira sua conexão com a internet.");
+    }
+  });
   $("#finReport").addEventListener("click", openReportPage);
   $("#openReport").addEventListener("click", openReportPage);
   $("#reportBack").addEventListener("click", closeReportPage);
@@ -3022,6 +3142,23 @@
   $("#rpDiaNext").addEventListener("click", () => shiftReportDay(1));
   $("#rpDiaHoje").addEventListener("click", irHojeDiario);
   $("#rpDiaAddCusto").addEventListener("click", () => abrirCusto(state.reportDia));
+  $("#rpCreditosPaineis").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-edit-painel]");
+    if(!btn) return;
+    const painel = btn.dataset.editPainel;
+    const atual = saldoPainel(painel).saldo;
+    const entrada = prompt("Novo saldo de créditos do painel " + painel + ":", String(atual));
+    if(entrada === null) return;
+    const limpo = String(entrada).replace(/[^\d-]/g, "");
+    const novo = Number(limpo);
+    if(!limpo || !Number.isFinite(novo)){
+      toast("Informe um número válido");
+      return;
+    }
+    const delta = ajustarSaldoPainel(painel, novo);
+    renderReportPage();
+    toast(delta === 0 ? "Saldo mantido" : "Saldo de " + painel + " atualizado");
+  });
   $("#rpCompAPrev").addEventListener("click", () => shiftComp("A", -1));
   $("#rpCompANext").addEventListener("click", () => shiftComp("A", 1));
   $("#rpCompBPrev").addEventListener("click", () => shiftComp("B", -1));
@@ -3089,9 +3226,11 @@
   state.clients = load();
   state.costs = loadCustos();
   state.consumos = loadConsumos();
+  state.ajustes = loadAjustes();
   save();
   saveCustos();
   saveConsumos();
+  saveAjustes();
   applyTheme();
   applyReminders();
   render();

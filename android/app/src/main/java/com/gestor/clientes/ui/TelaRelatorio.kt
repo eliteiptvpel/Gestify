@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.TrendingUp
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gestor.clientes.data.Cliente
+import com.gestor.clientes.data.ConsumoCredito
 import com.gestor.clientes.data.Custo
 import com.gestor.clientes.data.PagamentoComCliente
 import com.gestor.clientes.data.Repositorio
@@ -104,6 +106,7 @@ fun TelaRelatorio(
     var refreshKey by remember { mutableStateOf(0) }
     val pagamentos = remember(refreshKey) { repositorio.listarTodosPagamentos() }
     val custos = remember(refreshKey) { repositorio.listarCustos() }
+    val consumos = remember(refreshKey) { repositorio.listarConsumos() }
     val saldosCreditos = remember(refreshKey) { repositorio.listarSaldosCreditos() }
     val paineisCreditos = remember(saldosCreditos) {
         val extras = saldosCreditos
@@ -116,7 +119,8 @@ fun TelaRelatorio(
             SaldoCredito(
                 painel = nome,
                 adquiridos = saldo?.adquiridos ?: 0,
-                consumidos = saldo?.consumidos ?: 0
+                consumidos = saldo?.consumidos ?: 0,
+                ajustes = saldo?.ajustes ?: 0
             )
         }
     }
@@ -131,7 +135,7 @@ fun TelaRelatorio(
     fun saldoDoPainel(nome: String): Int =
         saldosCreditos.firstOrNull { it.painel.equals(nome, ignoreCase = true) }?.saldo ?: 0
 
-    var aba by rememberSaveable { mutableStateOf("mensal") }
+    var aba by rememberSaveable { mutableStateOf("diario") }
     var diaDiarioEpoch by rememberSaveable { mutableStateOf(hoje.toEpochDay()) }
     val diaDiario = LocalDate.ofEpochDay(diaDiarioEpoch)
     var anoAnual by rememberSaveable { mutableStateOf(hoje.year) }
@@ -154,6 +158,9 @@ fun TelaRelatorio(
     var custoPainelCustom by remember { mutableStateOf("") }
     var custoErro by remember { mutableStateOf<String?>(null) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    var painelEdicao by remember { mutableStateOf<String?>(null) }
+    var saldoEdicao by remember { mutableStateOf("") }
+    var erroSaldoEdicao by remember { mutableStateOf<String?>(null) }
 
     fun aviso(mensagem: String) {
         Toast.makeText(contexto, mensagem, Toast.LENGTH_SHORT).show()
@@ -218,6 +225,9 @@ fun TelaRelatorio(
         .sortedByDescending { it.data }
     val custoMes = custosDoMes.sumOf { it.valorCentavos }
     val creditosMes = custosDoMes.sumOf { it.creditos }
+    val creditosConsumidosMes = consumos
+        .filter { it.data.year == ano && it.data.monthValue == mes }
+        .sumOf { it.creditos }
     val liquidoAtual = recebidoMes - custoMes
     val liquidoPossivel = recebidoMes + aReceberMes + atrasoHoje - custoMes
 
@@ -251,8 +261,8 @@ fun TelaRelatorio(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
             Segmentado(
                 opcoes = listOf(
-                    "mensal" to "Mensal",
                     "diario" to "Diário",
+                    "mensal" to "Mensal",
                     "anual" to "Anual",
                     "comparar" to "Comparar"
                 ),
@@ -461,7 +471,7 @@ fun TelaRelatorio(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "CRÉDITOS POR PAINEL",
+                            "CRÉDITOS DO MÊS",
                             modifier = Modifier.weight(1f),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -469,65 +479,21 @@ fun TelaRelatorio(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "${paineisCreditos.sumOf { it.saldo }} disponíveis",
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
+                            "saldo por painel no Diário",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    paineisCreditos.forEachIndexed { index, item ->
-                        if (index > 0) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.outline)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    item.painel,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    "${item.adquiridos} adquiridos · ${item.consumidos} consumidos",
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                item.saldo.toString(),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (item.saldo < 0) corAtraso()
-                                else MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.width(3.dp))
-                            Text(
-                                "créd.",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Text(
-                        "Recargas somam créditos ao painel; cada renovação consome o custo de crédito do cliente.",
-                        modifier = Modifier.padding(top = 4.dp),
-                        fontSize = 9.5.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(Modifier.height(6.dp))
+                    LinhaCreditos("Créditos adquiridos", creditosMes)
+                    Divisor()
+                    LinhaCreditos("Créditos consumidos", creditosConsumidosMes)
+                    Divisor()
+                    LinhaCreditos(
+                        "Balanço do mês",
+                        creditosMes - creditosConsumidosMes,
+                        destaque = true
                     )
                 }
             }
@@ -756,6 +722,12 @@ fun TelaRelatorio(
                     onIrHoje = { diaDiarioEpoch = hoje.toEpochDay() },
                     pagamentos = pagamentos,
                     custos = custos,
+                    paineisCreditos = paineisCreditos,
+                    onEditarPainel = { painel, saldo ->
+                        painelEdicao = painel
+                        saldoEdicao = saldo.toString()
+                        erroSaldoEdicao = null
+                    },
                     onAdicionarCusto = { abrirCusto(diaDiario) },
                     onExcluirCusto = { custoParaExcluir = it }
                 )
@@ -766,6 +738,7 @@ fun TelaRelatorio(
                     clientes = clientes,
                     pagamentos = pagamentos,
                     custos = custos,
+                    consumos = consumos,
                     hoje = hoje
                 )
                 else -> ConteudoComparacao(
@@ -1063,6 +1036,89 @@ fun TelaRelatorio(
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
+
+    painelEdicao?.let { painel ->
+        val saldoAtual = paineisCreditos
+            .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.saldo ?: 0
+        AlertDialog(
+            onDismissRequest = { painelEdicao = null },
+            title = { Text("Editar créditos") },
+            text = {
+                Column {
+                    Text(
+                        "Painel $painel · saldo atual $saldoAtual créditos",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = saldoEdicao,
+                        onValueChange = { novo ->
+                            if (novo.length <= 10 &&
+                                (novo.isEmpty() || novo == "-" || novo.matches(Regex("-?\\d+")))
+                            ) {
+                                saldoEdicao = novo
+                                erroSaldoEdicao = null
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Novo saldo (créditos)", fontSize = 11.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                        singleLine = true,
+                        shape = FormaMedia,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Verde,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                    Text(
+                        "Use sinal negativo se necessário. O ajuste fica registrado no histórico.",
+                        modifier = Modifier.padding(top = 5.dp),
+                        fontSize = 9.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (erroSaldoEdicao != null) {
+                        Text(
+                            erroSaldoEdicao!!,
+                            modifier = Modifier.padding(top = 4.dp),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val novo = saldoEdicao.toIntOrNull()
+                        if (novo == null) {
+                            erroSaldoEdicao = "Informe um número válido."
+                        } else {
+                            val delta = repositorio.ajustarSaldoCreditos(painel, novo, diaDiario)
+                            painelEdicao = null
+                            refreshKey += 1
+                            aviso(
+                                if (delta == 0) "Saldo mantido"
+                                else "Saldo de $painel atualizado"
+                            )
+                        }
+                    }
+                ) {
+                    Text("Salvar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { painelEdicao = null }) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
 }
 
 @Composable
@@ -1074,6 +1130,8 @@ private fun ConteudoDiario(
     onIrHoje: () -> Unit,
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
+    paineisCreditos: List<SaldoCredito>,
+    onEditarPainel: (String, Int) -> Unit,
     onAdicionarCusto: () -> Unit,
     onExcluirCusto: (Custo) -> Unit
 ) {
@@ -1197,6 +1255,109 @@ private fun ConteudoDiario(
                 descricao = "recebido − despesas",
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaGrande,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            shadowElevation = 1.dp
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.Star,
+                        contentDescription = null,
+                        tint = Color(0xFFF59E0B),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "CRÉDITOS POR PAINEL",
+                        modifier = Modifier.weight(1f),
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.4.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "${paineisCreditos.sumOf { it.saldo }} disponíveis",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    "Toque no lápis para ajustar o saldo atual do painel.",
+                    modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                paineisCreditos.forEachIndexed { index, item ->
+                    if (index > 0) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                item.painel,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                buildList {
+                                    add("${item.adquiridos} adquiridos")
+                                    add("${item.consumidos} consumidos")
+                                    if (item.ajustes != 0) add("${item.ajustes} ajustes")
+                                }.joinToString(" · "),
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            item.saldo.toString(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (item.saldo < 0) corAtraso()
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            "créd.",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        IconButton(
+                            onClick = { onEditarPainel(item.painel, item.saldo) },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = "Editar saldo de ${item.painel}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.height(18.dp))
@@ -1411,6 +1572,7 @@ private fun ConteudoAnual(
     clientes: List<Cliente>,
     pagamentos: List<PagamentoComCliente>,
     custos: List<Custo>,
+    consumos: List<ConsumoCredito>,
     hoje: LocalDate
 ) {
     val recebidoAno = pagamentos
@@ -1428,6 +1590,12 @@ private fun ConteudoAnual(
     } else 0L
     val liquidoAno = recebidoAno - custosAno
     val possivelAno = recebidoAno + aReceberAno + atrasoAno - custosAno
+    val creditosAdquiridosAno = custos
+        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
+        .sumOf { it.creditos }
+    val creditosConsumidosAno = consumos
+        .filter { it.data.year == ano && !it.data.isAfter(hoje) }
+        .sumOf { it.creditos }
 
     Column {
         Row(
@@ -1514,6 +1682,33 @@ private fun ConteudoAnual(
                     Divisor()
                     LinhaResumo("Em atraso hoje", atrasoAno)
                 }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Créditos do ano",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaMedia,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                LinhaCreditos("Créditos adquiridos", creditosAdquiridosAno)
+                Divisor()
+                LinhaCreditos("Créditos consumidos", creditosConsumidosAno)
+                Divisor()
+                LinhaCreditos(
+                    "Balanço do ano",
+                    creditosAdquiridosAno - creditosConsumidosAno,
+                    destaque = true
+                )
             }
         }
 
@@ -1713,6 +1908,42 @@ private fun SeletorMesComparacao(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LinhaCreditos(
+    rotulo: String,
+    valor: Int,
+    destaque: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            rotulo,
+            modifier = Modifier.weight(1f),
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            valor.toString(),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (destaque) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.width(3.dp))
+        Text(
+            "créd.",
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

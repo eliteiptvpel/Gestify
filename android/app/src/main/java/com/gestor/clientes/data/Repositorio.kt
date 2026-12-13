@@ -47,6 +47,20 @@ class Repositorio(context: Context) {
         db.delete("clientes", "id = ?", arrayOf(id.toString()))
     }
 
+    fun excluirClientes(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        val banco = db
+        banco.beginTransaction()
+        try {
+            ids.forEach { id ->
+                banco.delete("clientes", "id = ?", arrayOf(id.toString()))
+            }
+            banco.setTransactionSuccessful()
+        } finally {
+            banco.endTransaction()
+        }
+    }
+
     fun listarPagamentos(clienteId: Long): List<Pagamento> {
         val lista = mutableListOf<Pagamento>()
         db.query(
@@ -130,16 +144,65 @@ class Repositorio(context: Context) {
                 }
             }
         }
+        val ajustes = mutableMapOf<String, Int>()
+        db.query(
+            "ajustes_creditos", arrayOf("painel", "creditos"),
+            "painel <> ''", null, "painel", null, null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val painel = c.getString(0)?.trim().orEmpty()
+                if (painel.isNotEmpty()) {
+                    ajustes[painel] = (ajustes[painel] ?: 0) + c.getInt(1)
+                }
+            }
+        }
         val paineis = java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER)
         paineis.addAll(adquiridos.keys)
         paineis.addAll(consumidos.keys)
+        paineis.addAll(ajustes.keys)
         return paineis.map { painel ->
             SaldoCredito(
                 painel = painel,
                 adquiridos = adquiridos[painel] ?: 0,
-                consumidos = consumidos[painel] ?: 0
+                consumidos = consumidos[painel] ?: 0,
+                ajustes = ajustes[painel] ?: 0
             )
         }
+    }
+
+    fun listarConsumos(): List<ConsumoCredito> {
+        val lista = mutableListOf<ConsumoCredito>()
+        db.query(
+            "consumos_creditos", null, null, null, null, null, "data DESC, id DESC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                lista.add(
+                    ConsumoCredito(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        clienteId = c.getLong(c.getColumnIndexOrThrow("cliente_id")),
+                        painel = c.getString(c.getColumnIndexOrThrow("painel")) ?: "",
+                        creditos = c.getInt(c.getColumnIndexOrThrow("creditos")),
+                        data = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("data")))
+                    )
+                )
+            }
+        }
+        return lista
+    }
+
+    fun ajustarSaldoCreditos(painel: String, novoSaldo: Int, data: LocalDate): Int {
+        val atual = listarSaldosCreditos()
+            .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.saldo ?: 0
+        val delta = novoSaldo - atual
+        if (delta != 0) {
+            db.insert("ajustes_creditos", null, ContentValues().apply {
+                put("painel", painel)
+                put("creditos", delta)
+                put("data", data.toString())
+                put("descricao", "Ajuste manual")
+            })
+        }
+        return delta
     }
 
     fun registrarPagamento(

@@ -12,6 +12,7 @@ android/app/gestor-clientes.jks
 # APKs e artefatos
 *.apk
 *.aab
+publicar-*.log
 
 # Sistema / IDE
 .DS_Store

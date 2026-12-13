@@ -12,28 +12,28 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
 - Planos **mensal, bimestral, trimestral, semestral, anual ou personalizado**
 - Painel com **total a receber hoje** (soma dos vencimentos do dia) e valor em atraso
-- **Botão Hoje** entre os indicadores e filtro rápido para mostrar somente os vencimentos do dia
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
 - **Registro de pagamento** com desconto, histórico e avanço automático do vencimento
 - Tela de detalhes do cliente com histórico completo
-- **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual e possível líquido do mês
-- **Relatório diário**: recebido no dia, despesas do dia, líquido do dia e lista de pagamentos e despesas da data escolhida
-- **Relatório anual** com possível no ano e líquido até a data atual
+- **Relatório diário (primeira aba)**: recebido no dia, despesas do dia, líquido do dia, lista de pagamentos/despesas e **saldo de créditos por painel editável**
+- **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual, possível líquido do mês e resumo de créditos adquiridos/consumidos
+- **Relatório anual** com possível no ano, líquido até a data atual e resumo de créditos do ano
 - **Comparação entre dois meses** com os principais valores
 - **Custos de recargas** lançáveis por mês, com **painel** (Spark, Supercine, Fast, Upplay ou personalizado) e **quantidade de créditos adquiridos**
-- **Saldo de créditos por painel** no relatório: recargas somam créditos e cada renovação consome os créditos do cliente
+- **Saldo de créditos por painel**: recargas somam créditos, cada renovação consome os créditos do cliente e o saldo pode ser ajustado manualmente no Diário
 - **Custo de crédito por renovação** no cadastro do cliente, com prévia do saldo do painel antes e depois da renovação
 - Mensagens de WhatsApp personalizadas e editáveis
-- **Envio em massa**: selecione clientes manualmente e abra uma conversa por vez com a mensagem pronta
+- **Envio em massa** e **exclusão em lote** com confirmação: selecione clientes manualmente para abrir conversas ou excluir
 - Importação de contato da agenda do celular
 - Lembretes locais de vencimento
+- **Verificar atualizações** nos Ajustes: consulta a versão mais recente no GitHub e avisa quando há uma nova
 - Tema claro, escuro ou do sistema
-- Dados salvos somente no aparelho (SQLite), sem servidor e sem permissão de internet
+- Dados salvos somente no aparelho (SQLite), sem servidor; a internet é usada apenas para verificar atualizações
 
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.0.0.9.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.0.0.10.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
@@ -99,13 +99,14 @@ Para compilar localmente é necessário ter a keystore em `android/app/gestor-cl
 ## Privacidade
 
 - Todos os dados ficam em um banco SQLite no próprio aparelho.
-- O app não possui permissão de internet nem backend.
+- O app não possui backend nem envia dados de clientes. A permissão de internet é usada somente pelo botão **Verificar atualizações**, que consulta a versão pública mais recente no GitHub.
 - O WhatsApp é aberto por um intent externo com a mensagem pronta; o envio é confirmado por você.
 - Desinstalar o app remove os dados locais.
 
 ## Limitações
 
 - O WhatsApp não permite envio totalmente automático em massa. O app prepara e abre uma conversa por vez; você toca em enviar e avança para o próximo cliente.
+- A verificação de atualizações precisa de conexão com a internet; o restante do app funciona offline.
 - Os lembretes usam o WorkManager e podem sofrer pequenos atrasos pelo gerenciamento de bateria do Android.
 
 ## Tecnologias
