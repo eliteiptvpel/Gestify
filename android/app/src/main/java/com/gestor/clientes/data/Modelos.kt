@@ -10,6 +10,7 @@ data class Cliente(
     val valorCentavos: Long,
     val periodoMeses: Int = 1,
     val painel: String = "",
+    val pontos: Int = 0,
     val observacoes: String = "",
     val statusModo: String = "auto",
     val criadoEm: LocalDate = LocalDate.now()

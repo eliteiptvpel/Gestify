@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -129,6 +130,9 @@ fun FormularioCliente(
         val p = cliente?.painel ?: ""
         mutableStateOf(if (p.isNotBlank() && p !in PAINEIS_PADRAO) p else "")
     }
+    var pontos by remember(cliente?.id) {
+        mutableStateOf(if ((cliente?.pontos ?: 0) > 0) cliente!!.pontos.toString() else "")
+    }
     var statusModo by remember(cliente?.id) { mutableStateOf(cliente?.statusModo ?: "auto") }
     var observacoes by remember(cliente?.id) { mutableStateOf(cliente?.observacoes ?: "") }
     var erro by remember { mutableStateOf<String?>(null) }
@@ -193,6 +197,7 @@ fun FormularioCliente(
             erro = "Informe o nome do painel personalizado."
             return
         }
+        val pontosQtd = pontos.toIntOrNull()?.coerceAtLeast(0) ?: 0
 
         onSalvar(
             Cliente(
@@ -203,6 +208,7 @@ fun FormularioCliente(
                 valorCentavos = cents,
                 periodoMeses = meses,
                 painel = painelFinal,
+                pontos = pontosQtd,
                 observacoes = observacoes.trim(),
                 statusModo = statusModo,
                 criadoEm = cliente?.criadoEm ?: LocalDate.now()
@@ -429,6 +435,34 @@ fun FormularioCliente(
                 colors = coresCampo()
             )
         }
+
+        Spacer(Modifier.height(14.dp))
+        TituloCampo("Pontos do cliente")
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = pontos,
+            onValueChange = { pontos = somenteDigitos(it).take(9) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("0", fontSize = 13.sp) },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.Star,
+                    contentDescription = null,
+                    tint = Color(0xFFF59E0B),
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            singleLine = true,
+            shape = FormaMedia,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = coresCampo()
+        )
+        Text(
+            "Quantidade personalizada de pontos.",
+            modifier = Modifier.padding(top = 5.dp),
+            fontSize = 10.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         Spacer(Modifier.height(14.dp))
         TituloCampo("Data de vencimento")

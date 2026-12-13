@@ -21,6 +21,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
                 valor INTEGER NOT NULL DEFAULT 0,
                 periodo INTEGER NOT NULL DEFAULT 1,
                 painel TEXT NOT NULL DEFAULT '',
+                pontos INTEGER NOT NULL DEFAULT 0,
                 observacoes TEXT NOT NULL DEFAULT '',
                 status_modo TEXT NOT NULL DEFAULT 'auto',
                 criado_em TEXT NOT NULL
@@ -47,10 +48,13 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, NOME, null, VERSAO)
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE clientes ADD COLUMN painel TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE clientes ADD COLUMN pontos INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     companion object {
         private const val NOME = "gestor_clientes.db"
-        private const val VERSAO = 2
+        private const val VERSAO = 3
     }
 }

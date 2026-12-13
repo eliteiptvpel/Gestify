@@ -29,6 +29,7 @@ class Repositorio(context: Context) {
             put("valor", cliente.valorCentavos)
             put("periodo", cliente.periodoMeses)
             put("painel", cliente.painel)
+            put("pontos", cliente.pontos)
             put("observacoes", cliente.observacoes)
             put("status_modo", cliente.statusModo)
             put("criado_em", cliente.criadoEm.toString())
@@ -120,6 +121,7 @@ class Repositorio(context: Context) {
         valorCentavos = c.getLong(c.getColumnIndexOrThrow("valor")),
         periodoMeses = c.getInt(c.getColumnIndexOrThrow("periodo")).coerceAtLeast(1),
         painel = c.getString(c.getColumnIndexOrThrow("painel")) ?: "",
+        pontos = c.getInt(c.getColumnIndexOrThrow("pontos")),
         observacoes = c.getString(c.getColumnIndexOrThrow("observacoes")) ?: "",
         statusModo = c.getString(c.getColumnIndexOrThrow("status_modo")) ?: "auto",
         criadoEm = LocalDate.parse(c.getString(c.getColumnIndexOrThrow("criado_em")))

@@ -764,6 +764,10 @@ private fun CartaoCliente(
                         Spacer(Modifier.width(3.dp))
                         SeloPlano(cliente.periodoMeses)
                     }
+                    if (cliente.pontos > 0) {
+                        Spacer(Modifier.width(3.dp))
+                        SeloPontos(cliente.pontos)
+                    }
                 }
 
                 Spacer(Modifier.height(5.dp))
