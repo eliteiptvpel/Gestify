@@ -213,7 +213,8 @@ fun FormularioCliente(
     val (statusCor, statusFundo) = coresStatus(statusCalculado)
     val painelAtual = if (painelOpcao == "Personalizado") painelCustom.trim() else painelOpcao
     val saldoPainelAtual = if (painelAtual.isNotBlank()) saldosCreditos[painelAtual] ?: 0 else null
-    val creditosPreview = creditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val creditosPreview = (creditos.toIntOrNull()?.coerceAtLeast(0) ?: 0) +
+        (pontos.toIntOrNull()?.coerceAtLeast(0) ?: 0)
 
     Column(
         modifier = Modifier
@@ -407,6 +408,12 @@ fun FormularioCliente(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (saldoDepois < 0) corAtraso() else MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "O cálculo considera créditos + pontos por mês renovado.",
+                modifier = Modifier.padding(top = 2.dp),
+                fontSize = 9.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (creditosPreview > 0 && saldoDepois < 0) {
                 Text(

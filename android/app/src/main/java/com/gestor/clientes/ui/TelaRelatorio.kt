@@ -296,10 +296,18 @@ fun TelaRelatorio(
             it.tipo == "consumidos" &&
                 it.data.year == ano && it.data.monthValue == mes
         }.sumOf { it.creditos }
-    val brutoAtual = receitaMes - custoMes
-    val brutoPossivel = receitaMes + aReceberMes + atrasoHoje - custoMes
     val liquidoAtual = receitaMes - custosTotaisMes
     val liquidoPossivel = receitaMes + aReceberMes + atrasoHoje - custosTotaisMes
+    val clientesDoMes = clientes.filter {
+        it.vencimento.year == ano && it.vencimento.monthValue == mes
+    }
+    val creditosPrevistosMes = clientesDoMes.sumOf { it.creditos + it.pontos }
+    val pontosPrevistosMes = clientesDoMes.sumOf { it.pontos }
+    val despesaCreditosPrevistaMes = clientesDoMes.sumOf { cliente ->
+        (cliente.creditos + cliente.pontos).toLong() *
+            (custosCreditoPorPainel[cliente.painel.trim().lowercase()] ?: 0L)
+    }
+    val receitaLiquidaAReceber = aReceberMes - despesaCreditosPrevistaMes
 
     Column(
         modifier = Modifier
@@ -565,6 +573,21 @@ fun TelaRelatorio(
                         creditosMes - creditosConsumidosMes,
                         destaque = true
                     )
+                    Divisor()
+                    LinhaCreditos("Créditos previstos", creditosPrevistosMes)
+                    Divisor()
+                    LinhaCreditos("Pontos previstos", pontosPrevistosMes, sufixo = "pts")
+                    Divisor()
+                    LinhaResumo("Despesa prevista em créditos", despesaCreditosPrevistaMes)
+                    Divisor()
+                    LinhaResumo("Já gastos até hoje", custoCreditosMes)
+                    Text(
+                        "Base: (créditos + pontos) × meses de renovação × custo do crédito.",
+                        modifier = Modifier.padding(bottom = 8.dp, top = 2.dp),
+                        fontSize = 9.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -594,9 +617,9 @@ fun TelaRelatorio(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                "Bruto do mês",
+                "Receita a receber",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -609,13 +632,39 @@ fun TelaRelatorio(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
-                    LinhaResumo("Bruto atual (sem custo de créditos)", brutoAtual)
+                    LinhaResumo("Bruta a receber", aReceberMes)
                     Divisor()
-                    LinhaResumo("Ganhos extras no mês", ganhosMes)
+                    LinhaResumo("Líquida a receber", receitaLiquidaAReceber)
+                    Text(
+                        "A líquida desconta a despesa prevista em créditos do mês.",
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        fontSize = 9.sp,
+                        lineHeight = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Receita já recebida",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                    LinhaResumo("Bruta já recebida", receitaMes)
                     Divisor()
-                    LinhaResumo("Custo dos créditos no mês", custoCreditosMes)
+                    LinhaResumo("Ganhos extras incluídos", ganhosMes)
                     Divisor()
-                    LinhaResumo("Bruto possível (sem custo de créditos)", brutoPossivel)
+                    LinhaResumo("Líquida já recebida", liquidoAtual)
                 }
             }
 
@@ -1580,7 +1629,7 @@ private fun ConteudoDiario(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        if (ehHoje) "RECEITA DE HOJE" else "RECEITA DO DIA",
+                        if (ehHoje) "LÍQUIDO DE HOJE" else "LÍQUIDO DO DIA",
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp,
@@ -1589,17 +1638,14 @@ private fun ConteudoDiario(
                 }
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    formatarMoeda(receitaDia),
+                    formatarMoeda(liquidoDia),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.8).sp,
-                    color = Color.White
+                    color = if (liquidoDia >= 0) Color.White else Color(0xFFFCA5A5)
                 )
                 Text(
-                    "${recebimentosDia.size} " +
-                        (if (recebimentosDia.size == 1) "pagamento" else "pagamentos") +
-                        " + ${ganhosDia.size} " +
-                        (if (ganhosDia.size == 1) "ganho extra" else "ganhos extras"),
+                    "Receita ${formatarMoeda(receitaDia)} − despesas ${formatarMoeda(despesaDia)}",
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.65f)
@@ -1620,9 +1666,9 @@ private fun ConteudoDiario(
                 modifier = Modifier.weight(1f)
             )
             ResultadoValor(
-                rotulo = "Líquido do dia",
-                valor = liquidoDia,
-                descricao = "recebido − despesas",
+                rotulo = if (ehHoje) "Receita de hoje" else "Receita do dia",
+                valor = receitaDia,
+                descricao = "pagamentos + ganhos extras",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -2144,8 +2190,6 @@ private fun ConteudoAnual(
     val custosTotaisAno = custosAno + custoCreditosAno
     val liquidoAno = receitaAno - custosTotaisAno
     val possivelAno = receitaAno + aReceberAno + atrasoAno - custosTotaisAno
-    val brutoAno = receitaAno - custosAno
-    val brutoPossivelAno = receitaAno + aReceberAno + atrasoAno - custosAno
     val creditosAdquiridosAno = custos
         .filter { it.data.year == ano && !it.data.isAfter(hoje) }
         .sumOf { it.creditos } +
@@ -2158,6 +2202,14 @@ private fun ConteudoAnual(
             it.tipo == "consumidos" &&
                 it.data.year == ano && !it.data.isAfter(hoje)
         }.sumOf { it.creditos }
+    val clientesDoAno = clientes.filter { it.vencimento.year == ano }
+    val creditosPrevistosAno = clientesDoAno.sumOf { it.creditos + it.pontos }
+    val pontosPrevistosAno = clientesDoAno.sumOf { it.pontos }
+    val despesaCreditosPrevistaAno = clientesDoAno.sumOf { cliente ->
+        (cliente.creditos + cliente.pontos).toLong() *
+            (custosCredito[cliente.painel.trim().lowercase()] ?: 0L)
+    }
+    val receitaLiquidaAReceberAno = aReceberAno - despesaCreditosPrevistaAno
 
     Column {
         Row(
@@ -2227,33 +2279,9 @@ private fun ConteudoAnual(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(10.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = FormaMedia,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
-                LinhaResumo("Receita até hoje", receitaAno)
-                Divisor()
-                LinhaResumo("Ganhos extras no ano", ganhosAno)
-                Divisor()
-                LinhaResumo("A receber no ano", aReceberAno)
-                Divisor()
-                LinhaResumo("Custos de recargas até hoje", custosAno)
-                Divisor()
-                LinhaResumo("Custo dos créditos no ano", custoCreditosAno)
-                if (ano == hoje.year) {
-                    Divisor()
-                    LinhaResumo("Em atraso hoje", atrasoAno)
-                }
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
-            "Bruto do ano",
+            "Receita a receber",
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onSurface
@@ -2266,9 +2294,47 @@ private fun ConteudoAnual(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
-                LinhaResumo("Bruto até hoje (sem custo de créditos)", brutoAno)
+                LinhaResumo("Bruta a receber", aReceberAno)
                 Divisor()
-                LinhaResumo("Bruto possível no ano (sem custo de créditos)", brutoPossivelAno)
+                LinhaResumo("Líquida a receber", receitaLiquidaAReceberAno)
+                if (ano == hoje.year) {
+                    Divisor()
+                    LinhaResumo("Em atraso hoje", atrasoAno)
+                }
+                Text(
+                    "A líquida desconta a despesa prevista em créditos do ano.",
+                    modifier = Modifier.padding(bottom = 8.dp, top = 2.dp),
+                    fontSize = 9.sp,
+                    lineHeight = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Receita já recebida",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FormaMedia,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
+                LinhaResumo("Bruta já recebida", receitaAno)
+                Divisor()
+                LinhaResumo("Ganhos extras incluídos", ganhosAno)
+                Divisor()
+                LinhaResumo("Líquida já recebida", liquidoAno)
+                Divisor()
+                LinhaResumo("Custos de recargas", custosAno)
+                Divisor()
+                LinhaResumo("Custo dos créditos já gastos", custoCreditosAno)
             }
         }
 
@@ -2295,6 +2361,21 @@ private fun ConteudoAnual(
                     "Balanço do ano",
                     creditosAdquiridosAno - creditosConsumidosAno,
                     destaque = true
+                )
+                Divisor()
+                LinhaCreditos("Créditos previstos", creditosPrevistosAno)
+                Divisor()
+                LinhaCreditos("Pontos previstos", pontosPrevistosAno, sufixo = "pts")
+                Divisor()
+                LinhaResumo("Despesa prevista em créditos", despesaCreditosPrevistaAno)
+                Divisor()
+                LinhaResumo("Já gastos até hoje", custoCreditosAno)
+                Text(
+                    "Base: (créditos + pontos) × meses de renovação × custo do crédito.",
+                    modifier = Modifier.padding(bottom = 8.dp, top = 2.dp),
+                    fontSize = 9.sp,
+                    lineHeight = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -2523,7 +2604,8 @@ private fun SeletorMesComparacao(
 private fun LinhaCreditos(
     rotulo: String,
     valor: Int,
-    destaque: Boolean = false
+    destaque: Boolean = false,
+    sufixo: String = "créd."
 ) {
     Row(
         modifier = Modifier
@@ -2547,7 +2629,7 @@ private fun LinhaCreditos(
         )
         Spacer(Modifier.width(3.dp))
         Text(
-            "créd.",
+            sufixo,
             fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant

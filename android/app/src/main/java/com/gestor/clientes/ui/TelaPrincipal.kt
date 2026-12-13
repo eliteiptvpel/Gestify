@@ -196,8 +196,8 @@ fun TelaPrincipal(
                     ativos = ativos,
                     hoje = vencendoHoje.size,
                     vencidos = vencidos,
-                    filtroHoje = filtro == "hoje",
-                    onHoje = { filtro = if (filtro == "hoje") "todos" else "hoje" }
+                    filtro = filtro,
+                    onFiltro = { novo -> filtro = if (filtro == novo) "todos" else novo }
                 )
                 Spacer(Modifier.height(12.dp))
                 CartaoFinanceiro(
@@ -380,8 +380,8 @@ private fun StatsRow(
     ativos: Int,
     hoje: Int,
     vencidos: Int,
-    filtroHoje: Boolean,
-    onHoje: () -> Unit
+    filtro: String,
+    onFiltro: (String) -> Unit
 ) {
     val (okTexto, okFundo) = coresStatus("ativo")
     val (lateTexto, lateFundo) = coresStatus("vencido")
@@ -399,7 +399,9 @@ private fun StatsRow(
             icone = Icons.Outlined.Check,
             corIcone = okTexto,
             fundoIcone = okFundo,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            selecionado = filtro == "ativo",
+            onClick = { onFiltro("ativo") }
         )
         StatCard(
             rotulo = "Hoje",
@@ -409,8 +411,8 @@ private fun StatsRow(
             corIcone = MaterialTheme.colorScheme.tertiary,
             fundoIcone = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.weight(1f),
-            selecionado = filtroHoje,
-            onClick = onHoje
+            selecionado = filtro == "hoje",
+            onClick = { onFiltro("hoje") }
         )
         StatCard(
             rotulo = "Vencidos",
@@ -419,7 +421,9 @@ private fun StatsRow(
             icone = Icons.Outlined.Schedule,
             corIcone = lateTexto,
             fundoIcone = lateFundo,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            selecionado = filtro == "vencido",
+            onClick = { onFiltro("vencido") }
         )
     }
 }

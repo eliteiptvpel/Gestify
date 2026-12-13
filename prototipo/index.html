@@ -749,7 +749,7 @@
 
   <main>
     <section class="stats" aria-label="Resumo">
-      <article class="stat">
+      <article class="stat today-action" id="statAtivosCard" role="button" tabindex="0" aria-pressed="false" aria-label="Mostrar somente clientes ativos">
         <div class="stat-top">
           <span class="stat-label">Ativos</span>
           <span class="stat-icon ok" aria-hidden="true">
@@ -769,7 +769,7 @@
         <strong class="stat-num" id="statHoje">0</strong>
         <span class="stat-sub">vencem hoje</span>
       </article>
-      <article class="stat">
+      <article class="stat today-action" id="statVencidosCard" role="button" tabindex="0" aria-pressed="false" aria-label="Mostrar somente clientes vencidos">
         <div class="stat-top">
           <span class="stat-label">Vencidos</span>
           <span class="stat-icon late" aria-hidden="true">
@@ -1154,7 +1154,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.5</div>
+  <div class="set-version">Gestify · versão 1.0.6</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1222,6 +1222,22 @@
           <div class="credit-main"><strong>Consumidos</strong><span>renovações do mês</span></div>
           <div class="credit-value"><b id="rpCreditosConsMes">0</b><small>créd.</small></div>
         </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Previstos</strong><span>créditos + pontos dos clientes do mês</span></div>
+          <div class="credit-value"><b id="rpCreditosPrevistosMes">0</b><small>créd.</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Pontos previstos</strong><span>pontos dos clientes do mês</span></div>
+          <div class="credit-value"><b id="rpPontosPrevistosMes">0</b><small>pts</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Despesa prevista</strong><span>créditos + pontos × custo</span></div>
+          <div class="credit-value"><b id="rpDespesaPrevistaMes">R$ 0,00</b></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Já gastos até hoje</strong><span>renovações do mês</span></div>
+          <div class="credit-value"><b id="rpCustoCreditosMes">R$ 0,00</b></div>
+        </div>
         <p class="credit-note">O saldo por painel fica no Diário, onde também pode ser ajustado.</p>
       </div>
 
@@ -1239,10 +1255,14 @@
       </div>
 
       <div class="annual-rows" style="margin-top:10px">
-        <div class="annual-row"><span>Bruto atual (sem custo de créditos)</span><strong id="rpBrutoAtual">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Ganhos extras no mês</span><strong id="rpGanhosMes">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Custo dos créditos no mês</span><strong id="rpCustoCreditosMes">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Bruto possível (sem custo de créditos)</span><strong id="rpBrutoPossivel">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Bruta a receber</span><strong id="rpBrutaAReceber">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Líquida a receber</span><strong id="rpLiquidaAReceber">R$ 0,00</strong></div>
+      </div>
+
+      <div class="annual-rows" style="margin-top:10px">
+        <div class="annual-row"><span>Bruta já recebida</span><strong id="rpBrutaJaRecebida">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Ganhos extras</span><strong id="rpGanhosMes">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Líquida já recebida</span><strong id="rpLiquidaJaRecebida">R$ 0,00</strong></div>
       </div>
 
       <div class="report-section-head"><h3>Custos de recargas</h3><span id="rpCustosCount">0 lançamentos</span></div>
@@ -1267,14 +1287,14 @@
       <button class="btn-small" id="rpDiaHoje" style="margin:6px auto 0;display:block">Ir para hoje</button>
 
       <div class="report-hero">
-        <span id="rpDiaHeroLabel">Recebido hoje</span>
+        <span id="rpDiaHeroLabel">Líquido de hoje</span>
         <strong id="rpDiaRecebido">R$ 0,00</strong>
-        <small id="rpDiaSub">0 pagamentos no dia</small>
+        <small id="rpDiaSub">Receita − despesas do dia</small>
       </div>
 
       <div class="rep-summary">
-        <div class="rep-box late"><span>Despesa do dia</span><strong id="rpDiaDespesa">R$ 0,00</strong><small>custos do dia</small></div>
-        <div class="rep-box"><span>Líquido do dia</span><strong id="rpDiaLiquido">R$ 0,00</strong><small>recebido − despesas</small></div>
+        <div class="rep-box late"><span>Despesa do dia</span><strong id="rpDiaDespesa">R$ 0,00</strong><small>custos + créditos</small></div>
+        <div class="rep-box"><span>Receita de hoje</span><strong id="rpDiaLiquido">R$ 0,00</strong><small>pagamentos + ganhos extras</small></div>
       </div>
 
       <div class="credit-card">
@@ -1338,17 +1358,20 @@
       </div>
 
       <div class="annual-rows">
-        <div class="annual-row"><span>Receita até hoje</span><strong id="rpAnoRecebido">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Bruta já recebida</span><strong id="rpAnoRecebido">R$ 0,00</strong></div>
         <div class="annual-row"><span>Ganhos extras no ano</span><strong id="rpAnoGanhos">R$ 0,00</strong></div>
-        <div class="annual-row"><span>A receber no ano</span><strong id="rpAnoReceber">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Custos de recargas até hoje</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Custo dos créditos no ano</span><strong id="rpAnoCustoCreditos">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Líquida já recebida</span><strong id="rpAnoLiquidaJaRecebida">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Bruta a receber</span><strong id="rpAnoReceber">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Líquida a receber</span><strong id="rpAnoLiquidaAReceber">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custos de recargas</span><strong id="rpAnoCusto">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Custo dos créditos já gastos</span><strong id="rpAnoCustoCreditos">R$ 0,00</strong></div>
         <div class="annual-row"><span>Em atraso hoje</span><strong id="rpAnoAtraso">R$ 0,00</strong></div>
       </div>
 
       <div class="annual-rows" style="margin-top:10px">
-        <div class="annual-row"><span>Bruto até hoje (sem custo de créditos)</span><strong id="rpAnoBruto">R$ 0,00</strong></div>
-        <div class="annual-row"><span>Bruto possível no ano (sem custo de créditos)</span><strong id="rpAnoBrutoPossivel">R$ 0,00</strong></div>
+        <div class="annual-row"><span>Créditos previstos</span><strong id="rpAnoCreditosPrevistos">0</strong></div>
+        <div class="annual-row"><span>Pontos previstos</span><strong id="rpAnoPontosPrevistos">0</strong></div>
+        <div class="annual-row"><span>Despesa prevista em créditos</span><strong id="rpAnoDespesaPrevista">R$ 0,00</strong></div>
       </div>
 
       <div class="credit-card">
@@ -2092,6 +2115,10 @@
     $("#statVencidos").textContent = vencidos;
     $("#statHojeCard").classList.toggle("is-active", state.filter === "hoje");
     $("#statHojeCard").setAttribute("aria-pressed", state.filter === "hoje" ? "true" : "false");
+    $("#statAtivosCard").classList.toggle("is-active", state.filter === "ativo");
+    $("#statAtivosCard").setAttribute("aria-pressed", state.filter === "ativo" ? "true" : "false");
+    $("#statVencidosCard").classList.toggle("is-active", state.filter === "vencido");
+    $("#statVencidosCard").setAttribute("aria-pressed", state.filter === "vencido" ? "true" : "false");
     $("#finTotal").textContent = fmtBRL(totalHoje);
     $("#finHojeSub").textContent = qtdHoje === 0
       ? "Nenhum vencimento hoje"
@@ -2391,7 +2418,8 @@
   function updateClientCreditHint(){
     if(!clientCreditHint) return;
     const painel = painelSelecionadoAtual();
-    const qtd = Math.max(0, Number(digitsOf(creditosInput.value)) || 0);
+    const qtd = Math.max(0, Number(digitsOf(creditosInput.value)) || 0) +
+      Math.max(0, Number(digitsOf(pontosInput.value)) || 0);
     if(!painel){
       clientCreditHint.textContent = "Selecione um painel para ver o saldo de créditos.";
       clientCreditHint.style.color = "";
@@ -2403,6 +2431,7 @@
       ? "Saldo de "+painel+": "+saldo.saldo+" créditos → após renovar: "+depois
       : "Saldo de "+painel+": "+saldo.saldo+" créditos";
     clientCreditHint.style.color = depois < 0 ? "var(--late-text)" : "var(--ok-text)";
+    clientCreditHint.textContent += " (créditos + pontos por mês)";
   }
 
   function openSheet(client){
@@ -2611,10 +2640,11 @@
     const c = state.clients.find(x => x.id === state.payId);
     if(!c) return;
     const meses = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
-    const total = (Number(c.creditos) || 0) * meses;
-    const credTxt = (c.painel && Number(c.creditos) > 0)
+    const pontos = Number(c.pontos) || 0;
+    const total = ((Number(c.creditos) || 0) + pontos) * meses;
+    const credTxt = (c.painel && (Number(c.creditos) > 0 || pontos > 0))
       ? " Também consome " + total + " créditos do painel " + c.painel +
-        " (" + c.creditos + " × " + meses + ")."
+        " (" + (Number(c.creditos) || 0) + " créditos + " + pontos + " pontos × " + meses + ")."
       : "";
     payNoteText.textContent = "O vencimento avança " + (meses === 1 ? "1 mês" : meses + " meses") +
       " e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
@@ -2688,7 +2718,7 @@
 
     c.pagamentos = c.pagamentos || [];
     c.pagamentos.push({ id: uid("p"), data: pdate, valor, desconto: 0 });
-    const creditoCliente = Number(c.creditos) || 0;
+    const creditoCliente = (Number(c.creditos) || 0) + (Number(c.pontos) || 0);
     if(c.painel && creditoCliente > 0){
       state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente * meses, data: pdate });
       saveConsumos();
@@ -2839,8 +2869,15 @@
       .filter(c => String(c.data).slice(0,7) === y+"-"+pad(m+1));
     const custoCreditos = custoCreditosDe(consumosMes);
     const custosTotais = custo + custoCreditos;
-    const brutoAtual = receita - custo;
-    const brutoPossivel = receita + aReceber + atraso - custo;
+    const clientesMes = state.clients
+      .filter(c => String(c.vencimento).slice(0,7) === y+"-"+pad(m+1));
+    const creditosPrevistosMes = clientesMes
+      .reduce((s,c) => s + (Number(c.creditos)||0) + (Number(c.pontos)||0), 0);
+    const pontosPrevistosMes = clientesMes
+      .reduce((s,c) => s + (Number(c.pontos)||0), 0);
+    const despesaPrevistaMes = clientesMes.reduce((s,c) =>
+      s + ((Number(c.creditos)||0) + (Number(c.pontos)||0)) * custoCreditoPainel(c.painel), 0);
+    const liquidaAReceber = aReceber - despesaPrevistaMes;
     const listaSaldos = saldosPorPainel();
     const padraoCreditos = ["Spark", "Supercine", "Fast", "Upplay"];
     const extrasCreditos = listaSaldos
@@ -2865,10 +2902,15 @@
     $("#rpTotalReceber").textContent = fmtBRL(aReceber);
     $("#rpRecebido").textContent = fmtBRL(receita);
     $("#rpAtraso").textContent = fmtBRL(atraso);
-    $("#rpBrutoAtual").textContent = fmtBRL(brutoAtual);
     $("#rpGanhosMes").textContent = fmtBRL(ganhosMes);
     $("#rpCustoCreditosMes").textContent = fmtBRL(custoCreditos);
-    $("#rpBrutoPossivel").textContent = fmtBRL(brutoPossivel);
+    $("#rpBrutaAReceber").textContent = fmtBRL(aReceber);
+    $("#rpLiquidaAReceber").textContent = fmtBRL(liquidaAReceber);
+    $("#rpBrutaJaRecebida").textContent = fmtBRL(receita);
+    $("#rpLiquidaJaRecebida").textContent = fmtBRL(liquido);
+    $("#rpCreditosPrevistosMes").textContent = creditosPrevistosMes;
+    $("#rpPontosPrevistosMes").textContent = pontosPrevistosMes;
+    $("#rpDespesaPrevistaMes").textContent = fmtBRL(despesaPrevistaMes);
     $("#rpCusto").textContent = fmtBRL(custo);
     $("#rpCreditos").textContent = creditosMes + (creditosMes === 1 ? " crédito adquirido" : " créditos adquiridos");
     $("#rpCreditosAdqMes").textContent = creditosMes;
@@ -2941,14 +2983,14 @@
     const ehHoje = dia === todayISO();
     $("#rpDiaLabel").textContent = formatDate(dia);
     $("#rpDiaHoje").hidden = ehHoje;
-    $("#rpDiaHeroLabel").textContent = ehHoje ? "Receita de hoje" : "Receita do dia";
-    $("#rpDiaRecebido").textContent = fmtBRL(receitaDia);
-    $("#rpDiaSub").textContent = pagDia.length + (pagDia.length === 1 ? " pagamento" : " pagamentos")
-      + " + " + ganhosDia.length + (ganhosDia.length === 1 ? " ganho extra" : " ganhos extras");
+    $("#rpDiaHeroLabel").textContent = ehHoje ? "Líquido de hoje" : "Líquido do dia";
+    $("#rpDiaRecebido").textContent = fmtBRL(liquidoDia);
+    $("#rpDiaRecebido").style.color = liquidoDia >= 0 ? "" : "#FCA5A5";
+    $("#rpDiaSub").textContent = "Receita " + fmtBRL(receitaDia) + " − despesas " + fmtBRL(despesaDia);
     $("#rpDiaDespesa").textContent = fmtBRL(despesaDia);
     const elDiaLiquido = $("#rpDiaLiquido");
-    elDiaLiquido.textContent = fmtBRL(liquidoDia);
-    elDiaLiquido.className = liquidoDia >= 0 ? "ok" : "late";
+    elDiaLiquido.textContent = fmtBRL(receitaDia);
+    elDiaLiquido.className = "ok";
     $("#rpDiaBruto").textContent = fmtBRL(brutoDia);
     $("#rpDiaGanhosTotal").textContent = fmtBRL(ganhosDiaTotal);
     $("#rpDiaCustoCreditos").textContent = fmtBRL(custoCreditosDia);
@@ -3014,11 +3056,18 @@
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO());
     const custoCreditosAno = custoCreditosDe(consumosAno);
     const custosTotaisAno = custoAno + custoCreditosAno;
-    const brutoAno = receitaAno - custoAno;
-    const brutoPossivelAno = receitaAno + aReceberAno + (ano === new Date().getFullYear() ? atraso : 0) - custoAno;
     const atrasoAno = ano === new Date().getFullYear() ? atraso : 0;
     const liquidoAno = receitaAno - custosTotaisAno;
     const possivelAno = receitaAno + aReceberAno + atrasoAno - custosTotaisAno;
+    const clientesAno = state.clients
+      .filter(c => String(c.vencimento).slice(0,4) === String(ano));
+    const creditosPrevistosAno = clientesAno
+      .reduce((s,c) => s + (Number(c.creditos)||0) + (Number(c.pontos)||0), 0);
+    const pontosPrevistosAno = clientesAno
+      .reduce((s,c) => s + (Number(c.pontos)||0), 0);
+    const despesaPrevistaAno = clientesAno.reduce((s,c) =>
+      s + ((Number(c.creditos)||0) + (Number(c.pontos)||0)) * custoCreditoPainel(c.painel), 0);
+    const liquidaAReceberAno = aReceberAno - despesaPrevistaAno;
     const creditosAdqAno = state.costs
       .filter(c => String(c.data).slice(0,4) === String(ano) && c.data <= todayISO())
       .reduce((s,c) => s + (Number(c.creditos)||0), 0) +
@@ -3044,8 +3093,11 @@
     $("#rpAnoCusto").textContent = fmtBRL(custoAno);
     $("#rpAnoCustoCreditos").textContent = fmtBRL(custoCreditosAno);
     $("#rpAnoAtraso").textContent = fmtBRL(atrasoAno);
-    $("#rpAnoBruto").textContent = fmtBRL(brutoAno);
-    $("#rpAnoBrutoPossivel").textContent = fmtBRL(brutoPossivelAno);
+    $("#rpAnoLiquidaAReceber").textContent = fmtBRL(liquidaAReceberAno);
+    $("#rpAnoLiquidaJaRecebida").textContent = fmtBRL(liquidoAno);
+    $("#rpAnoCreditosPrevistos").textContent = creditosPrevistosAno;
+    $("#rpAnoPontosPrevistos").textContent = pontosPrevistosAno;
+    $("#rpAnoDespesaPrevista").textContent = fmtBRL(despesaPrevistaAno);
     $("#rpAnoCreditosAdq").textContent = creditosAdqAno;
     $("#rpAnoCreditosCons").textContent = creditosConsAno;
     $("#rpAnoCreditosSaldo").textContent = (creditosAdqAno - creditosConsAno) + " no ano";
@@ -3437,6 +3489,7 @@
 
   form.addEventListener("submit", submitForm);
   creditosInput.addEventListener("input", updateClientCreditHint);
+  pontosInput.addEventListener("input", updateClientCreditHint);
   painelCustom.addEventListener("input", updateClientCreditHint);
   btnExcluir.addEventListener("click", handleDelete);
   vencInput.addEventListener("change", updateStatusPreview);
@@ -3490,6 +3543,22 @@
       e.preventDefault();
       toggleHojeFilter();
     }
+  });
+
+  function toggleStatFilter(filtro){
+    state.filter = state.filter === filtro ? "todos" : filtro;
+    render();
+  }
+  ["statAtivosCard", "statVencidosCard"].forEach(id => {
+    const el = $("#" + id);
+    const filtro = id === "statAtivosCard" ? "ativo" : "vencido";
+    el.addEventListener("click", () => toggleStatFilter(filtro));
+    el.addEventListener("keydown", (e) => {
+      if(e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        toggleStatFilter(filtro);
+      }
+    });
   });
 
   const sortBtn = $("#sortBtn");
@@ -3607,7 +3676,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.5";
+      const atual = "1.0.6";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",

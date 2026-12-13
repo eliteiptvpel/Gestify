@@ -73,10 +73,12 @@ fun FolhaPagamento(
     val plano = cliente.valorCentavos
     val mesesNumero = meses.toIntOrNull()?.coerceIn(1, 36) ?: 1
     val textoPrazo = if (mesesNumero == 1) "1 mês" else "$mesesNumero meses"
-    val creditosTotais = cliente.creditos * mesesNumero
-    val creditoTexto = if (cliente.painel.isNotBlank() && cliente.creditos > 0)
+    val creditosTotais = (cliente.creditos + cliente.pontos) * mesesNumero
+    val creditoTexto = if (cliente.painel.isNotBlank() &&
+        (cliente.creditos > 0 || cliente.pontos > 0)
+    )
         " Também consome $creditosTotais créditos do painel ${cliente.painel} " +
-            "(${cliente.creditos} × $mesesNumero)."
+            "(${cliente.creditos} créditos + ${cliente.pontos} pontos × $mesesNumero)."
     else ""
 
     fun confirmar() {
