@@ -16,6 +16,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
 - **Registro de pagamento** com **valor recebido editável**, **meses de renovação** e avanço automático do vencimento; ao concluir, mostra **“Renovado com sucesso”** e volta para a tela inicial
 - **Aviso de cliente duplicado** ao cadastrar: verifica **nome** (ignorando maiúsculas, acentos e espaços extras) e **telefone** normalizado, e pergunta se deseja adicionar mesmo assim
+- **Notas de atualização** exibidas no app após instalar uma nova versão, com a lista do que foi adicionado ou modificado
 - Tela de detalhes do cliente com histórico completo
 - **Relatório diário (primeira aba)**: recebido no dia, despesas do dia, líquido do dia, lista de pagamentos/despesas e **saldo de créditos por painel editável**
 - **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual, possível líquido do mês e resumo de créditos adquiridos/consumidos
@@ -46,7 +47,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.0.18.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.2.0.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 
@@ -58,6 +59,7 @@ Se já existir uma versão anterior instalada, basta instalar o novo APK por cim
 - O arquivo publicado segue o padrão **`Gestify 0.0.x.apk`**.
 - O `versionCode` interno é sempre crescente, então o Android aceita a atualização por cima.
 - Cada nova release é assinada com a mesma keystore e mantém os dados do aparelho.
+- Ao publicar uma versão, adicione a versão e a lista de mudanças em `Novidades.kt`; o app mostra as notas automaticamente na primeira abertura após a atualização.
 - **A partir da 1.0.0, todas as atualizações preservam os dados**: clientes, pagamentos, custos e créditos. A limpeza ocorreu somente na migração para a 1.0.0; versões posteriores apenas aplicam as alterações solicitadas.
 
 Para atualizar no celular:

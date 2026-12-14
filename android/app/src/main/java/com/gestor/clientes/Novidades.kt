@@ -1,0 +1,50 @@
+package com.gestor.clientes
+
+data class NotaAtualizacao(
+    val versao: String,
+    val itens: List<String>
+)
+
+private val NOTAS_ATUALIZACAO = listOf(
+    // Adicione uma entrada para cada nova versão publicada.
+    NotaAtualizacao(
+        versao = "1.2.0",
+        itens = listOf(
+            "Aviso de cliente duplicado por nome ou telefone, com opção de adicionar mesmo assim.",
+            "Aviso imediato enquanto você digita um nome ou telefone já cadastrado.",
+            "Botão + em Créditos por painel para cadastrar novos painéis.",
+            "Endereço (URL) por painel; toque no nome do painel na tela inicial para abrir o site no navegador.",
+            "Notificações diárias com horários e quantidade personalizáveis, até 8 vezes ao dia.",
+            "Notificações em horários exatos, com som próprio do app.",
+            "Confirmação “Renovado com sucesso” e retorno automático para a tela inicial.",
+            "Correção do consumo de créditos: usa apenas os créditos do cliente, sem somar pontos.",
+            "Consumos de créditos podem ser editados no Diário.",
+            "Relatórios Diário, Mensal, Anual e Comparar com receita bruta/líquida, custos por crédito e ganhos extras."
+        )
+    )
+)
+
+private fun codigoVersao(versao: String): Int {
+    val partes = versao.trim().split(".")
+    val maior = partes.getOrNull(0)?.toIntOrNull() ?: 0
+    val menor = partes.getOrNull(1)?.toIntOrNull() ?: 0
+    val correcao = partes.getOrNull(2)?.toIntOrNull() ?: 0
+    return maior * 1_000_000 + menor * 1_000 + correcao
+}
+
+fun notasParaAtualizacao(
+    versaoAtual: String,
+    ultimaVersaoVista: String
+): List<NotaAtualizacao> {
+    val atual = codigoVersao(versaoAtual)
+    val ultima = codigoVersao(ultimaVersaoVista)
+    if (ultimaVersaoVista.isBlank()) {
+        return NOTAS_ATUALIZACAO.filter { it.versao == versaoAtual }
+    }
+    return NOTAS_ATUALIZACAO
+        .filter { nota ->
+            val codigo = codigoVersao(nota.versao)
+            codigo > ultima && codigo <= atual
+        }
+        .sortedBy { codigoVersao(it.versao) }
+}

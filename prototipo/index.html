@@ -341,7 +341,7 @@
   }
   .modal-card.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
   .modal-card h3{margin:0 0 6px;font-size:15px;font-weight:800;color:var(--ink)}
-  .modal-card p{margin:0 0 12px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+  .modal-card p{margin:0 0 12px;font-size:11.5px;line-height:1.45;color:var(--muted);white-space:pre-line}
   .modal-card .field{margin-bottom:4px}
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   .modal-actions .btn-primary,.modal-actions .btn-outline{width:auto;height:40px;padding:0 14px;font-size:11.5px;border-radius:11px}
@@ -951,6 +951,7 @@
         <input id="whats" inputmode="tel" maxlength="16" placeholder="(11) 98765-4321" autocomplete="off">
       </div>
     </div>
+    <div class="hint" id="dupHint" style="display:none;color:var(--late-text);font-weight:700;margin-top:-6px;margin-bottom:12px"></div>
 
     <div class="field">
       <label for="valor">Valor da mensalidade</label>
@@ -1180,7 +1181,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.18</div>
+  <div class="set-version">Gestify · versão 1.2.0</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1641,6 +1642,8 @@
   const THEME_KEY = "gc_theme";
   const REM_KEY = "gc_reminders";
   const REM_TIMES_KEY = "gc_reminder_times";
+  const NOVIDADES_VISTAS_KEY = "gc_novidades_versao";
+  const NOVIDADES_VERSAO = "1.2.0";
   const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
   const MAX_REM_TIMES = 8;
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -1656,6 +1659,7 @@
   const busca = $("#busca");
   const nomeInput = $("#nome");
   const whatsInput = $("#whats");
+  const dupHint = $("#dupHint");
   const valorInput = $("#valor");
   const vencInput = $("#venc");
   const obsInput = $("#obs");
@@ -1877,6 +1881,28 @@
       .trim()
       .replace(/\s+/g, " ")
       .toLowerCase();
+  }
+  function updateDupHint(){
+    if(!dupHint) return;
+    if(state.editingId){
+      dupHint.style.display = "none";
+      dupHint.textContent = "";
+      return;
+    }
+    const nome = normalizarNomeComparacao(nomeInput.value);
+    const digitos = digitsOf(whatsInput.value);
+    const telefone = normalizarTelefone(digitos);
+    const duplicados = state.clients.filter(c =>
+      (nome.length >= 2 && normalizarNomeComparacao(c.nome) === nome) ||
+      (digitos.length >= 10 && normalizarTelefone(c.whatsapp) === telefone)
+    );
+    if(duplicados.length){
+      dupHint.textContent = "Já existe um cliente com este nome ou telefone. Ao salvar, você poderá confirmar se deseja adicionar mesmo assim.";
+      dupHint.style.display = "block";
+    }else{
+      dupHint.style.display = "none";
+      dupHint.textContent = "";
+    }
   }
   function maskPhoneInput(){
     const el = whatsInput;
@@ -2559,6 +2585,7 @@
     btnExcluir.classList.remove("confirm");
     btnExcluir.textContent = "Excluir cliente";
     btnExcluir.dataset.confirm = "0";
+    updateDupHint();
 
     overlay.classList.add("show");
     sheet.classList.add("open");
@@ -2579,6 +2606,7 @@
         whatsInput.value = "";
         valorInput.value = "";
         clearErrors();
+        updateDupHint();
       }
     }, 340);
   }
@@ -3669,6 +3697,8 @@
   vencInput.addEventListener("change", updateStatusPreview);
   vencInput.addEventListener("input", updateStatusPreview);
   whatsInput.addEventListener("input", maskPhoneInput);
+  whatsInput.addEventListener("input", updateDupHint);
+  nomeInput.addEventListener("input", updateDupHint);
   valorInput.addEventListener("input", () => maskMoney(valorInput));
   payValor.addEventListener("input", () => maskMoney(payValor));
   payMeses.addEventListener("input", () => {
@@ -3688,6 +3718,7 @@
     whatsInput.value = formatPhone(normalizarTelefone(item.dataset.phone));
     contactPicker.hidden = true;
     clearErrors();
+    updateDupHint();
     toast("Contato importado");
   });
 
@@ -3864,7 +3895,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.18";
+      const atual = "1.2.0";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -4093,6 +4124,26 @@
   });
 
   /* ---------- INIT ---------- */
+  function mostrarNovidadesAtualizacao(){
+    if(localStorage.getItem(NOVIDADES_VISTAS_KEY) === NOVIDADES_VERSAO) return;
+    localStorage.setItem(NOVIDADES_VISTAS_KEY, NOVIDADES_VERSAO);
+    abrirDialogo({
+      title: "Novidades do Gestify",
+      message: "Versão " + NOVIDADES_VERSAO + "\n\n"
+        + "• Aviso de cliente duplicado por nome ou telefone, com opção de adicionar mesmo assim.\n"
+        + "• Aviso imediato enquanto você digita um nome ou telefone já cadastrado.\n"
+        + "• Botão + em Créditos por painel para cadastrar novos painéis.\n"
+        + "• Endereço (URL) por painel e abertura do site pelo nome do painel na tela inicial.\n"
+        + "• Notificações com horários e quantidade personalizáveis, até 8 vezes ao dia.\n"
+        + "• Notificações em horários exatos, com som próprio do app.\n"
+        + "• Confirmação “Renovado com sucesso” e retorno automático para a tela inicial.\n"
+        + "• Correção do consumo de créditos, sem somar pontos.\n"
+        + "• Edição de consumos de créditos no Diário.",
+      confirmLabel: "Entendi",
+      hideCancel: true
+    });
+  }
+
   state.clients = load();
   state.costs = loadCustos();
   state.consumos = loadConsumos();
@@ -4110,6 +4161,7 @@
   applyTheme();
   applyReminders();
   render();
+  setTimeout(mostrarNovidadesAtualizacao, 450);
 })();
 </script>
 </body>

@@ -253,6 +253,20 @@ fun FormularioCliente(
     val painelAtual = if (painelOpcao == "Personalizado") painelCustom.trim() else painelOpcao
     val saldoPainelAtual = if (painelAtual.isNotBlank()) saldosCreditos[painelAtual] ?: 0 else null
     val creditosPreview = creditos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val duplicadosDigitacao = if (cliente == null) {
+        val nomeComparado = normalizarNomeComparacao(nome)
+        val digitosTelefone = somenteDigitos(whats.text)
+        val telefoneComparado = normalizarTelefone(digitosTelefone)
+        clientes.filter { existente ->
+            val mesmoNome = nomeComparado.length >= 2 &&
+                normalizarNomeComparacao(existente.nome) == nomeComparado
+            val mesmoTelefone = digitosTelefone.length in 10..13 &&
+                normalizarTelefone(existente.whatsapp) == telefoneComparado
+            mesmoNome || mesmoTelefone
+        }
+    } else {
+        emptyList()
+    }
 
     Column(
         modifier = Modifier
@@ -338,6 +352,17 @@ fun FormularioCliente(
                 )
             }
         )
+
+        if (duplicadosDigitacao.isNotEmpty()) {
+            Text(
+                "Já existe um cliente com este nome ou telefone. Ao salvar, você poderá confirmar se deseja adicionar mesmo assim.",
+                modifier = Modifier.padding(bottom = 12.dp),
+                fontSize = 10.5.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
         CampoTextoFormatado(
             rotulo = "Valor do plano",

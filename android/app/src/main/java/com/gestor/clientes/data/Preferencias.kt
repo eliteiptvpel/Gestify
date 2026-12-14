@@ -11,6 +11,10 @@ class Preferencias(context: Context) {
         get() = sp.getString("tema", "system") ?: "system"
         set(value) = sp.edit().putString("tema", value).apply()
 
+    var ultimaVersaoVista: String
+        get() = sp.getString("ultima_versao_vista", "") ?: ""
+        set(value) = sp.edit().putString("ultima_versao_vista", value).apply()
+
     var lembretes: Boolean
         get() = sp.getBoolean("lembretes", true)
         set(value) = sp.edit().putBoolean("lembretes", value).apply()

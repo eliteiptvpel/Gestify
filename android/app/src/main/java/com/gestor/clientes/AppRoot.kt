@@ -8,10 +8,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.Preferencias
@@ -83,6 +90,15 @@ fun AppRoot() {
     val sistemaEscuro = isSystemInDarkTheme()
 
     var tema by remember { mutableStateOf(prefs.tema) }
+    var notasAtualizacao by remember {
+        mutableStateOf(
+            notasParaAtualizacao(
+                BuildConfig.VERSION_NAME,
+                prefs.ultimaVersaoVista
+            )
+        )
+    }
+    var mostrarNovidades by remember { mutableStateOf(notasAtualizacao.isNotEmpty()) }
     var clientes by remember { mutableStateOf(repositorio.listarClientes()) }
     var saldosCreditos by remember { mutableStateOf(repositorio.listarSaldosCreditos()) }
     var urlsPaineis by remember { mutableStateOf(repositorio.listarUrlsPaineis()) }
@@ -116,6 +132,11 @@ fun AppRoot() {
 
     fun aviso(mensagem: String) {
         Toast.makeText(contexto, mensagem, Toast.LENGTH_SHORT).show()
+    }
+
+    fun fecharNovidades() {
+        prefs.ultimaVersaoVista = BuildConfig.VERSION_NAME
+        mostrarNovidades = false
     }
 
     fun abrirFormulario(cliente: Cliente?) {
@@ -439,7 +460,52 @@ fun AppRoot() {
             }
         }
 
-        if (baixandoAtualizacao) {
+        if (mostrarNovidades) {
+            AlertDialog(
+                onDismissRequest = { fecharNovidades() },
+                title = { Text("Novidades do Gestify") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        notasAtualizacao.forEachIndexed { indice, nota ->
+                            if (indice > 0) Spacer(Modifier.height(12.dp))
+                            Text(
+                                "Versão ${nota.versao}",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            nota.itens.forEach { item ->
+                                Row(modifier = Modifier.padding(bottom = 5.dp)) {
+                                    Text(
+                                        "• ",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        item,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 16.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { fecharNovidades() }) {
+                        Text("Entendi")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (baixandoAtualizacao) {
             AlertDialog(
                 onDismissRequest = {},
                 title = { Text("Baixando atualização") },
