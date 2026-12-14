@@ -8,6 +8,13 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.1",
+        itens = listOf(
+            "Novo cliente agora começa com a data de vencimento de hoje.",
+            "A data pode ser alterada manualmente pelo calendário no momento do cadastro."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.0",
         itens = listOf(
             "Aviso de cliente duplicado por nome ou telefone, com opção de adicionar mesmo assim.",
@@ -39,7 +46,9 @@ fun notasParaAtualizacao(
     val atual = codigoVersao(versaoAtual)
     val ultima = codigoVersao(ultimaVersaoVista)
     if (ultimaVersaoVista.isBlank()) {
-        return NOTAS_ATUALIZACAO.filter { it.versao == versaoAtual }
+        return NOTAS_ATUALIZACAO
+            .filter { codigoVersao(it.versao) <= atual }
+            .sortedBy { codigoVersao(it.versao) }
     }
     return NOTAS_ATUALIZACAO
         .filter { nota ->

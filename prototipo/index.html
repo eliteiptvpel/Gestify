@@ -1181,7 +1181,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.2.0</div>
+  <div class="set-version">Gestify · versão 1.2.1</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1643,7 +1643,7 @@
   const REM_KEY = "gc_reminders";
   const REM_TIMES_KEY = "gc_reminder_times";
   const NOVIDADES_VISTAS_KEY = "gc_novidades_versao";
-  const NOVIDADES_VERSAO = "1.2.0";
+  const NOVIDADES_VERSAO = "1.2.1";
   const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
   const MAX_REM_TIMES = 8;
   const TPL_LEM_KEY = "gc_tpl_lembrete";
@@ -2573,7 +2573,7 @@
       updateClientCreditHint();
     }else{
       valorInput.value = "";
-      vencInput.value = dateFromOffset(30);
+      vencInput.value = todayISO();
       obsInput.value = "";
       pontosInput.value = "";
       creditosInput.value = "";
@@ -3895,7 +3895,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.2.0";
+      const atual = "1.2.1";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -4130,15 +4130,8 @@
     abrirDialogo({
       title: "Novidades do Gestify",
       message: "Versão " + NOVIDADES_VERSAO + "\n\n"
-        + "• Aviso de cliente duplicado por nome ou telefone, com opção de adicionar mesmo assim.\n"
-        + "• Aviso imediato enquanto você digita um nome ou telefone já cadastrado.\n"
-        + "• Botão + em Créditos por painel para cadastrar novos painéis.\n"
-        + "• Endereço (URL) por painel e abertura do site pelo nome do painel na tela inicial.\n"
-        + "• Notificações com horários e quantidade personalizáveis, até 8 vezes ao dia.\n"
-        + "• Notificações em horários exatos, com som próprio do app.\n"
-        + "• Confirmação “Renovado com sucesso” e retorno automático para a tela inicial.\n"
-        + "• Correção do consumo de créditos, sem somar pontos.\n"
-        + "• Edição de consumos de créditos no Diário.",
+        + "• Novo cliente agora começa com a data de vencimento de hoje.\n"
+        + "• A data pode ser alterada manualmente pelo calendário no momento do cadastro.",
       confirmLabel: "Entendi",
       hideCancel: true
     });

@@ -114,7 +114,7 @@ fun FormularioCliente(
         mutableStateOf(TextFieldValue(inicial, selection = TextRange(inicial.length)))
     }
     var vencimento by remember(cliente?.id) {
-        mutableStateOf(cliente?.vencimento ?: LocalDate.now().plusMonths(1))
+        mutableStateOf(cliente?.vencimento ?: LocalDate.now())
     }
     var painelOpcao by remember(cliente?.id) {
         mutableStateOf(
