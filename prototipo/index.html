@@ -1180,7 +1180,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.0.17</div>
+  <div class="set-version">Gestify · versão 1.0.18</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1869,6 +1869,14 @@
     if(d.length >= 12 && d.startsWith("55")) return d;
     if(d.length === 10 || d.length === 11) return "55" + d;
     return d;
+  }
+  function normalizarNomeComparacao(v){
+    return String(v || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
   }
   function maskPhoneInput(){
     const el = whatsInput;
@@ -2605,6 +2613,12 @@
       return;
     }
 
+    const adicionarNovoCliente = (novo) => {
+      state.clients.push(novo);
+      save(); render(); closeSheet();
+      toast("Cliente adicionado");
+    };
+
     if(state.editingId){
       const c = state.clients.find(x => x.id === state.editingId);
       if(c){
@@ -2620,7 +2634,7 @@
       if(state.detailId) renderDetail(state.detailId);
       toast("Cliente atualizado");
     }else{
-      state.clients.push({
+      const novoCliente = {
         id: uid(), nome, whatsapp, valor: cents, vencimento: venc,
         periodoMeses: 1,
         painel,
@@ -2628,9 +2642,26 @@
         creditos,
         obs: obsInput.value.trim(), statusMode: state.formStatusMode,
         pagamentos: [], criadoEm: todayISO()
-      });
-      save(); render(); closeSheet();
-      toast("Cliente adicionado");
+      };
+      const nomeComparado = normalizarNomeComparacao(nome);
+      const duplicados = state.clients.filter(c =>
+        normalizarNomeComparacao(c.nome) === nomeComparado ||
+        normalizarTelefone(c.whatsapp) === whatsapp
+      );
+      if(duplicados.length){
+        const encontrados = duplicados.slice(0, 3)
+          .map(c => c.nome + " (" + formatPhone(c.whatsapp) + ")")
+          .join("; ");
+        abrirDialogo({
+          title: "Cliente já existe",
+          message: "Já existe um cliente com o mesmo nome ou telefone: " + encontrados +
+            ". Deseja adicionar mesmo assim?",
+          confirmLabel: "Adicionar mesmo assim",
+          onConfirm: () => adicionarNovoCliente(novoCliente)
+        });
+        return;
+      }
+      adicionarNovoCliente(novoCliente);
     }
   }
 
@@ -3833,7 +3864,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.0.17";
+      const atual = "1.0.18";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",

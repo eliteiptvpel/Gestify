@@ -72,11 +72,26 @@ import com.gestor.clientes.util.normalizarTelefone
 import com.gestor.clientes.util.parseCentavos
 import com.gestor.clientes.util.somenteDigitos
 import com.gestor.clientes.util.formatarData
+import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 private val PAINEIS_PADRAO = listOf("Spark", "Supercine", "Fast", "Upplay")
+
+private data class ClienteDuplicado(
+    val cliente: Cliente,
+    val mesmoNome: Boolean,
+    val mesmoTelefone: Boolean
+)
+
+private fun normalizarNomeComparacao(valor: String): String =
+    Normalizer.normalize(
+        valor.trim().replace(Regex("\\s+"), " "),
+        Normalizer.Form.NFD
+    )
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +100,8 @@ fun FormularioCliente(
     onSalvar: (Cliente) -> Unit,
     onExcluir: (Long) -> Unit,
     onFechar: () -> Unit,
-    saldosCreditos: Map<String, Int> = emptyMap()
+    saldosCreditos: Map<String, Int> = emptyMap(),
+    clientes: List<Cliente> = emptyList()
 ) {
     val contexto = LocalContext.current
     var nome by remember(cliente?.id) { mutableStateOf(cliente?.nome ?: "") }
@@ -124,6 +140,8 @@ fun FormularioCliente(
     var erro by remember { mutableStateOf<String?>(null) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var confirmarExclusao by remember { mutableStateOf(false) }
+    var duplicados by remember { mutableStateOf<List<ClienteDuplicado>>(emptyList()) }
+    var clientePendente by remember { mutableStateOf<Cliente?>(null) }
 
     val launcherContato = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -187,22 +205,43 @@ fun FormularioCliente(
             return
         }
 
-        onSalvar(
-            Cliente(
-                id = cliente?.id ?: 0L,
-                nome = nomeLimpo,
-                whatsapp = normalizarTelefone(digitos),
-                vencimento = vencimento,
-                valorCentavos = cents,
-                periodoMeses = 1,
-                painel = painelFinal,
-                pontos = pontosQtd,
-                creditos = creditosQtd,
-                observacoes = observacoes.trim(),
-                statusModo = statusModo,
-                criadoEm = cliente?.criadoEm ?: LocalDate.now()
-            )
+        val candidato = Cliente(
+            id = cliente?.id ?: 0L,
+            nome = nomeLimpo,
+            whatsapp = normalizarTelefone(digitos),
+            vencimento = vencimento,
+            valorCentavos = cents,
+            periodoMeses = 1,
+            painel = painelFinal,
+            pontos = pontosQtd,
+            creditos = creditosQtd,
+            observacoes = observacoes.trim(),
+            statusModo = statusModo,
+            criadoEm = cliente?.criadoEm ?: LocalDate.now()
         )
+
+        if (cliente == null) {
+            val nomeComparado = normalizarNomeComparacao(nomeLimpo)
+            val telefoneComparado = normalizarTelefone(candidato.whatsapp)
+            val encontrados = clientes.mapNotNull { existente ->
+                val mesmoNome =
+                    normalizarNomeComparacao(existente.nome) == nomeComparado
+                val mesmoTelefone =
+                    normalizarTelefone(existente.whatsapp) == telefoneComparado
+                if (mesmoNome || mesmoTelefone) {
+                    ClienteDuplicado(existente, mesmoNome, mesmoTelefone)
+                } else {
+                    null
+                }
+            }
+            if (encontrados.isNotEmpty()) {
+                duplicados = encontrados
+                clientePendente = candidato
+                return
+            }
+        }
+
+        onSalvar(candidato)
     }
 
     val statusCalculado = when {
@@ -593,6 +632,83 @@ fun FormularioCliente(
         ) {
             DatePicker(state = estado)
         }
+    }
+
+    if (clientePendente != null && duplicados.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = {
+                clientePendente = null
+                duplicados = emptyList()
+            },
+            title = { Text("Cliente já existe") },
+            text = {
+                Column {
+                    Text(
+                        "Já existe um cliente com o mesmo nome ou telefone:",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    duplicados.take(3).forEach { duplicado ->
+                        val motivos = buildList {
+                            if (duplicado.mesmoNome) add("mesmo nome")
+                            if (duplicado.mesmoTelefone) add("mesmo telefone")
+                        }.joinToString(" e ")
+                        Text(
+                            "• ${duplicado.cliente.nome}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "${formatarTelefone(duplicado.cliente.whatsapp)} · $motivos",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(5.dp))
+                    }
+                    if (duplicados.size > 3) {
+                        Text(
+                            "+ ${duplicados.size - 3} outro(s) cliente(s) parecido(s)",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(5.dp))
+                    }
+                    Text(
+                        "Deseja adicionar mesmo assim?",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val pendente = clientePendente
+                        clientePendente = null
+                        duplicados = emptyList()
+                        if (pendente != null) onSalvar(pendente)
+                    }
+                ) {
+                    Text("Adicionar mesmo assim")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        clientePendente = null
+                        duplicados = emptyList()
+                    }
+                ) {
+                    Text("Cancelar")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 
     if (confirmarExclusao && cliente != null) {

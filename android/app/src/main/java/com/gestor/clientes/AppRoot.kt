@@ -347,7 +347,8 @@ fun AppRoot() {
                             aviso("Cliente excluído")
                         },
                         onFechar = { folha = null },
-                        saldosCreditos = saldosCreditos.associate { it.painel to it.saldo }
+                        saldosCreditos = saldosCreditos.associate { it.painel to it.saldo },
+                        clientes = clientes
                     )
 
                     is Folha.Pagamento -> FolhaPagamento(
