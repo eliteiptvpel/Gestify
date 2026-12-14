@@ -15,6 +15,16 @@ class Preferencias(context: Context) {
         get() = sp.getString("ultima_versao_vista", "") ?: ""
         set(value) = sp.edit().putString("ultima_versao_vista", value).apply()
 
+    var clientesPorPagina: Int
+        get() {
+            val valor = sp.getInt("clientes_por_pagina", 10)
+            return if (valor in OPCOES_CLIENTES_POR_PAGINA) valor else 10
+        }
+        set(value) {
+            val seguro = if (value in OPCOES_CLIENTES_POR_PAGINA) value else 10
+            sp.edit().putInt("clientes_por_pagina", seguro).apply()
+        }
+
     var lembretes: Boolean
         get() = sp.getBoolean("lembretes", true)
         set(value) = sp.edit().putBoolean("lembretes", value).apply()
@@ -54,6 +64,7 @@ class Preferencias(context: Context) {
     companion object {
         val HORARIOS_LEMBRETE_PADRAO = listOf(9 * 60, 12 * 60, 19 * 60 + 30)
         const val MAX_HORARIOS_LEMBRETE = 8
+        val OPCOES_CLIENTES_POR_PAGINA = setOf(0, 10, 15, 20, 30)
 
         const val TEMPLATE_LEMBRETE =
             "Olá, {nome}! Tudo bem? Passando para lembrar que seu pagamento de {valor} vence em {vencimento}. Qualquer dúvida, estou à disposição."

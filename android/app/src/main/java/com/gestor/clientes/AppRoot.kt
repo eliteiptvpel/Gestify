@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -102,6 +103,9 @@ fun AppRoot() {
     var clientes by remember { mutableStateOf(repositorio.listarClientes()) }
     var saldosCreditos by remember { mutableStateOf(repositorio.listarSaldosCreditos()) }
     var urlsPaineis by remember { mutableStateOf(repositorio.listarUrlsPaineis()) }
+    var filtroPrincipal by rememberSaveable { mutableStateOf("todos") }
+    var paginaClientes by rememberSaveable { mutableStateOf(1) }
+    var clientesPorPagina by remember { mutableStateOf(prefs.clientesPorPagina) }
     var refreshKey by remember { mutableStateOf(0) }
     var tela by remember { mutableStateOf<Tela>(Tela.Principal) }
     var folha by remember { mutableStateOf<Folha?>(null) }
@@ -257,6 +261,16 @@ fun AppRoot() {
                         urlsPaineis = urlsPaineis,
                         modoSelecao = modoSelecao,
                         selecionados = selecionados,
+                        filtro = filtroPrincipal,
+                        onFiltro = { filtroPrincipal = it },
+                        pagina = paginaClientes,
+                        onPagina = { paginaClientes = it },
+                        clientesPorPagina = clientesPorPagina,
+                        onClientesPorPagina = { valor ->
+                            prefs.clientesPorPagina = valor
+                            clientesPorPagina = valor
+                            paginaClientes = 1
+                        },
                         tema = tema,
                         onAlternarTema = {
                             tema = if (escuro) "light" else "dark"

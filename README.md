@@ -14,14 +14,16 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - **Botão Hoje** entre Ativos e Vencidos, com filtro rápido para os vencimentos do dia
 - Indicadores **Ativos**, **Hoje** e **Vencidos** clicáveis para filtrar a lista
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
+- **Lista paginada**: 10 clientes por página por padrão, com botões **Anterior/Próxima** e escolha de **10, 15, 20, 30 ou todos** por página; a escolha fica salva
+- O filtro selecionado (**Ativos**, **Hoje** ou **Vencidos**) permanece ativo ao abrir um cliente e voltar para a tela inicial
 - **Registro de pagamento** com **valor recebido editável**, **meses de renovação** e avanço automático do vencimento; ao concluir, mostra **“Renovado com sucesso”** e volta para a tela inicial
 - **Aviso de cliente duplicado** ao cadastrar: verifica **nome** (ignorando maiúsculas, acentos e espaços extras) e **telefone** normalizado, e pergunta se deseja adicionar mesmo assim
 - **Notas de atualização** exibidas no app após instalar uma nova versão, com a lista do que foi adicionado ou modificado
 - Tela de detalhes do cliente com histórico completo
 - **Relatório diário (primeira aba)**: recebido no dia, despesas do dia, líquido do dia, lista de pagamentos/despesas e **saldo de créditos por painel editável**
-- **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, custos de recargas, líquido atual, possível líquido do mês e resumo de créditos adquiridos/consumidos
+- **Relatório mensal em página própria**: total a receber no mês, recebido até hoje, em atraso, **despesas do mês (custos de recargas + custo dos créditos)**, líquido atual, possível líquido do mês e resumo de créditos adquiridos/consumidos
 - **Tabelas de receita bruta/líquida a receber e já recebida**, com previsão de despesa em créditos e gastos do mês até hoje
-- **Relatório anual** com possível no ano, líquido até a data atual e resumo de créditos do ano
+- **Relatório anual** com possível no ano, líquido até a data atual, **despesas do ano (custos de recargas + custo dos créditos)** e resumo de créditos do ano
 - **Comparação entre dois meses** com os principais valores
 - **Custos de recargas** lançáveis por mês, com **painel** (Spark, Supercine, Fast, Upplay ou personalizado) e **quantidade de créditos adquiridos**
 - **Saldo de créditos por painel**: recargas somam créditos, cada renovação consome os créditos do cliente **multiplicados pelos meses renovados**, e os créditos adquiridos/consumidos podem ser editados no Diário
@@ -47,7 +49,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.2.1.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.2.2.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

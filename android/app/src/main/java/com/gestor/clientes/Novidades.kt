@@ -8,6 +8,16 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.2",
+        itens = listOf(
+            "Relatório mensal agora mostra Despesas do mês somando custos de recargas e custo dos créditos.",
+            "Relatório anual agora mostra Despesas do ano com a mesma soma.",
+            "Lista de clientes com paginação: 10 clientes por página por padrão e botões Anterior e Próxima.",
+            "Opção de exibir 10, 15, 20, 30 ou todos os clientes por página; a escolha fica salva.",
+            "O filtro Ativos, Hoje ou Vencidos permanece selecionado ao abrir um cliente e voltar para a tela inicial."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.1",
         itens = listOf(
             "Novo cliente agora começa com a data de vencimento de hoje.",

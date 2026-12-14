@@ -497,32 +497,30 @@ fun TelaRelatorio(
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "CUSTO DE RECARGAS",
+                            "DESPESAS DO MÊS",
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.4.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            formatarMoeda(custoMes),
+                            formatarMoeda(custosTotaisMes),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            "Investido no mês",
+                            "Custos de recargas + custo dos créditos",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (creditosMes > 0) {
-                            Text(
-                                "$creditosMes créditos adquiridos",
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            "Recargas ${formatarMoeda(custoMes)} · Créditos ${formatarMoeda(custoCreditosMes)}",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     OutlinedButton(
                         onClick = { abrirCusto() },
@@ -687,7 +685,7 @@ fun TelaRelatorio(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Custos de recargas",
+                    "Custos de recargas lançados",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -2600,6 +2598,8 @@ private fun ConteudoAnual(
                 LinhaResumo("Custos de recargas", custosAno)
                 Divisor()
                 LinhaResumo("Custo dos créditos já gastos", custoCreditosAno)
+                Divisor()
+                LinhaResumo("Despesas do ano", custosTotaisAno)
             }
         }
 

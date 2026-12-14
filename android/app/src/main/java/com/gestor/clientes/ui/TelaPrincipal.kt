@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
@@ -72,6 +73,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +93,12 @@ fun TelaPrincipal(
     urlsPaineis: Map<String, String>,
     modoSelecao: Boolean,
     selecionados: Set<Long>,
+    filtro: String,
+    onFiltro: (String) -> Unit,
+    pagina: Int,
+    onPagina: (Int) -> Unit,
+    clientesPorPagina: Int,
+    onClientesPorPagina: (Int) -> Unit,
     tema: String,
     onAlternarTema: () -> Unit,
     onAjustes: () -> Unit,
@@ -107,6 +115,10 @@ fun TelaPrincipal(
 ) {
     val hoje = LocalDate.now()
     val contexto = LocalContext.current
+    fun mudarFiltro(novo: String) {
+        onFiltro(novo)
+        onPagina(1)
+    }
     fun abrirSitePainel(painel: String) {
         val url = urlsPaineis[painel.trim().lowercase()].orEmpty()
         if (url.isBlank()) {
@@ -124,7 +136,6 @@ fun TelaPrincipal(
         }
     }
     var busca by rememberSaveable { mutableStateOf("") }
-    var filtro by rememberSaveable { mutableStateOf("todos") }
     var ordem by rememberSaveable { mutableStateOf("vencimento") }
     var confirmarExclusaoLote by remember { mutableStateOf(false) }
     val escuro = temaEscuro()
@@ -163,6 +174,23 @@ fun TelaPrincipal(
             combinaFiltro && combinaBusca
         }
         .sortedWith(comparador)
+
+    val totalPaginas = if (clientesPorPagina <= 0) {
+        1
+    } else {
+        ((filtrados.size + clientesPorPagina - 1) / clientesPorPagina).coerceAtLeast(1)
+    }
+    val paginaAtual = pagina.coerceIn(1, totalPaginas)
+    val inicioPagina = if (clientesPorPagina <= 0) {
+        0
+    } else {
+        (paginaAtual - 1) * clientesPorPagina
+    }
+    val clientesDaPagina = if (clientesPorPagina <= 0) {
+        filtrados
+    } else {
+        filtrados.drop(inicioPagina).take(clientesPorPagina)
+    }
 
     val todosVisiveisSelecionados =
         filtrados.isNotEmpty() && filtrados.all { it.id in selecionados }
@@ -218,7 +246,9 @@ fun TelaPrincipal(
                     hoje = vencendoHoje.size,
                     vencidos = vencidos,
                     filtro = filtro,
-                    onFiltro = { novo -> filtro = if (filtro == novo) "todos" else novo }
+                    onFiltro = { novo ->
+                        mudarFiltro(if (filtro == novo) "todos" else novo)
+                    }
                 )
                 Spacer(Modifier.height(12.dp))
                 CartaoFinanceiro(
@@ -231,7 +261,10 @@ fun TelaPrincipal(
 
                 BuscaCampo(
                     busca = busca,
-                    onBusca = { busca = it }
+                    onBusca = {
+                        busca = it
+                        onPagina(1)
+                    }
                 )
                 Spacer(Modifier.height(13.dp))
 
@@ -242,16 +275,38 @@ fun TelaPrincipal(
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ChipFiltro("Todos", clientes.size, filtro == "todos") { filtro = "todos" }
-                    ChipFiltro("Ativos", ativos, filtro == "ativo") { filtro = "ativo" }
-                    ChipFiltro("Hoje", vencendoHoje.size, filtro == "hoje") { filtro = "hoje" }
-                    ChipFiltro("Vencidos", vencidos, filtro == "vencido") { filtro = "vencido" }
+                    ChipFiltro("Todos", clientes.size, filtro == "todos") { mudarFiltro("todos") }
+                    ChipFiltro("Ativos", ativos, filtro == "ativo") { mudarFiltro("ativo") }
+                    ChipFiltro("Hoje", vencendoHoje.size, filtro == "hoje") { mudarFiltro("hoje") }
+                    ChipFiltro("Vencidos", vencidos, filtro == "vencido") { mudarFiltro("vencido") }
                 }
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 18.dp, end = 16.dp, top = 17.dp, bottom = 9.dp),
+                        .padding(start = 18.dp, end = 16.dp, top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Clientes por página",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.weight(1f))
+                    BotaoPorPagina(
+                        clientesPorPagina = clientesPorPagina,
+                        onSelecionar = { valor ->
+                            onClientesPorPagina(valor)
+                            onPagina(1)
+                        }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 16.dp, top = 8.dp, bottom = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -263,7 +318,10 @@ fun TelaPrincipal(
                     Spacer(Modifier.weight(1f))
                     BotaoOrdenar(
                         ordem = ordem,
-                        onSelecionar = { ordem = it }
+                        onSelecionar = {
+                            ordem = it
+                            onPagina(1)
+                        }
                     )
                     Spacer(Modifier.width(8.dp))
                     BotaoSelecionar(
@@ -276,11 +334,11 @@ fun TelaPrincipal(
                     CartaoVazio(
                         onLimpar = {
                             busca = ""
-                            filtro = "todos"
+                            mudarFiltro("todos")
                         }
                     )
                 } else {
-                    filtrados.forEach { cliente ->
+                    clientesDaPagina.forEach { cliente ->
                         CartaoCliente(
                             cliente = cliente,
                             hoje = hoje,
@@ -294,6 +352,45 @@ fun TelaPrincipal(
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                         Spacer(Modifier.height(10.dp))
+                    }
+                    if (totalPaginas > 1) {
+                        Spacer(Modifier.height(2.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = { onPagina(paginaAtual - 1) },
+                                enabled = paginaAtual > 1
+                            ) {
+                                Text("Anterior", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(
+                                "Página $paginaAtual de $totalPaginas",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = { onPagina(paginaAtual + 1) },
+                                enabled = paginaAtual < totalPaginas
+                            ) {
+                                Text("Próxima", fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text(
+                            "Mostrando ${inicioPagina + 1} a ${inicioPagina + clientesDaPagina.size} de ${filtrados.size} clientes",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            textAlign = TextAlign.Center,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
 
@@ -700,6 +797,88 @@ private fun BotaoOrdenar(
                     },
                     leadingIcon = {
                         if (ordem == valor) {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    onClick = {
+                        onSelecionar(valor)
+                        aberto = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotaoPorPagina(
+    clientesPorPagina: Int,
+    onSelecionar: (Int) -> Unit
+) {
+    var aberto by remember { mutableStateOf(false) }
+    val rotulo = if (clientesPorPagina <= 0) "Todos" else "$clientesPorPagina/pág"
+    Box {
+        Surface(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .clickable { aberto = true },
+            shape = RoundedCornerShape(9.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.ViewList,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    rotulo,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Icon(
+                    Icons.Outlined.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = aberto,
+            onDismissRequest = { aberto = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            listOf(
+                10 to "10 por página",
+                15 to "15 por página",
+                20 to "20 por página",
+                30 to "30 por página",
+                0 to "Todos na mesma página"
+            ).forEach { (valor, rotuloItem) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            rotuloItem,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (clientesPorPagina == valor) FontWeight.Bold
+                            else FontWeight.Normal
+                        )
+                    },
+                    leadingIcon = {
+                        if (clientesPorPagina == valor) {
                             Icon(
                                 Icons.Outlined.Check,
                                 contentDescription = null,
