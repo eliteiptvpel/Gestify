@@ -8,6 +8,16 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.3",
+        itens = listOf(
+            "Observações escritas no cliente agora aparecem na linha do cliente na tela inicial.",
+            "Botão + ao lado de cada painel em Créditos por painel para adicionar créditos somando aos adquiridos.",
+            "Edição do painel simplificada: apenas saldo atual, custo por 1 crédito e endereço (URL).",
+            "Mensal e anual agora mostram a soma dos saldos por painel.",
+            "Despesas do mês com ícone de gráfico e valor em vermelho."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.2",
         itens = listOf(
             "Relatório mensal agora mostra Despesas do mês somando custos de recargas e custo dos créditos.",

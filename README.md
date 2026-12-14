@@ -6,7 +6,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 
 ## Funcionalidades
 
-- Cadastro de clientes com nome, WhatsApp, valor, vencimento e observações; o vencimento de um novo cliente já vem preenchido com o **dia atual** e pode ser alterado pelo calendário
+- Cadastro de clientes com nome, WhatsApp, valor, vencimento e observações; o vencimento de um novo cliente já vem preenchido com o **dia atual** e pode ser alterado pelo calendário; observações aparecem na linha do cliente na tela inicial
 - **Painel do cliente**: Spark, Supercine, Fast, Upplay ou personalizado
 - **Pontos do cliente**: quantidade personalizada, exibida no cartão e nos detalhes
 - Status **Ativo/Vencido** automático pela data, com opção de ajuste manual
@@ -26,9 +26,10 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - **Relatório anual** com possível no ano, líquido até a data atual, **despesas do ano (custos de recargas + custo dos créditos)** e resumo de créditos do ano
 - **Comparação entre dois meses** com os principais valores
 - **Custos de recargas** lançáveis por mês, com **painel** (Spark, Supercine, Fast, Upplay ou personalizado) e **quantidade de créditos adquiridos**
-- **Saldo de créditos por painel**: recargas somam créditos, cada renovação consome os créditos do cliente **multiplicados pelos meses renovados**, e os créditos adquiridos/consumidos podem ser editados no Diário
+- **Saldo de créditos por painel**: recargas somam créditos, cada renovação consome os créditos do cliente **multiplicados pelos meses renovados**; o botão **+** ao lado de cada painel adiciona créditos aos adquiridos, e o lápis edita apenas **saldo atual, custo por 1 crédito e endereço (URL)**
 - **Endereço (URL) por painel**, editável junto do custo, e botão **+** em Créditos por painel para cadastrar novos painéis; na tela inicial, o nome do painel abre o site no navegador padrão do aparelho
 - **Custo por 1 crédito** configurável por painel: o valor é multiplicado pelos créditos usados nas renovações e entra como despesa no Diário, Mensal e Anual
+- **Soma dos saldos por painel** exibida nos relatórios Mensal e Anual; em **Despesas do mês** o ícone de gráfico e o valor ficam em vermelho
 - O cálculo de créditos usa **créditos do cliente × meses de renovação × custo do crédito**; os pontos são exibidos separadamente e não entram no custo
 - **Consumos de créditos editáveis no Diário** para corrigir lançamentos antigos
 - **Ganhos extras** lançáveis no Diário: todo valor adicionado soma na receita do dia, do mês e do ano
@@ -49,7 +50,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.2.2.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.2.3.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

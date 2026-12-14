@@ -211,6 +211,7 @@
   .date-line .rel.late{color:var(--late-text)}
   .date-line .rel.today{color:var(--amber-text)}
   .date-line .rel.ok{color:var(--ok-text)}
+  .obs-line{margin-top:1px;font-size:10px;line-height:1.35;font-weight:600;color:var(--muted-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
   .wa-btn{
     align-self:flex-end;width:38px;height:38px;flex:0 0 auto;border-radius:12px;
@@ -564,6 +565,8 @@
   .report-cost-main span{font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted-2);font-weight:800}
   .report-cost-main strong{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
   .report-cost-main small{font-size:9.5px;color:var(--muted-2);font-weight:600}
+  .expense-ico{width:35px;height:35px;border-radius:11px;background:var(--danger-soft);color:var(--late-text);display:grid;place-items:center;flex:0 0 auto}
+  .report-cost.expense-red .report-cost-main strong{color:var(--late-text)}
   .btn-small{
     height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);
     background:var(--surface-2);color:var(--ink);font:inherit;font-size:10.5px;font-weight:800;
@@ -610,6 +613,9 @@
   .credit-edit:hover{background:var(--surface-3);color:var(--ok-text)}
   .credit-add{width:24px;height:24px;border:0;border-radius:8px;background:var(--green-soft);color:var(--ok-text);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
   .credit-add:hover{filter:brightness(.96)}
+  .credit-name-line{display:flex;align-items:center;gap:4px;min-width:0}
+  .credit-add-mini{width:20px;height:20px;border:0;border-radius:6px;background:var(--green-soft);color:var(--ok-text);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0}
+  .credit-add-mini:hover{filter:brightness(.96)}
   .credit-note{margin:4px 0 0;font-size:9.5px;line-height:1.4;color:var(--muted-2);font-weight:600}
 
   .annual-rows{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 13px;margin-top:10px}
@@ -1233,7 +1239,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.2.2</div>
+  <div class="set-version">Gestify · versão 1.2.3</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1275,7 +1281,10 @@
         <div class="rep-box late"><span>Em atraso</span><strong id="rpAtraso">R$ 0,00</strong><small>hoje</small></div>
       </div>
 
-      <div class="report-cost">
+      <div class="report-cost expense-red">
+        <div class="expense-ico" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M17 7h4v4"/></svg>
+        </div>
         <div class="report-cost-main">
           <span>Despesas do mês</span>
           <strong id="rpCusto">R$ 0,00</strong>
@@ -1300,6 +1309,10 @@
         <div class="credit-row">
           <div class="credit-main"><strong>Consumidos</strong><span>renovações do mês</span></div>
           <div class="credit-value"><b id="rpCreditosConsMes">0</b><small>créd.</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Soma dos saldos por painel</strong><span>total disponível nos painéis</span></div>
+          <div class="credit-value"><b id="rpSomaSaldosPaineis">0</b><small>créd.</small></div>
         </div>
         <div class="credit-row">
           <div class="credit-main"><strong>Previstos</strong><span>créditos dos clientes do mês</span></div>
@@ -1471,6 +1484,10 @@
         <div class="credit-row">
           <div class="credit-main"><strong>Consumidos</strong><span>renovações do ano</span></div>
           <div class="credit-value"><b id="rpAnoCreditosCons">0</b><small>créd.</small></div>
+        </div>
+        <div class="credit-row">
+          <div class="credit-main"><strong>Soma dos saldos por painel</strong><span>total disponível nos painéis</span></div>
+          <div class="credit-value"><b id="rpAnoSomaSaldosPaineis">0</b><small>créd.</small></div>
         </div>
       </div>
 
@@ -1648,18 +1665,9 @@
   <h3 id="creditDialogTitle">Editar créditos</h3>
   <p id="creditDialogMessage"></p>
   <div class="field">
-    <label for="creditAdq">Créditos adquiridos</label>
-    <input id="creditAdq" inputmode="numeric" autocomplete="off">
-  </div>
-  <div class="field">
-    <label for="creditCons">Créditos consumidos</label>
-    <input id="creditCons" inputmode="numeric" autocomplete="off">
-  </div>
-  <div class="field">
     <label for="creditSaldo">Saldo atual (créditos)</label>
     <input id="creditSaldo" inputmode="text" autocomplete="off">
-    <div class="hint">O saldo é recalculado ao alterar adquiridos/consumidos. Edite para forçar um valor final.</div>
-    <button type="button" class="credit-recalc" id="creditRecalc">Recalcular saldo</button>
+    <div class="hint">Digite o saldo total atual do painel.</div>
   </div>
   <div class="field">
     <label for="creditCusto">Custo por 1 crédito</label>
@@ -1696,7 +1704,7 @@
   const REM_KEY = "gc_reminders";
   const REM_TIMES_KEY = "gc_reminder_times";
   const NOVIDADES_VISTAS_KEY = "gc_novidades_versao";
-  const NOVIDADES_VERSAO = "1.2.2";
+  const NOVIDADES_VERSAO = "1.2.3";
   const PAGE_SIZE_KEY = "gc_clientes_por_pagina";
   const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
   const MAX_REM_TIMES = 8;
@@ -1805,18 +1813,13 @@
   const creditOverlay = $("#creditOverlay");
   const creditDialog = $("#creditDialog");
   const creditDialogMessage = $("#creditDialogMessage");
-  const creditAdq = $("#creditAdq");
-  const creditCons = $("#creditCons");
   const creditSaldo = $("#creditSaldo");
   const creditCusto = $("#creditCusto");
   const creditUrl = $("#creditUrl");
   const rpAddPainel = $("#rpAddPainel");
-  const creditRecalc = $("#creditRecalc");
   const creditCancel = $("#creditCancel");
   const creditSave = $("#creditSave");
   let creditPainelAtual = "";
-  let creditAjustesBase = 0;
-  let creditSaldoManual = false;
 
   const palette = [
     ["#0E9F6E","#047857"], ["#3B82F6","#1D4ED8"], ["#8B5CF6","#6D28D9"],
@@ -2425,6 +2428,7 @@
         + '<div class="name-row"><span class="name">'+escapeHTML(c.nome)+'</span>'+painelTag+'<span class="pill '+st+'">'+stLabel+'</span></div>'
         + '<div class="line"><span class="wa-glyph" aria-hidden="true">'+waIcon+'</span><span class="mono">'+formatPhone(wa)+'</span><span class="amount">'+fmtBRL(c.valor)+planTag+pointsTag+'</span></div>'
         + '<div class="date-line">'+calendarIcon+'<span class="date-txt">'+dateText+'</span><span class="rel '+relClass+'">'+rel+'</span></div>'
+        + (c.obs ? '<div class="obs-line">Obs.: '+escapeHTML(c.obs)+'</div>' : '')
       + '</div>'
       + waHTML
       + '</article>';
@@ -3201,6 +3205,7 @@
     $("#rpCreditosAdqMes").textContent = creditosMes;
     $("#rpCreditosConsMes").textContent = creditosConsumidosMes;
     $("#rpCreditosSaldoMes").textContent = (creditosMes - creditosConsumidosMes) + " no mês";
+    $("#rpSomaSaldosPaineis").textContent = saldosPorPainel().reduce((s, p) => s + p.saldo, 0);
 
     $("#rpCreditoTotal").textContent = rpCreditos.lista.reduce((s,i) => s + i.saldo, 0) + " disponíveis";
     $("#rpCreditosPaineis").innerHTML = rpCreditos.lista.map(item => {
@@ -3209,7 +3214,9 @@
         + (item.ajustes !== 0 ? ' · '+item.ajustes+' ajustes' : '')
         + (custo > 0 ? ' · '+fmtBRL(custo)+'/crédito' : '');
       return '<div class="credit-row">'
-        + '<div class="credit-main"><strong>'+escapeHTML(item.painel)+'</strong><span>'+detalhe+'</span></div>'
+        + '<div class="credit-main"><div class="credit-name-line"><strong>'+escapeHTML(item.painel)+'</strong>'
+        + '<button class="credit-add-mini" type="button" data-add-cred-painel="'+escapeHTML(item.painel)+'" aria-label="Adicionar créditos em '+escapeHTML(item.painel)+'"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'
+        + '<span>'+detalhe+'</span></div>'
         + '<div class="credit-value"><b class="'+(item.saldo < 0 ? "late" : "ok")+'">'+item.saldo+'</b><small>créd.</small></div>'
         + '<button class="credit-edit" data-edit-painel="'+escapeHTML(item.painel)+'" aria-label="Editar saldo de '+escapeHTML(item.painel)+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
       + '</div>';
@@ -3388,6 +3395,7 @@
     $("#rpAnoCreditosAdq").textContent = creditosAdqAno;
     $("#rpAnoCreditosCons").textContent = creditosConsAno;
     $("#rpAnoCreditosSaldo").textContent = (creditosAdqAno - creditosConsAno) + " no ano";
+    $("#rpAnoSomaSaldosPaineis").textContent = saldosPorPainel().reduce((s, p) => s + p.saldo, 0);
 
     // Comparação
     const a = totaisMes(state.compAnoA, state.compMesA);
@@ -3646,29 +3654,18 @@
     if(cb) cb();
   });
 
-  function recalcularSaldoCreditos(){
-    const adq = Number(digitsOf(creditAdq.value)) || 0;
-    const cons = Number(digitsOf(creditCons.value)) || 0;
-    creditSaldo.value = String(adq + creditAjustesBase - cons);
-    creditSaldoManual = false;
-  }
-
   function abrirEdicaoCreditos(painel){
     const s = saldoPainel(painel);
     creditPainelAtual = painel;
     creditDialogMessage.textContent = "Painel " + painel + " · saldo atual " + s.saldo + " créditos.";
-    creditAdq.value = String(s.adquiridos);
-    creditCons.value = String(s.consumidos);
     creditSaldo.value = String(s.saldo);
     creditCusto.value = moneyValue(custoCreditoPainel(painel));
     creditUrl.value = urlPainel(painel);
-    creditAjustesBase = s.ajustes;
-    creditSaldoManual = false;
     creditOverlay.classList.add("show");
     creditDialog.classList.add("open");
     creditDialog.setAttribute("aria-hidden","false");
     updateLock();
-    setTimeout(() => { creditAdq.focus(); creditAdq.select(); }, 220);
+    setTimeout(() => { creditSaldo.focus(); creditSaldo.select(); }, 220);
   }
 
   function fecharEdicaoCreditos(){
@@ -3680,48 +3677,37 @@
 
   creditCancel.addEventListener("click", fecharEdicaoCreditos);
   creditOverlay.addEventListener("click", fecharEdicaoCreditos);
-  creditRecalc.addEventListener("click", recalcularSaldoCreditos);
-  creditAdq.addEventListener("input", () => {
-    creditAdq.value = digitsOf(creditAdq.value).slice(0, 9);
-    if(!creditSaldoManual) recalcularSaldoCreditos();
-  });
-  creditCons.addEventListener("input", () => {
-    creditCons.value = digitsOf(creditCons.value).slice(0, 9);
-    if(!creditSaldoManual) recalcularSaldoCreditos();
-  });
   creditSaldo.addEventListener("input", () => {
-    creditSaldoManual = true;
+    creditSaldo.value = creditSaldo.value.replace(/[^\d-]/g, "").slice(0, 10);
   });
   creditCusto.addEventListener("input", () => maskMoney(creditCusto));
   creditSave.addEventListener("click", () => {
-    const adq = Number(digitsOf(creditAdq.value));
-    const cons = Number(digitsOf(creditCons.value));
     const saldoTexto = String(creditSaldo.value).trim();
-    const saldoLimpo = String(creditSaldo.value).replace(/[^\d-]/g, "");
-    const saldoFinal = saldoTexto === ""
-      ? adq + creditAjustesBase - cons
-      : Number(saldoLimpo);
-    if(!Number.isFinite(adq) || adq < 0 || !Number.isFinite(cons) || cons < 0){
-      toast("Informe adquiridos e consumidos válidos");
-      return;
-    }
-    if(!Number.isFinite(saldoFinal)){
+    const saldoLimpo = saldoTexto.replace(/[^\d-]/g, "");
+    const saldoFinal = Number(saldoLimpo);
+    if(saldoTexto === "" || !Number.isFinite(saldoFinal)){
       toast("Informe um saldo válido");
       return;
     }
     const painel = creditPainelAtual;
+    const saldoAnterior = saldoPainel(painel).saldo;
+    const delta = saldoFinal - saldoAnterior;
     salvarCustoCredito(painel, parseCents(creditCusto.value));
     salvarUrlPainel(painel, normalizarUrlPainel(creditUrl.value));
-    const d1 = ajustarCreditosAdquiridos(painel, adq);
-    const d2 = ajustarCreditosConsumidos(painel, cons);
-    const d3 = ajustarSaldoPainel(painel, saldoFinal);
+    if(delta !== 0){
+      state.ajustes.push({
+        id: uid("aj"),
+        painel,
+        creditos: delta,
+        data: state.reportDia || todayISO(),
+        descricao: "Ajuste de saldo",
+        tipo: "saldo"
+      });
+      saveAjustes();
+    }
     fecharEdicaoCreditos();
     renderReportPage();
-    toast(
-      d1 === 0 && d2 === 0 && d3 === 0
-        ? "Créditos mantidos"
-        : "Créditos de " + painel + " atualizados"
-    );
+    toast(delta === 0 ? "Painel atualizado" : "Saldo de " + painel + " atualizado");
   });
 
   function abrirGanho(){
@@ -4022,7 +4008,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.2.2";
+      const atual = "1.2.3";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -4074,6 +4060,40 @@
     toast("Ganho extra excluído");
   });
   $("#rpCreditosPaineis").addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-add-cred-painel]");
+    if(addBtn){
+      e.stopPropagation();
+      const painel = addBtn.dataset.addCredPainel;
+      const atual = saldoPainel(painel).adquiridos;
+      abrirDialogo({
+        title: "Adicionar créditos",
+        message: "Painel " + painel + " · " + atual + " adquiridos",
+        input: true,
+        inputLabel: "Créditos a adicionar",
+        inputValue: "",
+        inputMode: "numeric",
+        confirmLabel: "Adicionar",
+        onConfirm: (valor) => {
+          const qtd = Math.max(0, Number(digitsOf(valor)) || 0);
+          if(qtd <= 0){
+            toast("Informe uma quantidade maior que zero.");
+            return false;
+          }
+          state.ajustes.push({
+            id: uid("aj"),
+            painel,
+            creditos: qtd,
+            data: state.reportDia || todayISO(),
+            descricao: "Créditos adicionados",
+            tipo: "adquiridos"
+          });
+          saveAjustes();
+          renderReportPage();
+          toast(qtd + " créditos adicionados em " + painel);
+        }
+      });
+      return;
+    }
     const btn = e.target.closest("[data-edit-painel]");
     if(!btn) return;
     abrirEdicaoCreditos(btn.dataset.editPainel);
@@ -4257,11 +4277,11 @@
     abrirDialogo({
       title: "Novidades do Gestify",
       message: "Versão " + NOVIDADES_VERSAO + "\n\n"
-        + "• Relatório mensal com Despesas do mês (custos de recargas + custo dos créditos).\n"
-        + "• Relatório anual com Despesas do ano (custos de recargas + custo dos créditos).\n"
-        + "• Lista de clientes com 10 por página por padrão e botões Anterior/Próxima.\n"
-        + "• Escolha de 10, 15, 20, 30 ou todos por página, salva automaticamente.\n"
-        + "• Filtro Ativos, Hoje ou Vencidos mantido ao voltar dos detalhes do cliente.",
+        + "• Observações do cliente aparecem na linha do cliente na tela inicial.\n"
+        + "• Botão + ao lado de cada painel para adicionar créditos aos adquiridos.\n"
+        + "• Edição do painel com apenas saldo atual, custo por crédito e URL.\n"
+        + "• Mensal e anual mostram a soma dos saldos por painel.\n"
+        + "• Despesas do mês com gráfico e valor em vermelho.",
       confirmLabel: "Entendi",
       hideCancel: true
     });

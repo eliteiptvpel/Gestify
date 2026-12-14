@@ -1085,6 +1085,19 @@ private fun CartaoCliente(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                if (cliente.observacoes.isNotBlank()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "Obs.: ${cliente.observacoes.trim()}",
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             if (!modoSelecao) {

@@ -339,6 +339,12 @@ class Repositorio(context: Context) {
         return delta
     }
 
+    fun adicionarCreditosAdquiridos(painel: String, creditos: Int, data: LocalDate) {
+        val nome = painel.trim()
+        if (nome.isEmpty() || creditos <= 0) return
+        inserirAjuste(nome, creditos, data, "adquiridos", "Créditos adicionados")
+    }
+
     fun ajustarCreditosAdquiridos(painel: String, novoTotal: Int, data: LocalDate): Int {
         val atual = listarSaldosCreditos()
             .firstOrNull { it.painel.equals(painel, ignoreCase = true) }?.adquiridos ?: 0
