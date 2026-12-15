@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,8 +54,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.BuildConfig
+import com.gestor.clientes.notifications.abrirConfigAlarmesExatos
+import com.gestor.clientes.notifications.abrirConfigBateria
+import com.gestor.clientes.notifications.abrirConfigNotificacoes
+import com.gestor.clientes.notifications.alarmesExatosPermitidos
+import com.gestor.clientes.notifications.canalLembretesAtivo
+import com.gestor.clientes.notifications.estaIgnorandoOtimizacaoBateria
+import com.gestor.clientes.notifications.permissaoNotificacaoConcedida
 
 @Composable
 fun FolhaAjustes(
@@ -62,6 +75,7 @@ fun FolhaAjustes(
     onLembretes: (Boolean) -> Unit,
     onHorariosLembretes: (List<Int>) -> Unit,
     onTestarNotificacao: () -> Unit,
+    onReagendarNotificacoes: () -> Unit,
     onAbrirRelatorio: () -> Unit,
     onVerificarAtualizacoes: () -> Unit,
     onFechar: () -> Unit
@@ -71,6 +85,27 @@ fun FolhaAjustes(
     var tplAtraso by remember { mutableStateOf(prefs.tplAtraso) }
     var lembretes by remember { mutableStateOf(prefs.lembretes) }
     var horarios by remember { mutableStateOf(prefs.horariosLembretes) }
+    var statusRefresh by remember { mutableStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, evento ->
+            if (evento == Lifecycle.Event.ON_RESUME) statusRefresh += 1
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val notificacoesPermitidas = remember(statusRefresh, lembretes) {
+        permissaoNotificacaoConcedida(contexto)
+    }
+    val canalAtivo = remember(statusRefresh, lembretes) {
+        canalLembretesAtivo(contexto)
+    }
+    val alarmesExatos = remember(statusRefresh, lembretes) {
+        alarmesExatosPermitidos(contexto)
+    }
+    val bateriaLivre = remember(statusRefresh, lembretes) {
+        estaIgnorandoOtimizacaoBateria(contexto)
+    }
 
     fun aplicarHorarios(novos: List<Int>) {
         val organizados = novos
@@ -413,6 +448,63 @@ fun FolhaAjustes(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FormaMedia,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        "Diagnóstico das notificações",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    DiagnosticoLinha(
+                        rotulo = "Permissão de notificações",
+                        ok = notificacoesPermitidas,
+                        acaoTexto = "Liberar",
+                        onAcao = { abrirConfigNotificacoes(contexto) }
+                    )
+                    DiagnosticoLinha(
+                        rotulo = "Canal Vencimentos diários",
+                        ok = canalAtivo,
+                        acaoTexto = "Abrir",
+                        onAcao = { abrirConfigNotificacoes(contexto) }
+                    )
+                    DiagnosticoLinha(
+                        rotulo = "Alarmes exatos",
+                        ok = alarmesExatos,
+                        acaoTexto = "Permitir",
+                        onAcao = { abrirConfigAlarmesExatos(contexto) }
+                    )
+                    DiagnosticoLinha(
+                        rotulo = "Bateria sem restrição",
+                        ok = bateriaLivre,
+                        acaoTexto = "Ajustar",
+                        onAcao = { abrirConfigBateria(contexto) }
+                    )
+                    TextButton(
+                        onClick = onReagendarNotificacoes,
+                        modifier = Modifier.padding(top = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            "Reagendar notificações",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -473,6 +565,56 @@ fun FolhaAjustes(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun DiagnosticoLinha(
+    rotulo: String,
+    ok: Boolean,
+    acaoTexto: String,
+    onAcao: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (ok) Verde else MaterialTheme.colorScheme.error)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            rotulo,
+            modifier = Modifier.weight(1f),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (ok) {
+            Text(
+                "OK",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Verde
+            )
+        } else {
+            TextButton(
+                onClick = onAcao,
+                modifier = Modifier.height(28.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    acaoTexto,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
 

@@ -13,6 +13,8 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -57,13 +59,105 @@ fun criarCanalLembretes(context: Context) {
     }
 }
 
-fun permissaoNotificacaoConcedida(context: Context): Boolean {
+fun permissaoRuntimeNotificacaoConcedida(context: Context): Boolean {
     return if (Build.VERSION.SDK_INT >= 33) {
         ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
     } else true
+}
+
+fun permissaoNotificacaoConcedida(context: Context): Boolean {
+    val ctx = context.applicationContext
+    return permissaoRuntimeNotificacaoConcedida(ctx) &&
+        NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+}
+
+fun alarmesExatosPermitidos(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+    val gerenciador = context.getSystemService(AlarmManager::class.java) ?: return false
+    return gerenciador.canScheduleExactAlarms()
+}
+
+fun canalLembretesAtivo(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+    val ctx = context.applicationContext
+    criarCanalLembretes(ctx)
+    val gerenciador = ctx.getSystemService(NotificationManager::class.java) ?: return false
+    val canal = gerenciador.getNotificationChannel(CANAL_LEMBRETES) ?: return false
+    return canal.importance != NotificationManager.IMPORTANCE_NONE
+}
+
+fun notificacoesPodemTocar(context: Context): Boolean =
+    permissaoNotificacaoConcedida(context) &&
+        canalLembretesAtivo(context) &&
+        alarmesExatosPermitidos(context)
+
+fun estaIgnorandoOtimizacaoBateria(context: Context): Boolean {
+    val gerenciador = context.getSystemService(PowerManager::class.java) ?: return false
+    return gerenciador.isIgnoringBatteryOptimizations(context.packageName)
+}
+
+private fun iniciarConfiguracao(context: Context, intent: Intent) {
+    try {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    } catch (_: Throwable) {
+    }
+}
+
+fun abrirConfigNotificacoes(context: Context) {
+    val ctx = context.applicationContext
+    val principal = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+    }
+    try {
+        principal.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(principal)
+    } catch (_: Throwable) {
+        iniciarConfiguracao(
+            ctx,
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${ctx.packageName}")
+            )
+        )
+    }
+}
+
+fun abrirConfigAlarmesExatos(context: Context) {
+    val ctx = context.applicationContext
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:${ctx.packageName}")
+            )
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(intent)
+            return
+        } catch (_: Throwable) {
+        }
+    }
+    abrirConfigNotificacoes(ctx)
+}
+
+fun abrirConfigBateria(context: Context) {
+    val ctx = context.applicationContext
+    try {
+        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(intent)
+    } catch (_: Throwable) {
+        iniciarConfiguracao(
+            ctx,
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${ctx.packageName}")
+            )
+        )
+    }
 }
 
 private val HORARIOS_LEGADOS = listOf(9 to 0, 12 to 0, 19 to 30)
@@ -139,11 +233,15 @@ fun agendarLembretes(context: Context) {
                 )
             }
         } catch (_: SecurityException) {
-            gerenciador.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                disparo,
-                pendente
-            )
+            try {
+                gerenciador.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    disparo,
+                    pendente
+                )
+            } catch (_: Throwable) {
+            }
+        } catch (_: Throwable) {
         }
     }
 }
@@ -229,12 +327,21 @@ fun enviarNotificacaoVencimentos(context: Context): Boolean {
 class LembreteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val ctx = context.applicationContext
-        if (Preferencias(ctx).lembretes) {
-            enviarNotificacaoVencimentos(ctx)
-            // Reagenda este horário para amanhã e mantém os demais horários.
-            agendarLembretes(ctx)
-        } else {
+        val prefs = Preferencias(ctx)
+        if (!prefs.lembretes) {
             cancelarLembretes(ctx)
+            return
+        }
+        try {
+            enviarNotificacaoVencimentos(ctx)
+        } catch (_: Throwable) {
+        } finally {
+            // SEMPRE reagenda, mesmo que a notificação falhe, para não parar
+            // os avisos dos próximos dias.
+            try {
+                agendarLembretes(ctx)
+            } catch (_: Throwable) {
+            }
         }
     }
 }
@@ -248,10 +355,13 @@ class ReinicioReceiver : BroadcastReceiver() {
             acao == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             val ctx = context.applicationContext
-            if (Preferencias(ctx).lembretes) {
-                agendarLembretes(ctx)
-            } else {
-                cancelarLembretes(ctx)
+            try {
+                if (Preferencias(ctx).lembretes) {
+                    agendarLembretes(ctx)
+                } else {
+                    cancelarLembretes(ctx)
+                }
+            } catch (_: Throwable) {
             }
         }
     }

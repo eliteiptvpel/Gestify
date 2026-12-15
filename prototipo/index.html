@@ -597,6 +597,12 @@
   html[data-theme="dark"] .rem-time-input{color-scheme:dark}
   .rem-time-input::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer}
   .rem-count{font-size:10px;font-weight:800;color:var(--ok-text);white-space:nowrap}
+  .diag-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}
+  .credit-head + .diag-row{border-top:0}
+  .diag-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--late-text)}
+  .diag-dot.ok{background:var(--ok-text)}
+  .diag-label{flex:1;min-width:0;font-size:10px;font-weight:600;color:var(--muted)}
+  .diag-ok{font-size:9.5px;font-weight:800;color:var(--ok-text)}
   .credit-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
   .credit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .credit-head span{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:800;color:var(--muted-2)}
@@ -1222,6 +1228,18 @@
     <div class="tpl-hint">Mínimo de 1 horário por dia.</div>
   </div>
 
+  <div class="credit-card" style="margin-top:10px">
+    <div class="credit-head">
+      <span>Diagnóstico das notificações</span>
+      <strong>Ativo</strong>
+    </div>
+    <div class="diag-row"><i class="diag-dot ok"></i><span class="diag-label">Permissão de notificações</span><b class="diag-ok">OK</b></div>
+    <div class="diag-row"><i class="diag-dot ok"></i><span class="diag-label">Canal Vencimentos diários</span><b class="diag-ok">OK</b></div>
+    <div class="diag-row"><i class="diag-dot ok"></i><span class="diag-label">Alarmes exatos</span><b class="diag-ok">OK</b></div>
+    <div class="diag-row"><i class="diag-dot ok"></i><span class="diag-label">Bateria sem restrição</span><b class="diag-ok">OK</b></div>
+    <button class="btn-small" id="rescheduleNotif" style="margin-top:8px">Reagendar notificações</button>
+  </div>
+
   <div class="set-block" style="margin-top:15px">
     <div class="set-title">Mensagem de WhatsApp</div>
     <div class="field" style="margin-bottom:10px">
@@ -1239,7 +1257,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.2.4</div>
+  <div class="set-version">Gestify · versão 1.2.5</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1704,7 +1722,7 @@
   const REM_KEY = "gc_reminders";
   const REM_TIMES_KEY = "gc_reminder_times";
   const NOVIDADES_VISTAS_KEY = "gc_novidades_versao";
-  const NOVIDADES_VERSAO = "1.2.4";
+  const NOVIDADES_VERSAO = "1.2.5";
   const PAGE_SIZE_KEY = "gc_clientes_por_pagina";
   const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
   const MAX_REM_TIMES = 8;
@@ -4016,7 +4034,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.2.4";
+      const atual = "1.2.5";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -4256,6 +4274,9 @@
     saveReminderTimes();
     toast("Horário adicionado");
   });
+  $("#rescheduleNotif").addEventListener("click", () => {
+    toast("Notificações reagendadas");
+  });
   remToggle.addEventListener("click", () => {
     remindersOn = !remindersOn;
     localStorage.setItem(REM_KEY, remindersOn ? "1" : "0");
@@ -4285,9 +4306,11 @@
     abrirDialogo({
       title: "Novidades do Gestify",
       message: "Versão " + NOVIDADES_VERSAO + "\n\n"
-        + "• Cliente vencido: próximo vencimento conta a partir da data do pagamento.\n"
-        + "• Cliente em dia: próximo vencimento continua contando a partir do vencimento atual.\n"
-        + "• Prévia do próximo vencimento na tela de registrar pagamento.",
+        + "• Alarme sempre é reagendado mesmo que a notificação falhe.\n"
+        + "• Alarmes são reagendados ao abrir ou voltar ao app.\n"
+        + "• Diagnóstico das notificações nos Ajustes com atalhos para liberar permissões.\n"
+        + "• Aviso quando o Android bloqueia notificações ou alarmes exatos.\n"
+        + "• Botão Reagendar notificações.",
       confirmLabel: "Entendi",
       hideCancel: true
     });

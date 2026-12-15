@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -43,14 +44,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.Preferencias
 import com.gestor.clientes.data.Repositorio
+import com.gestor.clientes.notifications.abrirConfigAlarmesExatos
+import com.gestor.clientes.notifications.abrirConfigNotificacoes
 import com.gestor.clientes.notifications.agendarLembretes
+import com.gestor.clientes.notifications.alarmesExatosPermitidos
 import com.gestor.clientes.notifications.cancelarLembretes
+import com.gestor.clientes.notifications.canalLembretesAtivo
 import com.gestor.clientes.notifications.criarCanalLembretes
 import com.gestor.clientes.notifications.enviarNotificacaoVencimentos
 import com.gestor.clientes.notifications.permissaoNotificacaoConcedida
+import com.gestor.clientes.notifications.permissaoRuntimeNotificacaoConcedida
 import com.gestor.clientes.ui.FolhaAjustes
 import com.gestor.clientes.ui.FolhaEnvioMassa
 import com.gestor.clientes.ui.FolhaPagamento
@@ -120,6 +129,8 @@ fun AppRoot() {
     var apkBaixado by remember { mutableStateOf<File?>(null) }
     var erroAtualizacao by remember { mutableStateOf<String?>(null) }
     var avisoAtualizado by remember { mutableStateOf(false) }
+    var avisoNotificacoesTipo by remember { mutableStateOf<String?>(null) }
+    var avisoNotificacoesMostrado by remember { mutableStateOf(false) }
 
     val escuro = when (tema) {
         "dark" -> true
@@ -204,7 +215,12 @@ fun AppRoot() {
     val launcherNotificacao = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedida ->
-        if (!concedida) {
+        criarCanalLembretes(contexto)
+        if (concedida) {
+            agendarLembretes(contexto)
+        } else {
+            avisoNotificacoesMostrado = true
+            avisoNotificacoesTipo = "notificacoes"
             aviso("Ative as notificações para receber os avisos de vencimentos.")
         }
     }
@@ -213,11 +229,39 @@ fun AppRoot() {
         criarCanalLembretes(contexto)
         if (prefs.lembretes) {
             agendarLembretes(contexto)
-            if (Build.VERSION.SDK_INT >= 33 && !permissaoNotificacaoConcedida(contexto)) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                !permissaoRuntimeNotificacaoConcedida(contexto)
+            ) {
                 launcherNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else if (!avisoNotificacoesMostrado) {
+                avisoNotificacoesMostrado = true
+                avisoNotificacoesTipo = when {
+                    !permissaoNotificacaoConcedida(contexto) ||
+                        !canalLembretesAtivo(contexto) -> "notificacoes"
+                    !alarmesExatosPermitidos(contexto) -> "alarmes"
+                    else -> null
+                }
             }
         } else {
             cancelarLembretes(contexto)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, evento ->
+            if (evento == Lifecycle.Event.ON_RESUME) {
+                criarCanalLembretes(contexto)
+                if (prefs.lembretes) {
+                    agendarLembretes(contexto)
+                } else {
+                    cancelarLembretes(contexto)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -414,9 +458,15 @@ fun AppRoot() {
                             if (ativo) {
                                 agendarLembretes(contexto)
                                 if (Build.VERSION.SDK_INT >= 33 &&
-                                    !permissaoNotificacaoConcedida(contexto)
+                                    !permissaoRuntimeNotificacaoConcedida(contexto)
                                 ) {
                                     launcherNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else if (!permissaoNotificacaoConcedida(contexto) ||
+                                    !canalLembretesAtivo(contexto)
+                                ) {
+                                    avisoNotificacoesTipo = "notificacoes"
+                                } else if (!alarmesExatosPermitidos(contexto)) {
+                                    avisoNotificacoesTipo = "alarmes"
                                 }
                                 aviso("Notificações ativadas")
                             } else {
@@ -429,6 +479,16 @@ fun AppRoot() {
                             if (prefs.lembretes) {
                                 agendarLembretes(contexto)
                                 aviso("Horários das notificações atualizados")
+                            }
+                        },
+                        onReagendarNotificacoes = {
+                            criarCanalLembretes(contexto)
+                            if (prefs.lembretes) {
+                                agendarLembretes(contexto)
+                                aviso("Notificações reagendadas")
+                            } else {
+                                cancelarLembretes(contexto)
+                                aviso("Notificações desativadas")
                             }
                         },
                         onTestarNotificacao = {
@@ -623,6 +683,48 @@ fun AppRoot() {
                 confirmButton = {
                     TextButton(onClick = { avisoAtualizado = false }) {
                         Text("OK")
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        } else if (avisoNotificacoesTipo != null) {
+            val tipo = avisoNotificacoesTipo ?: ""
+            val alarmeExato = tipo == "alarmes"
+            AlertDialog(
+                onDismissRequest = { avisoNotificacoesTipo = null },
+                title = {
+                    Text(if (alarmeExato) "Alarmes exatos bloqueados"
+                    else "Notificações bloqueadas")
+                },
+                text = {
+                    Text(
+                        if (alarmeExato) {
+                            "O Android está impedindo o Gestify de usar alarmes exatos. " +
+                                "Sem isso, as notificações podem atrasar ou não tocar nos horários configurados. " +
+                                "Toque em Abrir configurações e permita Alarmes e lembretes para o Gestify."
+                        } else {
+                            "O Android está bloqueando as notificações do Gestify. " +
+                                "Para receber os avisos de vencimentos, toque em Abrir configurações e permita as notificações do app."
+                        }
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            avisoNotificacoesTipo = null
+                            if (alarmeExato) {
+                                abrirConfigAlarmesExatos(contexto)
+                            } else {
+                                abrirConfigNotificacoes(contexto)
+                            }
+                        }
+                    ) {
+                        Text("Abrir configurações")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { avisoNotificacoesTipo = null }) {
+                        Text("Depois")
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.surface

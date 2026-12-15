@@ -8,6 +8,16 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.5",
+        itens = listOf(
+            "Correção preventiva: o alarme é sempre reagendado mesmo que a notificação falhe.",
+            "Alarmes de vencimento são reagendados sempre que o app é aberto ou volta ao primeiro plano.",
+            "Diagnóstico das notificações nos Ajustes: permissão, canal, alarmes exatos e bateria.",
+            "Aviso no app quando o Android bloqueia notificações ou alarmes exatos, com atalho para as configurações.",
+            "Botão Reagendar notificações nos Ajustes."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.4",
         itens = listOf(
             "Cliente vencido: ao renovar, o próximo vencimento conta a partir da data do pagamento.",
