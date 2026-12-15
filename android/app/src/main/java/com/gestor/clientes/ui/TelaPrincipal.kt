@@ -83,6 +83,7 @@ import com.gestor.clientes.util.abrirUrlNoNavegador
 import com.gestor.clientes.util.formatarMoeda
 import com.gestor.clientes.util.formatarTelefone
 import com.gestor.clientes.util.infoVencimento
+import com.gestor.clientes.util.normalizarParaBusca
 import com.gestor.clientes.util.somenteDigitos
 import com.gestor.clientes.util.statusEfetivo
 import java.time.LocalDate
@@ -149,6 +150,9 @@ fun TelaPrincipal(
 
     val termo = busca.trim()
     val digitosBusca = somenteDigitos(termo)
+    val termoNormalizado = normalizarParaBusca(termo)
+    val palavrasBusca = termoNormalizado.split(" ").filter { it.isNotBlank() }
+    val termoSemEspacos = termoNormalizado.replace(" ", "")
     val comparador = when (ordem) {
         "nome" -> compareBy<Cliente> { it.nome.lowercase() }
             .thenBy { it.vencimento }
@@ -168,9 +172,17 @@ fun TelaPrincipal(
                 "hoje" -> c.vencimento == hoje
                 else -> filtro == st
             }
-            val combinaBusca = termo.isBlank() ||
-                c.nome.contains(termo, ignoreCase = true) ||
-                (digitosBusca.isNotEmpty() && somenteDigitos(c.whatsapp).contains(digitosBusca))
+            val nomeNormalizado = normalizarParaBusca(c.nome)
+            val nomeSemEspacos = nomeNormalizado.replace(" ", "")
+            val combinaNome = termoNormalizado.isNotBlank() && (
+                nomeNormalizado.contains(termoNormalizado) ||
+                    (palavrasBusca.isNotEmpty() &&
+                        palavrasBusca.all { palavra -> nomeNormalizado.contains(palavra) }) ||
+                    nomeSemEspacos.contains(termoSemEspacos)
+                )
+            val combinaTelefone = digitosBusca.isNotEmpty() &&
+                somenteDigitos(c.whatsapp).contains(digitosBusca)
+            val combinaBusca = termo.isBlank() || combinaNome || combinaTelefone
             combinaFiltro && combinaBusca
         }
         .sortedWith(comparador)

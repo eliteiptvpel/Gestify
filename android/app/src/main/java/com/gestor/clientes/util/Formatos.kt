@@ -3,6 +3,7 @@ package com.gestor.clientes.util
 import com.gestor.clientes.data.Cliente
 import com.gestor.clientes.data.Preferencias
 import java.text.NumberFormat
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -29,6 +30,13 @@ fun parseCentavos(texto: String): Long =
     texto.filter { it.isDigit() }.toLongOrNull() ?: 0L
 
 fun somenteDigitos(texto: String): String = texto.filter { it.isDigit() }
+
+fun normalizarParaBusca(texto: String): String =
+    Normalizer.normalize(texto, Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase()
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .trim()
 
 fun formatarTelefone(valor: String): String {
     val d = somenteDigitos(valor)

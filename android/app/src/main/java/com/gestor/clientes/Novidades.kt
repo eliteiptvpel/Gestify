@@ -8,6 +8,14 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.6",
+        itens = listOf(
+            "Busca de clientes corrigida para funcionar de modo geral.",
+            "Ignora acentos, maiúsculas/minúsculas, espaços extras e pontuação no nome.",
+            "Encontra por qualquer parte do nome, palavras em qualquer ordem, nome sem espaços e também pelo telefone."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.5",
         itens = listOf(
             "Correção preventiva: o alarme é sempre reagendado mesmo que a notificação falhe.",
