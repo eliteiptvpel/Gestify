@@ -411,8 +411,9 @@ class Repositorio(context: Context) {
                 put("desconto", 0L)
             })
 
+            val meses = mesesRenovacao.coerceIn(1, 36)
+
             if (painel.isNotEmpty() && creditosCliente > 0) {
-                val meses = mesesRenovacao.coerceIn(1, 36)
                 banco.insert("consumos_creditos", null, ContentValues().apply {
                     put("cliente_id", clienteId)
                     put("painel", painel)
@@ -421,13 +422,19 @@ class Repositorio(context: Context) {
                 })
             }
 
+            // Cliente já vencido: conta a partir da data do pagamento.
+            // Renovação em dia: conta a partir do vencimento atual.
+            val baseVencimento = if (vencimento.isBefore(dataPagamento)) {
+                dataPagamento
+            } else {
+                vencimento
+            }
+            val proximoVencimento = baseVencimento.plusMonths(meses.toLong())
+
             banco.update(
                 "clientes",
                 ContentValues().apply {
-                    put(
-                        "vencimento",
-                        vencimento.plusMonths(mesesRenovacao.coerceIn(1, 36).toLong()).toString()
-                    )
+                    put("vencimento", proximoVencimento.toString())
                     put("status_modo", "auto")
                 },
                 "id = ?", arrayOf(clienteId.toString())

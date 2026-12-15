@@ -16,7 +16,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 - Busca por nome/WhatsApp, filtros por status e ordenação por **Vencimento** (padrão), **Nome** ou **Painel**
 - **Lista paginada**: 10 clientes por página por padrão, com botões **Anterior/Próxima** e escolha de **10, 15, 20, 30 ou todos** por página; a escolha fica salva
 - O filtro selecionado (**Ativos**, **Hoje** ou **Vencidos**) permanece ativo ao abrir um cliente e voltar para a tela inicial
-- **Registro de pagamento** com **valor recebido editável**, **meses de renovação** e avanço automático do vencimento; ao concluir, mostra **“Renovado com sucesso”** e volta para a tela inicial
+- **Registro de pagamento** com **valor recebido editável**, **meses de renovação** e avanço automático do vencimento; cliente **vencido** conta a partir da **data do pagamento** e cliente **em dia** conta a partir do **vencimento atual**; ao concluir, mostra **“Renovado com sucesso”** e volta para a tela inicial
 - **Aviso de cliente duplicado** ao cadastrar: verifica **nome** (ignorando maiúsculas, acentos e espaços extras) e **telefone** normalizado, e pergunta se deseja adicionar mesmo assim
 - **Notas de atualização** exibidas no app após instalar uma nova versão, com a lista do que foi adicionado ou modificado
 - Tela de detalhes do cliente com histórico completo
@@ -50,7 +50,7 @@ Aplicativo Android nativo, **100% offline**, para controlar clientes, mensalidad
 ## Como instalar
 
 1. Abra **[Releases](https://github.com/eliteiptvpel/Gestify/releases/latest)**.
-2. Baixe o APK mais recente (ex.: `Gestify.1.2.3.apk`).
+2. Baixe o APK mais recente (ex.: `Gestify.1.2.4.apk`).
 3. No Android, permita a instalação de apps desconhecidos para o navegador/gerenciador de arquivos.
 4. Instale o APK. Requer Android 8.0 ou superior.
 

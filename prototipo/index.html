@@ -1239,7 +1239,7 @@
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     <span>Seus dados ficam salvos somente neste aparelho.</span>
   </div>
-  <div class="set-version">Gestify · versão 1.2.3</div>
+  <div class="set-version">Gestify · versão 1.2.4</div>
 </section>
 
 <!-- RELATÓRIO -->
@@ -1704,7 +1704,7 @@
   const REM_KEY = "gc_reminders";
   const REM_TIMES_KEY = "gc_reminder_times";
   const NOVIDADES_VISTAS_KEY = "gc_novidades_versao";
-  const NOVIDADES_VERSAO = "1.2.3";
+  const NOVIDADES_VERSAO = "1.2.4";
   const PAGE_SIZE_KEY = "gc_clientes_por_pagina";
   const DEFAULT_REM_TIMES = [9 * 60, 12 * 60, 19 * 60 + 30];
   const MAX_REM_TIMES = 8;
@@ -2874,12 +2874,17 @@
     const c = state.clients.find(x => x.id === state.payId);
     if(!c) return;
     const meses = Math.max(1, Math.min(36, Math.round(Number(digitsOf(payMeses.value)) || 1)));
+    const pdate = payData.value || todayISO();
+    const vencido = c.vencimento < pdate;
+    const base = vencido ? pdate : c.vencimento;
+    const proximo = addMonthsToDate(base, meses);
     const total = (Number(c.creditos) || 0) * meses;
     const credTxt = (c.painel && Number(c.creditos) > 0)
       ? " Também consome " + total + " créditos do painel " + c.painel +
         " (" + (Number(c.creditos) || 0) + " × " + meses + ")."
       : "";
-    payNoteText.textContent = "O vencimento avança " + (meses === 1 ? "1 mês" : meses + " meses") +
+    payNoteText.textContent = "O vencimento passa para " + formatDate(proximo) +
+      (vencido ? " (contando a partir da data do pagamento)" : " (contando a partir do vencimento atual)") +
       " e o status volta para automático. O valor recebido entra nos relatórios do mês." + credTxt;
   }
 
@@ -2900,9 +2905,9 @@
     $("#payClientSub").textContent = diff >= 0 ? "Vence em "+formatDate(c.vencimento) : "Venceu em "+formatDate(c.vencimento);
     payValor.value = moneyValue(Number(c.valor) || 0);
     payMeses.value = "1";
+    payData.value = todayISO();
     updatePayMesesHint();
     atualizarPayNote();
-    payData.value = todayISO();
     payPlanValue.textContent = fmtBRL(c.valor);
     payOverlay.classList.add("show");
     paySheet.classList.add("open");
@@ -2956,7 +2961,8 @@
       state.consumos.push({ id: uid("cons"), clienteId: c.id, painel: c.painel, creditos: creditoCliente * meses, data: pdate });
       saveConsumos();
     }
-    c.vencimento = addMonthsToDate(c.vencimento, meses);
+    const baseVencimento = c.vencimento < pdate ? pdate : c.vencimento;
+    c.vencimento = addMonthsToDate(baseVencimento, meses);
     c.statusMode = "auto";
     save(); render(); renderDetail(c.id);
     closePay();
@@ -3779,6 +3785,8 @@
     updatePayMesesHint();
     atualizarPayNote();
   });
+  payData.addEventListener("input", atualizarPayNote);
+  payData.addEventListener("change", atualizarPayNote);
   [valorInput, payValor].forEach(el => el.addEventListener("focus", () => setTimeout(() => el.select(), 0)));
 
   importBtn.addEventListener("click", () => {
@@ -4008,7 +4016,7 @@
       if(!resp.ok) throw new Error("http " + resp.status);
       const data = await resp.json();
       const remota = String(data.tag_name || "").replace(/^v/, "");
-      const atual = "1.2.3";
+      const atual = "1.2.4";
       if(compararVersoes(remota, atual) > 0){
         abrirDialogo({
           title: "Nova versão disponível",
@@ -4277,11 +4285,9 @@
     abrirDialogo({
       title: "Novidades do Gestify",
       message: "Versão " + NOVIDADES_VERSAO + "\n\n"
-        + "• Observações do cliente aparecem na linha do cliente na tela inicial.\n"
-        + "• Botão + ao lado de cada painel para adicionar créditos aos adquiridos.\n"
-        + "• Edição do painel com apenas saldo atual, custo por crédito e URL.\n"
-        + "• Mensal e anual mostram a soma dos saldos por painel.\n"
-        + "• Despesas do mês com gráfico e valor em vermelho.",
+        + "• Cliente vencido: próximo vencimento conta a partir da data do pagamento.\n"
+        + "• Cliente em dia: próximo vencimento continua contando a partir do vencimento atual.\n"
+        + "• Prévia do próximo vencimento na tela de registrar pagamento.",
       confirmLabel: "Entendi",
       hideCancel: true
     });

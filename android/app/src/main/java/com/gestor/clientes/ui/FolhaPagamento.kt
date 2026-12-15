@@ -73,6 +73,14 @@ fun FolhaPagamento(
     val plano = cliente.valorCentavos
     val mesesNumero = meses.toIntOrNull()?.coerceIn(1, 36) ?: 1
     val textoPrazo = if (mesesNumero == 1) "1 mês" else "$mesesNumero meses"
+    val vencimentoVencido = cliente.vencimento.isBefore(data)
+    val baseVencimento = if (vencimentoVencido) data else cliente.vencimento
+    val proximoVencimento = baseVencimento.plusMonths(mesesNumero.toLong())
+    val textoBase = if (vencimentoVencido) {
+        "a partir da data do pagamento"
+    } else {
+        "a partir do vencimento atual"
+    }
     val creditosTotais = cliente.creditos * mesesNumero
     val creditoTexto = if (cliente.painel.isNotBlank() && cliente.creditos > 0)
         " Também consome $creditosTotais créditos do painel ${cliente.painel} " +
@@ -199,7 +207,8 @@ fun FolhaPagamento(
             )
         )
         Text(
-            "O vencimento avança $textoPrazo.",
+            "O vencimento avança $textoPrazo $textoBase. " +
+                "Próximo vencimento: ${formatarData(proximoVencimento)}.",
             modifier = Modifier.padding(top = 5.dp),
             fontSize = 10.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -229,7 +238,7 @@ fun FolhaPagamento(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    "O vencimento avança $textoPrazo e o status volta para automático. O valor recebido entra nos relatórios do mês.$creditoTexto",
+                    "O vencimento passa para ${formatarData(proximoVencimento)} e o status volta para automático. O valor recebido entra nos relatórios do mês.$creditoTexto",
                     fontSize = 10.5.sp,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

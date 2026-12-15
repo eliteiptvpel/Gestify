@@ -8,6 +8,14 @@ data class NotaAtualizacao(
 private val NOTAS_ATUALIZACAO = listOf(
     // Adicione uma entrada para cada nova versão publicada.
     NotaAtualizacao(
+        versao = "1.2.4",
+        itens = listOf(
+            "Cliente vencido: ao renovar, o próximo vencimento conta a partir da data do pagamento.",
+            "Cliente em dia: o próximo vencimento continua contando a partir do vencimento atual.",
+            "A tela de registrar pagamento mostra a prévia do próximo vencimento antes de confirmar."
+        )
+    ),
+    NotaAtualizacao(
         versao = "1.2.3",
         itens = listOf(
             "Observações escritas no cliente agora aparecem na linha do cliente na tela inicial.",
